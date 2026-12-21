@@ -16,6 +16,14 @@ En el panel, *Asociación → Transparencia*, quien tiene el permiso «Gestionar
 - En `/transparencia` los socios ven los documentos publicados agrupados por tipo, del más reciente al más antiguo; las cuentas, los presupuestos y las memorias, por ejercicio.
 - La descarga (`/transparencia/documentos/{id}`) comprueba en cada petición que el documento está publicado y que quien lo pide es socio, y la web entrega el fichero ella misma: el navegador nunca recibe una dirección del almacén. Límite de 30 descargas por minuto y 300 por hora por cuenta.
 
+### Actas y su aprobación
+
+- Las actas de asamblea están «Pendientes de aprobación» hasta que se aprueban, y los socios ya las pueden leer así marcadas. Cada acta puede indicar la asamblea cuya sesión recoge.
+- «Aprobar» (en la tabla o en la ficha del acta) pide la fecha de aprobación, hoy o antes, y, si se quiere, la asamblea que la aprobó (nunca una desconvocada). El portal muestra entonces «Aprobada el …».
+- Un acta pendiente se puede sustituir por una versión corregida: el fichero anterior se borra y no se guarda ninguna versión. Una vez aprobada, el fichero ya no se puede cambiar y el acta sigue siendo un acta.
+- «Quitar aprobación» pide confirmación con casilla obligatoria y devuelve el acta a pendiente.
+- Si se borra una asamblea, las actas pierden el vínculo con ella pero conservan su aprobación y su fecha.
+
 ## Búsqueda en las normas
 
 Los artículos de los estatutos y de las normas de régimen interno se pueden buscar, solo por los socios:

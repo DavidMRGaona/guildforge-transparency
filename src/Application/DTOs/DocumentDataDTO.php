@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Application\DTOs;
 
 use DateTimeImmutable;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Transparency\Domain\DocumentRules;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
@@ -26,13 +27,16 @@ final readonly class DocumentDataDTO
         public ?int $fiscalYear,
         public ?string $description,
         public DocumentStatus $status,
+        /** Minutes only: the assembly they record (a lower-case uuid); null for other documents */
+        public ?string $assemblyId = null,
     ) {}
 
     /**
      * @param  string  $documentDate  a calendar day (`Y-m-d`); a time after it is ignored
      * @param  int  $currentYear  the current year in the display zone (DocumentRules::latestFiscalYear())
+     * @param  string|null  $assemblyId  the assembly minutes record; dropped for other documents
      *
-     * @throws InvalidArgumentException blank title, a day that does not exist, a missing or impossible fiscal year
+     * @throws InvalidArgumentException blank title, a day that does not exist, a missing or impossible fiscal year, a malformed assembly
      */
     public static function fromInput(
         ?string $title,
@@ -42,6 +46,7 @@ final readonly class DocumentDataDTO
         ?string $description,
         DocumentStatus $status,
         int $currentYear,
+        ?string $assemblyId = null,
     ): self {
         $title = OneLineText::clean($title, DocumentRules::TITLE_MAX_LENGTH);
 
@@ -58,7 +63,21 @@ final readonly class DocumentDataDTO
             fiscalYear: $type->requiresFiscalYear() ? self::fiscalYear($fiscalYear, DocumentRules::latestFiscalYear($currentYear)) : null,
             description: $description !== '' ? $description : null,
             status: $status,
+            assemblyId: $type === DocumentType::Minutes ? self::assembly($assemblyId) : null,
         );
+    }
+
+    private static function assembly(?string $id): ?string
+    {
+        if ($id === null || trim($id) === '') {
+            return null;
+        }
+
+        if (! Str::isUuid(trim($id))) {
+            throw new InvalidArgumentException('The assembly is not an id.');
+        }
+
+        return Str::lower(trim($id));
     }
 
     private static function day(string $value): string

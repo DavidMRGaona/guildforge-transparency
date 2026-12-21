@@ -8,13 +8,16 @@ use App\Domain\PrivateFiles\PrivateFileKind;
 use App\Infrastructure\Persistence\Eloquent\Concerns\StoresInstantsInStorageTimezone;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Domain\Enums\MinutesApproval;
 
 /**
  * A document of the archive. Written only through DocumentServiceInterface, which keeps the file in
- * the core's private store and lets go of it when the record no longer names it.
+ * the core's private store and lets go of it when the record no longer names it. Minutes carry their
+ * approval (`approved_on`), written only by the service's approve and withdraw.
  *
  * @property string $id
  * @property string $title
@@ -26,6 +29,9 @@ use Modules\Transparency\Domain\Enums\DocumentType;
  * @property string $file_path
  * @property PrivateFileKind $file_kind
  * @property int $file_bytes
+ * @property Carbon|null $approved_on minutes only: the day they were approved; null while pending
+ * @property string|null $assembly_id minutes only: the assembly they record
+ * @property string|null $approving_assembly_id minutes only: the assembly that approved them
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -53,6 +59,7 @@ final class TransparencyDocumentModel extends Model
         'file_path',
         'file_kind',
         'file_bytes',
+        'assembly_id',
     ];
 
     /**
@@ -67,6 +74,35 @@ final class TransparencyDocumentModel extends Model
             'status' => DocumentStatus::class,
             'file_kind' => PrivateFileKind::class,
             'file_bytes' => 'integer',
+            'approved_on' => 'date:Y-m-d',
         ];
+    }
+
+    /**
+     * Where minutes stand; null for any other kind of document
+     */
+    public function approval(): ?MinutesApproval
+    {
+        if ($this->type !== DocumentType::Minutes) {
+            return null;
+        }
+
+        return $this->approved_on === null ? MinutesApproval::Pending : MinutesApproval::Approved;
+    }
+
+    /**
+     * @return BelongsTo<AssemblyModel, $this>
+     */
+    public function assembly(): BelongsTo
+    {
+        return $this->belongsTo(AssemblyModel::class, 'assembly_id');
+    }
+
+    /**
+     * @return BelongsTo<AssemblyModel, $this>
+     */
+    public function approvingAssembly(): BelongsTo
+    {
+        return $this->belongsTo(AssemblyModel::class, 'approving_assembly_id');
     }
 }

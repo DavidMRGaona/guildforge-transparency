@@ -102,4 +102,25 @@ final class DocumentDataTest extends TestCase
 
         $this->assertNull($data->fiscalYear);
     }
+
+    public function test_minutes_keep_their_assembly_in_lower_case_and_other_documents_drop_it(): void
+    {
+        $id = '0193F5A0-0000-7000-8000-000000000001';
+
+        $minutes = DocumentDataDTO::fromInput('Acta', DocumentType::Minutes, '2026-03-15', null, null, DocumentStatus::Draft, 2026, $id);
+        $this->assertSame(strtolower($id), $minutes->assemblyId);
+
+        $notice = DocumentDataDTO::fromInput('Convocatoria', DocumentType::Notices, '2026-03-15', null, null, DocumentStatus::Draft, 2026, $id);
+        $this->assertNull($notice->assemblyId);
+
+        $none = DocumentDataDTO::fromInput('Acta', DocumentType::Minutes, '2026-03-15', null, null, DocumentStatus::Draft, 2026, '  ');
+        $this->assertNull($none->assemblyId);
+    }
+
+    public function test_a_malformed_assembly_is_refused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        DocumentDataDTO::fromInput('Acta', DocumentType::Minutes, '2026-03-15', null, null, DocumentStatus::Draft, 2026, 'not-a-uuid');
+    }
 }

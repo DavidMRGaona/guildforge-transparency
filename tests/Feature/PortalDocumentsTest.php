@@ -76,6 +76,7 @@ final class PortalDocumentsTest extends ModuleTestCase
                 'kind' => 'CSV',
                 'bytes' => 4,
                 'url' => '/transparencia/documentos/'.$document->id,
+                'approval' => null,
             ]));
         $this->assertStringNotContainsString($document->file_path, (string) $response->getContent());
     }

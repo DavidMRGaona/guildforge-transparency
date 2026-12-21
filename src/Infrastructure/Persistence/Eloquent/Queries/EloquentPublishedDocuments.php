@@ -11,6 +11,7 @@ use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Domain\Enums\MinutesApproval;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
 final class EloquentPublishedDocuments implements PublishedDocumentsInterface
@@ -72,6 +73,19 @@ final class EloquentPublishedDocuments implements PublishedDocumentsInterface
             kind: $document->file_kind->label(),
             bytes: $document->file_bytes,
             url: route('transparency.documents.download', ['document' => $document->id], absolute: false),
+            approval: $this->approval($document),
         );
+    }
+
+    /**
+     * @return array{status: string, approvedOn: string|null}|null
+     */
+    private function approval(TransparencyDocumentModel $document): ?array
+    {
+        $approval = $document->approval();
+
+        return $approval instanceof MinutesApproval
+            ? ['status' => $approval->value, 'approvedOn' => $document->approved_on?->format('Y-m-d')]
+            : null;
     }
 }

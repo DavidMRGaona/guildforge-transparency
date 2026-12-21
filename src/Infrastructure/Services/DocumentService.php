@@ -6,13 +6,21 @@ namespace Modules\Transparency\Infrastructure\Services;
 
 use App\Application\PrivateFiles\DTOs\StoredPrivateFileDTO;
 use App\Application\PrivateFiles\Services\PrivateFileStoreInterface;
+use App\Application\Services\TimezoneServiceInterface;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Domain\DocumentRules;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
+use Modules\Transparency\Domain\Enums\DocumentRefusal;
+use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Domain\Enums\MinutesApproval;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
+use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Throwable;
 
@@ -20,10 +28,12 @@ final readonly class DocumentService implements DocumentServiceInterface
 {
     public function __construct(
         private PrivateFileStoreInterface $store,
+        private TimezoneServiceInterface $timezone,
     ) {}
 
     public function create(DocumentDataDTO $data, string $localFile): string
     {
+        $this->assertAssemblyExists($data->assemblyId);
         $stored = $this->storeFile($localFile);
 
         try {
@@ -39,13 +49,21 @@ final readonly class DocumentService implements DocumentServiceInterface
 
     public function update(string $id, DocumentDataDTO $data, ?string $localFile = null): void
     {
-        // Before storing anything: a document deleted meanwhile must not leave a file behind
-        $this->find($id);
+        // Before storing anything: a document deleted or approved meanwhile must not leave a file behind
+        $current = $this->find($id);
+        $this->assertChangeAllowed($current, $data, $localFile !== null);
+
+        // The assembly already linked stays even if it was cancelled since: editing the title never fails for it
+        if ($data->assemblyId !== $current->assembly_id) {
+            $this->assertAssemblyExists($data->assemblyId);
+        }
         $stored = $localFile !== null ? $this->storeFile($localFile) : null;
 
         try {
             DB::transaction(function () use ($id, $data, $stored): void {
                 $document = $this->find($id, lock: true);
+                // Again under the lock: it may have been approved since the first look
+                $this->assertChangeAllowed($document, $data, $stored instanceof StoredPrivateFileDTO);
                 $previous = $document->file_path;
                 $document->fill($this->attributes($data));
 
@@ -76,6 +94,159 @@ final readonly class DocumentService implements DocumentServiceInterface
             $document->delete();
             $this->store->release($path);
         });
+    }
+
+    public function approve(string $id, string $approvedOn, ?string $approvingAssemblyId, ?string $seenFilePath = null): void
+    {
+        $document = $this->find($id);
+
+        if ($document->type !== DocumentType::Minutes) {
+            throw new DocumentRefusedException(DocumentRefusal::NotMinutes);
+        }
+
+        if ($document->approved_on !== null) {
+            throw new DocumentRefusedException(DocumentRefusal::AlreadyApproved);
+        }
+
+        $day = $this->approvalDay($approvedOn);
+
+        if ($day < $document->document_date->format('Y-m-d')) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovalBeforeDocument);
+        }
+
+        $assembly = $this->approvingAssembly($approvingAssemblyId, $document, $day);
+
+        // Only while still pending minutes, and with the file that was looked at when approving:
+        // two approvals at once write one, and a file replaced meanwhile is not approved unseen
+        $query = TransparencyDocumentModel::query()
+            ->whereKey($document->id)
+            ->where('type', DocumentType::Minutes->value)
+            ->whereNull('approved_on');
+
+        if ($seenFilePath !== null) {
+            $query->where('file_path', $seenFilePath);
+        }
+
+        $changed = $query->update(['approved_on' => $day, 'approving_assembly_id' => $assembly, 'updated_at' => now()]);
+
+        if ($changed === 0) {
+            throw $this->whyNotApproved($document->id, $seenFilePath);
+        }
+    }
+
+    public function withdrawApproval(string $id): void
+    {
+        $document = $this->find($id);
+
+        $changed = TransparencyDocumentModel::query()
+            ->whereKey($document->id)
+            ->whereNotNull('approved_on')
+            ->update(['approved_on' => null, 'approving_assembly_id' => null, 'updated_at' => now()]);
+
+        if ($changed === 0) {
+            throw new DocumentRefusedException(DocumentRefusal::NotApproved);
+        }
+    }
+
+    /**
+     * What changed between reading the minutes and approving them
+     */
+    private function whyNotApproved(string $id, ?string $seenFilePath): DocumentNotFoundException|DocumentRefusedException
+    {
+        $document = TransparencyDocumentModel::query()->whereKey($id)->first();
+
+        return match (true) {
+            ! $document instanceof TransparencyDocumentModel => DocumentNotFoundException::withId($id),
+            $document->type !== DocumentType::Minutes => new DocumentRefusedException(DocumentRefusal::NotMinutes),
+            $document->approved_on !== null => new DocumentRefusedException(DocumentRefusal::AlreadyApproved),
+            $seenFilePath !== null && $document->file_path !== $seenFilePath => new DocumentRefusedException(DocumentRefusal::FileReplacedMeanwhile),
+            default => new DocumentRefusedException(DocumentRefusal::AlreadyApproved),
+        };
+    }
+
+    /**
+     * The assembly that approved the minutes, when one is given: held already, on a day (display
+     * zone) not after the approval, and not before the assembly the minutes record.
+     */
+    private function approvingAssembly(?string $id, TransparencyDocumentModel $minutes, string $approvedOn): ?string
+    {
+        if ($id === null || $id === '') {
+            return null;
+        }
+
+        $assembly = Str::isUuid($id) ? AssemblyModel::query()->whereKey(Str::lower($id))->first() : null;
+
+        if (! $assembly instanceof AssemblyModel) {
+            throw new DocumentRefusedException(DocumentRefusal::AssemblyNotFound);
+        }
+
+        if ($assembly->status !== AssemblyStatus::Held) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovingAssemblyNotHeld);
+        }
+
+        if ($this->timezone->toDisplay($assembly->held_at)->format('Y-m-d') > $approvedOn) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovalBeforeAssembly);
+        }
+
+        $recorded = $minutes->assembly_id !== null ? AssemblyModel::query()->whereKey($minutes->assembly_id)->first() : null;
+
+        if ($recorded instanceof AssemblyModel && $assembly->held_at->lt($recorded->held_at)) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovingAssemblyBeforeRecorded);
+        }
+
+        return $assembly->id;
+    }
+
+    /**
+     * Approved minutes keep the file the assembly approved and stay minutes
+     */
+    private function assertChangeAllowed(TransparencyDocumentModel $document, DocumentDataDTO $data, bool $newFile): void
+    {
+        if ($document->approval() !== MinutesApproval::Approved) {
+            return;
+        }
+
+        if ($newFile) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovedFileLocked);
+        }
+
+        if ($data->type !== DocumentType::Minutes) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovedTypeLocked);
+        }
+    }
+
+    /**
+     * An assembly that exists and is not cancelled (a cancelled one neither is recorded nor approves)
+     */
+    private function assertAssemblyExists(?string $id): void
+    {
+        if ($id === null) {
+            return;
+        }
+
+        $exists = Str::isUuid($id) && AssemblyModel::query()
+            ->whereKey(Str::lower($id))
+            ->where('status', '!=', AssemblyStatus::Cancelled->value)
+            ->exists();
+
+        if (! $exists) {
+            throw new DocumentRefusedException(DocumentRefusal::AssemblyNotFound);
+        }
+    }
+
+    /**
+     * A calendar day that exists and is not after today in the display zone
+     */
+    private function approvalDay(string $value): string
+    {
+        $day = trim($value);
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+
+        if ($date === false || $date->format('Y-m-d') !== $day || $day > $this->timezone->today()->format('Y-m-d')) {
+            throw new DocumentRefusedException(DocumentRefusal::InvalidApprovalDate);
+        }
+
+        return $day;
     }
 
     private function storeFile(string $localFile): StoredPrivateFileDTO
@@ -127,6 +298,7 @@ final readonly class DocumentService implements DocumentServiceInterface
             'fiscal_year' => $data->fiscalYear,
             'description' => $data->description,
             'status' => $data->status->value,
+            'assembly_id' => $data->assemblyId,
         ];
     }
 

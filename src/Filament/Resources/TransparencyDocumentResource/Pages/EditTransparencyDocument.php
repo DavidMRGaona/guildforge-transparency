@@ -13,8 +13,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
+use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Filament\Support\DocumentFormData;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
 final class EditTransparencyDocument extends EditRecord
 {
@@ -27,6 +29,9 @@ final class EditTransparencyDocument extends EditRecord
     {
         return [
             TransparencyDocumentResource::downloadAction(),
+            // They refresh the record, so the file and the type lock or unlock in the form at once
+            TransparencyDocumentResource::approveAction(),
+            TransparencyDocumentResource::withdrawApprovalAction(),
             TransparencyDocumentResource::deleteAction(DeleteAction::make()),
         ];
     }
@@ -39,6 +44,11 @@ final class EditTransparencyDocument extends EditRecord
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
+        // Approved minutes show their type locked, and a locked field sends nothing: they stay minutes
+        if ($record instanceof TransparencyDocumentModel && ! isset($data['type'])) {
+            $data['type'] = $record->type->value;
+        }
+
         try {
             app(DocumentServiceInterface::class)->update(
                 (string) $record->getKey(),
@@ -47,6 +57,8 @@ final class EditTransparencyDocument extends EditRecord
             );
         } catch (PrivateFileRefusedException|PrivateFileUnavailableException $exception) {
             throw DocumentFormData::fileError($exception);
+        } catch (DocumentRefusedException $exception) {
+            throw DocumentFormData::refusalError($exception);
         } catch (DocumentNotFoundException) {
             throw ValidationException::withMessages(['data.title' => __('transparency::messages.documents.validation.gone')]);
         }

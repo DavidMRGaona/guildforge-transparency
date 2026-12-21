@@ -35,7 +35,8 @@ trait CreatesTransparencyDocuments
     {
         $stored = $this->privateStore()->put(DocumentRules::FOLDER, $contents, $kind);
 
-        return TransparencyDocumentModel::query()->create([
+        // forceFill: the approval is written only by the service, never mass-assigned
+        $document = (new TransparencyDocumentModel)->forceFill([
             'title' => 'Acta de la asamblea',
             'type' => DocumentType::Minutes->value,
             'document_date' => '2026-03-15',
@@ -47,5 +48,8 @@ trait CreatesTransparencyDocuments
             'file_bytes' => $stored->bytes,
             ...$attributes,
         ]);
+        $document->save();
+
+        return $document;
     }
 }

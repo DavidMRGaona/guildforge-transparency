@@ -19,6 +19,7 @@ const groups: PortalDocumentGroup[] = [
                 kind: 'PDF',
                 bytes: 1_258_291,
                 url: '/transparencia/documentos/0195f0c8-0000-7000-8000-000000000001',
+                approval: { status: 'pending', approvedOn: null },
             },
         ],
     },
@@ -36,6 +37,7 @@ const groups: PortalDocumentGroup[] = [
                 kind: 'XLSX',
                 bytes: 900,
                 url: '/transparencia/documentos/0195f0c8-0000-7000-8000-000000000002',
+                approval: null,
             },
             {
                 id: '0195f0c8-0000-7000-8000-000000000003',
@@ -46,6 +48,7 @@ const groups: PortalDocumentGroup[] = [
                 kind: 'PDF',
                 bytes: 2048,
                 url: '/transparencia/documentos/0195f0c8-0000-7000-8000-000000000003',
+                approval: null,
             },
             {
                 id: '0195f0c8-0000-7000-8000-000000000004',
@@ -56,6 +59,7 @@ const groups: PortalDocumentGroup[] = [
                 kind: 'PDF',
                 bytes: 2048,
                 url: '/transparencia/documentos/0195f0c8-0000-7000-8000-000000000004',
+                approval: null,
             },
         ],
     },
@@ -110,6 +114,25 @@ describe('DocumentsBlock', () => {
         ).toEqual(['Cuentas anuales corregidas (XLSX, 900 B)', 'Cuentas anuales (PDF, 2 kB)']);
         expect(sections[1]?.get('h4').text()).toBe('Ejercicio 2024');
         expect(sections[1]?.findAll('[data-testid="transparency-document"]')).toHaveLength(1);
+    });
+
+    it('says whether minutes are pending or when they were approved, and nothing for the rest', () => {
+        const approved: PortalDocumentGroup = {
+            ...groups[0]!,
+            documents: [
+                {
+                    ...groups[0]!.documents[0]!,
+                    id: 'approved',
+                    approval: { status: 'approved', approvedOn: '2027-03-01' },
+                },
+            ],
+        };
+        const wrapper = mount(DocumentsBlock, { props: { groups: [...groups, approved] } });
+
+        const labels = wrapper
+            .findAll('[data-testid="transparency-document-approval"]')
+            .map((label) => label.text());
+        expect(labels).toEqual(['Pendiente de aprobación', 'Aprobada el 1 de marzo de 2027']);
     });
 
     it('says so when nothing is published', () => {

@@ -22,10 +22,16 @@ final readonly class PortalDocumentDTO
         public int $bytes,
         /** The site's own download route */
         public string $url,
+        /**
+         * Minutes only: pending, or approved on a calendar day (`Y-m-d`); null for other documents
+         *
+         * @var array{status: string, approvedOn: string|null}|null
+         */
+        public ?array $approval = null,
     ) {}
 
     /**
-     * @return array{id: string, title: string, date: string, fiscalYear: int|null, description: string|null, kind: string, bytes: int, url: string}
+     * @return array{id: string, title: string, date: string, fiscalYear: int|null, description: string|null, kind: string, bytes: int, url: string, approval: array{status: string, approvedOn: string|null}|null}
      */
     public function toArray(): array
     {
@@ -38,6 +44,7 @@ final readonly class PortalDocumentDTO
             'kind' => $this->kind,
             'bytes' => $this->bytes,
             'url' => $this->url,
+            'approval' => $this->approval,
         ];
     }
 }

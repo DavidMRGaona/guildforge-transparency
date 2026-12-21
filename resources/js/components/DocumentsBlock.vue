@@ -7,7 +7,7 @@ import type { PortalDocument, PortalDocumentGroup } from '../types/transparency'
  * first. Accounts, budgets and activity reports (`byFiscalYear`) are split once more under a heading
  * per fiscal year. Kinds without documents never arrive, and with none at all the block says so.
  * Each title is a plain link to the site's own download route: never an Inertia visit, since the
- * answer is a file.
+ * answer is a file. Minutes say whether they are still pending or when they were approved.
  */
 defineProps<{
     groups: PortalDocumentGroup[];
@@ -68,6 +68,17 @@ function formatSize(bytes: number): string {
     }
 
     return `${number(bytes / (1024 * 1024))} MB`;
+}
+
+/** «Pendiente de aprobación» or «Aprobada el 1 de marzo de 2027» */
+function approvalLabel(document: PortalDocument): string {
+    if (document.approval?.status === 'approved' && document.approval.approvedOn !== null) {
+        return t('transparency.documents.approved', {
+            date: formatDate(document.approval.approvedOn),
+        });
+    }
+
+    return t('transparency.documents.pending');
 }
 
 function fileLabel(document: PortalDocument): string {
@@ -135,6 +146,21 @@ function fileLabel(document: PortalDocument): string {
                                 {{ document.title }}
                                 <span class="sr-only">({{ fileLabel(document) }})</span>
                             </a>
+                            <p
+                                v-if="document.approval"
+                                class="mt-1"
+                                data-testid="transparency-document-approval"
+                            >
+                                <span
+                                    class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                                    :class="
+                                        document.approval.status === 'approved'
+                                            ? 'bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-100'
+                                            : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100'
+                                    "
+                                    >{{ approvalLabel(document) }}</span
+                                >
+                            </p>
                             <p
                                 v-if="document.description !== null"
                                 class="mt-1 break-words text-sm text-base-secondary"
