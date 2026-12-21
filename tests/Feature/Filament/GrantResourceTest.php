@@ -7,8 +7,10 @@ namespace Modules\Transparency\Tests\Feature\Filament;
 use App\Filament\Support\PanelNavigationGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Filament\Resources\GrantResource;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\CreateGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\EditGrant;
@@ -171,6 +173,59 @@ final class GrantResourceTest extends ModuleTestCase
         $this->assertNull($grant->refresh()->received_cents);
     }
 
+    public function test_the_received_amount_may_be_zero(): void
+    {
+        Livewire::test(CreateGrant::class)
+            ->fillForm(['grantor' => 'A', 'purpose' => 'B', 'year' => 2025, 'awarded_cents' => '100', 'received_cents' => '0'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(0, GrantModel::query()->sole()->received_cents);
+    }
+
+    public function test_the_resolution_options_say_title_type_date_and_draft(): void
+    {
+        $published = $this->document(['title' => 'Concesión', 'document_date' => '2026-03-15']);
+        $draft = $this->document(['title' => 'Borrador de resolución', 'document_date' => '2026-04-01', 'status' => DocumentStatus::Draft->value]);
+
+        $form = Livewire::test(CreateGrant::class);
+
+        $page = $form->instance();
+        $this->assertInstanceOf(CreateGrant::class, $page);
+        $select = null;
+        foreach ($page->getSchema('form')?->getFlatComponents() ?? [] as $component) {
+            if ($component instanceof Select && $component->getName() === 'resolution_document_id') {
+                $select = $component;
+            }
+        }
+        $this->assertInstanceOf(Select::class, $select);
+        $options = $select->getOptions();
+        $this->assertSame('Concesión · Acta de asamblea · 15/03/2026', $options[$published->id]);
+        $this->assertSame('Borrador de resolución · Acta de asamblea · 01/04/2026 (borrador)', $options[$draft->id]);
+    }
+
+    public function test_the_panel_amounts_follow_the_application_language(): void
+    {
+        $this->grant('Ayuntamiento', 2025, 123456, ['received_cents' => 5]);
+
+        app()->setLocale('es');
+        $this->assertStringContainsString('1.234,56 €', $this->amountsOnTheList());
+
+        app()->setLocale('en');
+        $this->assertStringContainsString('€1,234.56', $this->amountsOnTheList());
+    }
+
+    private function amountsOnTheList(): string
+    {
+        $page = Livewire::test(ListGrants::class)->instance();
+        $this->assertInstanceOf(ListGrants::class, $page);
+        $grant = GrantModel::query()->sole();
+        $column = $page->getTable()->getColumn('awarded_cents');
+        $this->assertNotNull($column);
+
+        return (string) $column->record($grant)->getState();
+    }
+
     public function test_the_received_amount_may_equal_the_awarded_one_but_not_pass_it(): void
     {
         Livewire::test(CreateGrant::class)
@@ -202,6 +257,7 @@ final class GrantResourceTest extends ModuleTestCase
             'year too early' => [['year' => 1899], 'year'],
             'year too far ahead' => [['year' => 2999], 'year'],
             'awarded missing' => [['awarded_cents' => ''], 'awarded_cents'],
+            'awarded zero' => [['awarded_cents' => '0,00'], 'awarded_cents'],
             'awarded negative' => [['awarded_cents' => '-10'], 'awarded_cents'],
             'awarded with three decimals' => [['awarded_cents' => '10,123'], 'awarded_cents'],
             'awarded with thousands separators' => [['awarded_cents' => '1.000,00'], 'awarded_cents'],

@@ -29,6 +29,7 @@ use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\EditTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\ListTransparencyDocuments;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
@@ -253,6 +254,31 @@ final class DocumentResourceTest extends ModuleTestCase
 
         $this->assertNull(TransparencyDocumentModel::query()->find($document->id));
         $this->assertSame([$document->file_path], $this->privateStore()->released);
+    }
+
+    public function test_the_deletion_dialog_says_how_many_grants_lose_their_link(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        $document = $this->document();
+
+        $this->assertStringNotContainsString('vínculo', $this->deletionDescription($document));
+
+        foreach ([1, 2] as $index) {
+            GrantModel::query()->create(['grantor' => 'A'.$index, 'purpose' => 'B', 'year' => 2025, 'awarded_cents' => 100, 'resolution_document_id' => $document->id]);
+        }
+
+        $this->assertStringContainsString('2 subvenciones usan este documento como resolución y perderán el vínculo.', $this->deletionDescription($document));
+
+        GrantModel::query()->where('grantor', 'A2')->delete();
+
+        $this->assertStringContainsString('Una subvención usa este documento como resolución y perderá el vínculo.', $this->deletionDescription($document));
+    }
+
+    private function deletionDescription(TransparencyDocumentModel $document): string
+    {
+        $action = TransparencyDocumentResource::deleteAction(DeleteAction::make())->record($document);
+
+        return (string) $action->getModalDescription();
     }
 
     public function test_a_deletion_refused_while_impersonating_keeps_the_document_and_says_why(): void

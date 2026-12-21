@@ -51,10 +51,10 @@ describe('GrantsBlock', () => {
         const first = wrapper.findAll('[data-testid="transparency-grants-year"]')[0];
 
         expect(first?.get('[data-testid="transparency-grants-total-awarded"]').text()).toMatch(
-            /1\.?234,56\s€/
+            /^Total concedido: 1\.234,56\s€$/
         );
         expect(first?.get('[data-testid="transparency-grants-total-received"]').text()).toMatch(
-            /1\.?000,00\s€/
+            /^Total cobrado: 1\.000,00\s€$/
         );
     });
 

@@ -90,6 +90,7 @@ return [
             'description' => 'The document and its file are deleted and cannot be recovered. To keep members from seeing it, unpublish it instead.',
             'confirmation' => 'I understand the document and its file are deleted for good',
             'failed' => 'The document could not be deleted. Please try again later.',
+            'used_by_grants' => '{1} One grant uses this document as its resolution and will lose the link.|[2,*] :count grants use this document as their resolution and will lose the link.',
             'impersonating' => 'A document cannot be deleted while impersonating another account.',
         ],
         'unavailable' => [
@@ -129,6 +130,7 @@ return [
             'received' => 'Optional. Leave it empty if it has not been received yet or is unknown. It cannot exceed the amount awarded.',
             'resolution' => 'Optional. A document of the archive. Members only see the link once that document is published.',
         ],
+        'draft' => 'draft',
         'not_recorded' => 'Not recorded',
         'filters' => [
             'year' => 'Year',
@@ -137,6 +139,7 @@ return [
         'delete_confirmation' => 'I understand it is deleted and cannot be undone',
         'validation' => [
             'amount' => 'Enter an amount in euros, with at most two decimals and no sign or thousands separator: 1234.56.',
+            'awarded_positive' => 'The amount awarded must be greater than zero.',
             'received_above_awarded' => 'The amount received cannot be higher than the amount awarded.',
         ],
     ],

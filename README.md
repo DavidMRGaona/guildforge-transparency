@@ -40,7 +40,7 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 
 En *Asociación → Transparencia → Subvenciones* se registran las subvenciones y ayudas públicas que ha recibido la asociación: organismo que la concede, programa o finalidad, año, importe concedido, importe cobrado (opcional) y la resolución (opcional, un documento del archivo). Se gestiona con el mismo permiso que el resto del portal.
 
-- Los importes son siempre en euros y se escriben con coma o punto para los céntimos (`1234,56`), sin separador de miles. Se guardan como céntimos enteros, leídos cifra a cifra, sin pasar por decimales de coma flotante. El cobrado no puede ser mayor que el concedido.
+- Los importes son siempre en euros y se escriben con coma o punto para los céntimos (`1234,56`), sin separador de miles. Se guardan como céntimos enteros, leídos cifra a cifra al guardar, sin pasar por decimales de coma flotante. El importe concedido tiene que ser mayor que cero; el cobrado puede ser cero. El cobrado no puede ser mayor que el concedido.
 - En `/transparencia` los socios ven el bloque «Subvenciones y ayudas públicas» por año, del más reciente al más antiguo, con el total concedido de cada año y el total cobrado si alguna ficha lo tiene. Sin fichas, el bloque no aparece.
 - La resolución solo se enlaza mientras ese documento está publicado; la descarga es la de los demás documentos.
 - Este bloque ordena la información para los socios; por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, porque no es público.

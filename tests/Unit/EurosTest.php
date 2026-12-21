@@ -87,4 +87,13 @@ final class EurosTest extends TestCase
 
         Euros::ofCents(-1);
     }
+
+    public function test_it_groups_thousands_whatever_the_number_of_digits(): void
+    {
+        $this->assertSame('1.234,56 €', Euros::ofCents(123456)->toDisplayText('es'));
+        $this->assertSame('999,99 €', Euros::ofCents(99999)->toDisplayText('es_ES'));
+        $this->assertSame('1.234.567,00 €', Euros::ofCents(123456700)->toDisplayText('es'));
+        $this->assertSame('0,05 €', Euros::ofCents(5)->toDisplayText('es'));
+        $this->assertSame('€1,234.56', Euros::ofCents(123456)->toDisplayText('en'));
+    }
 }

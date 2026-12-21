@@ -23,12 +23,14 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\GrantRules;
 use Modules\Transparency\Domain\ValueObjects\Euros;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\CreateGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\EditGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\ListGrants;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
 /**
  * «Asociación → Transparencia → Subvenciones»: public grants and aid the association received,
@@ -41,7 +43,8 @@ final class GrantResource extends BaseResource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-banknotes';
 
-    // Under «Transparencia»; among its siblings: rules 10, board 20, assemblies 30, grants 40, requests 50
+    // Among the children of «Transparencia» (the documents entry holds slot 30 of its group):
+    // rules 10, board 20, assemblies 30, grants 40, requests 50
     protected static ?int $navigationSort = 40;
 
     protected static ?string $slug = 'subvenciones';
@@ -130,7 +133,7 @@ final class GrantResource extends BaseResource
                         ->inputMode('decimal')
                         ->required()
                         ->formatStateUsing(static fn (mixed $state): ?string => self::centsToText($state))
-                        ->rules([self::amountRule(...)])
+                        ->rules([self::amountRule(...), self::positiveRule(...)])
                         ->dehydrateStateUsing(static fn (mixed $state): ?int => self::textToCents($state)),
 
                     TextInput::make('received_cents')
@@ -149,7 +152,9 @@ final class GrantResource extends BaseResource
                         ->label(self::text('fields.resolution'))
                         ->helperText(self::text('helpers.resolution'))
                         ->relationship('resolution', 'title')
+                        ->getOptionLabelFromRecordUsing(static fn (TransparencyDocumentModel $record): string => self::documentLabel($record))
                         ->searchable()
+                        ->preload()
                         ->native(false)
                         ->columnSpanFull(),
                 ])
@@ -272,6 +277,28 @@ final class GrantResource extends BaseResource
         };
     }
 
+    /**
+     * The awarded amount is the reason for the record: zero says nothing (the received one may be zero)
+     */
+    private static function positiveRule(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            $amount = is_string($value) ? Euros::tryFromText($value) : null;
+
+            if ($amount instanceof Euros && $amount->cents === 0) {
+                $fail(self::text('validation.awarded_positive'));
+            }
+        };
+    }
+
+    /** «Acta de marzo · Actas de asamblea · 15/03/2026 (borrador)» */
+    private static function documentLabel(TransparencyDocumentModel $document): string
+    {
+        $label = $document->title.' · '.$document->type->label().' · '.$document->document_date->format('d/m/Y');
+
+        return $document->status === DocumentStatus::Published ? $label : $label.' ('.self::text('draft').')';
+    }
+
     private static function notAboveAwarded(mixed $awarded): Closure
     {
         return static function (string $attribute, mixed $value, Closure $fail) use ($awarded): void {
@@ -284,10 +311,10 @@ final class GrantResource extends BaseResource
         };
     }
 
-    /** «1.234,56 €», the Spanish way, for the panel table */
+    /** The amount as the portal writes it, in the application's language */
     private static function money(int $cents): string
     {
-        return number_format($cents / 100, 2, ',', '.').' €';
+        return Euros::ofCents($cents)->toDisplayText(app()->getLocale());
     }
 
     private static function latestYear(): int

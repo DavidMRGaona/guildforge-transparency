@@ -41,6 +41,23 @@ final readonly class Euros
         return new self(((int) $parts[1]) * 100 + (int) $decimals);
     }
 
+    /**
+     * «1.234,56 €» in Spanish, «€1,234.56» otherwise. Thousands are always grouped, whatever the
+     * number of digits, so the panel and the portal write an amount the same way.
+     */
+    public function toDisplayText(string $locale): string
+    {
+        $whole = number_format(intdiv($this->cents, 100), 0, '', $this->isSpanish($locale) ? '.' : ',');
+        $cents = str_pad((string) ($this->cents % 100), 2, '0', STR_PAD_LEFT);
+
+        return $this->isSpanish($locale) ? $whole.','.$cents.' €' : '€'.$whole.'.'.$cents;
+    }
+
+    private function isSpanish(string $locale): bool
+    {
+        return str_starts_with(strtolower($locale), 'es');
+    }
+
     /** «1234,50»: what the form shows when editing, always with two decimals */
     public function toFormText(): string
     {

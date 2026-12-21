@@ -16,7 +16,12 @@ const props = defineProps<{
 const { t, locale } = useI18n();
 
 const euros = computed(
-    () => new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'EUR' })
+    () =>
+        new Intl.NumberFormat(locale.value, {
+            style: 'currency',
+            currency: 'EUR',
+            useGrouping: 'always',
+        })
 );
 
 function money(cents: number): string {

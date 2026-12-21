@@ -16,7 +16,7 @@ final class GrantRules
     public const int YEAR_MIN = 1900;
 
     /** Not blank, and no control or invisible formatting characters (they could disguise a name) */
-    public const string PLAIN_TEXT_PATTERN = '/^(?=.*\S)[^\p{Cc}\p{Cf}]+$/u';
+    public const string PLAIN_TEXT_PATTERN = '/^(?=.*\S)[^\p{Cc}\p{Cf}]+$/uD';
 
     /** A grant may be recorded for the coming year: it is often resolved before it starts */
     public static function latestYear(int $currentYear): int
