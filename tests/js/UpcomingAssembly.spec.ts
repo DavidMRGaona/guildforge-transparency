@@ -23,7 +23,7 @@ const assembly: Assembly = {
 
 describe('UpcomingAssembly', () => {
     it('shows the date and time in the site zone, the place and the agenda in order', () => {
-        const wrapper = mount(UpcomingAssembly, { props: { assembly } });
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
 
         expect(wrapper.get('h2').text()).toBe('Próxima asamblea');
         expect(wrapper.text()).toContain('Asamblea general ordinaria');
@@ -42,13 +42,13 @@ describe('UpcomingAssembly', () => {
     });
 
     it('draws what the board wrote as text, never as HTML', () => {
-        const wrapper = mount(UpcomingAssembly, { props: { assembly } });
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
 
         expect(wrapper.find('b').exists()).toBe(false);
     });
 
     it('opens the online link in a new tab without passing the page on', () => {
-        const wrapper = mount(UpcomingAssembly, { props: { assembly } });
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
         const link = wrapper.get('[data-testid="transparency-assembly-online"]');
 
         expect(link.attributes('href')).toBe('https://meet.example.org/asamblea');
@@ -57,20 +57,20 @@ describe('UpcomingAssembly', () => {
     });
 
     it('links the notice only when the server sent it', () => {
-        const withNotice = mount(UpcomingAssembly, { props: { assembly } });
+        const withNotice = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
         const notice = withNotice.get('[data-testid="transparency-assembly-notice"]');
         expect(notice.attributes('href')).toBe('/transparencia/documentos/abc');
         expect(notice.text()).toContain('Convocatoria de marzo');
 
         const without = mount(UpcomingAssembly, {
-            props: { assembly: { ...assembly, notice: null, onlineUrl: null } },
+            props: { assemblies: [{ ...assembly, notice: null, onlineUrl: null }] },
         });
         expect(without.find('[data-testid="transparency-assembly-notice"]').exists()).toBe(false);
         expect(without.find('[data-testid="transparency-assembly-online"]').exists()).toBe(false);
     });
 
     it('offers the members their own calendar file next to Google and Outlook', async () => {
-        const wrapper = mount(UpcomingAssembly, { props: { assembly } });
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
 
         await wrapper.get('button[aria-haspopup="menu"]').trigger('click');
         const hrefs = wrapper.findAll('[role="menuitem"]').map((item) => item.attributes('href'));
@@ -82,9 +82,32 @@ describe('UpcomingAssembly', () => {
         ]);
     });
 
+    it('lists every assembly of that day in order, under a plural heading', () => {
+        const extraordinary: Assembly = {
+            ...assembly,
+            id: '0193f5a0-0000-7000-8000-000000000002',
+            kind: 'extraordinary',
+            title: 'Asamblea general extraordinaria',
+            startsAt: '2027-03-01T20:30:00+01:00',
+        };
+        const wrapper = mount(UpcomingAssembly, {
+            props: { assemblies: [assembly, extraordinary] },
+        });
+
+        expect(wrapper.get('h2').text()).toBe('Próximas asambleas');
+        const items = wrapper.findAll('[data-testid="transparency-assembly-item"]');
+        expect(items.map((item) => item.get('h3').text())).toEqual([
+            'Asamblea general ordinaria',
+            'Asamblea general extraordinaria',
+        ]);
+        expect(items[1]?.get('[data-testid="transparency-assembly-when"]').text()).toContain(
+            '20:30'
+        );
+    });
+
     it('shows no place when the assembly is online only', () => {
         const wrapper = mount(UpcomingAssembly, {
-            props: { assembly: { ...assembly, place: null } },
+            props: { assemblies: [{ ...assembly, place: null }] },
         });
 
         expect(wrapper.find('[data-testid="transparency-assembly-place"]').exists()).toBe(false);
@@ -97,7 +120,7 @@ describe('Transparency/Index assembly block', () => {
             props: {
                 introduction: [],
                 documents: [],
-                assembly,
+                assemblies: [assembly],
                 board: [
                     {
                         position: 'Presidencia',

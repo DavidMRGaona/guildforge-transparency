@@ -27,6 +27,17 @@ final class AssemblyRules
     public const string PLAIN_TEXT_PATTERN = '/^(?=.*\S)[^\p{Cc}\p{Cf}]+$/u';
 
     /**
+     * The place as it is kept and shown: one cleaned line cut to its length; null when blank or
+     * not a text.
+     */
+    public static function place(mixed $value): ?string
+    {
+        $place = is_string($value) ? OneLineText::clean($value, self::PLACE_MAX_LENGTH) : '';
+
+        return $place !== '' ? $place : null;
+    }
+
+    /**
      * The link of an online assembly as it is kept: an absolute https address with a host and no
      * user name (the core's link rule), without surrounding spaces; null for anything else.
      */

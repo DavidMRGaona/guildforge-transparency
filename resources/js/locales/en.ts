@@ -17,7 +17,7 @@ export default {
             back: 'Back to the transparency portal',
         },
         assembly: {
-            title: 'Next assembly',
+            title: 'Next assembly | Next assemblies',
             when: 'Date and time',
             place: 'Place',
             online: 'Online',

@@ -28,6 +28,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
@@ -109,7 +110,8 @@ final class AssemblyResource extends BaseResource
      */
     public static function getGloballySearchableAttributes(): array
     {
-        return ['place'];
+        // The link too, so an online-only assembly is found
+        return ['place', 'online_url'];
     }
 
     public static function form(Schema $schema): Schema
@@ -182,9 +184,9 @@ final class AssemblyResource extends BaseResource
                         ->helperText(self::text('helpers.status'))
                         ->options(static fn (?AssemblyModel $record): array => self::statusOptions($record))
                         ->colors([
-                            AssemblyStatus::Called->value => AssemblyStatus::Called->color(),
-                            AssemblyStatus::Held->value => AssemblyStatus::Held->color(),
-                            AssemblyStatus::Cancelled->value => AssemblyStatus::Cancelled->color(),
+                            AssemblyStatus::Called->value => AssemblyStatus::Called->colour(),
+                            AssemblyStatus::Held->value => AssemblyStatus::Held->colour(),
+                            AssemblyStatus::Cancelled->value => AssemblyStatus::Cancelled->colour(),
                         ])
                         ->default(AssemblyStatus::Called->value)
                         ->inline()
@@ -207,7 +209,7 @@ final class AssemblyResource extends BaseResource
                     ->label(self::text('fields.status'))
                     ->badge()
                     ->formatStateUsing(static fn (AssemblyStatus $state): string => $state->label())
-                    ->color(static fn (AssemblyStatus $state): string => $state->color()),
+                    ->color(static fn (AssemblyStatus $state): string => $state->colour()),
 
                 TextColumn::make('kind')
                     ->label(self::text('fields.kind'))
@@ -264,9 +266,12 @@ final class AssemblyResource extends BaseResource
      */
     public static function filterByWhen(Builder $query, array $data): Builder
     {
+        // The portal's cut: from the start of today in the display zone
+        $cut = app(PortalAssembliesInterface::class)->stillToComeFrom();
+
         return match ($data['value'] ?? null) {
-            'upcoming' => $query->heldFrom(now()),
-            'past' => $query->heldBefore(now()),
+            'upcoming' => $query->heldFrom($cut),
+            'past' => $query->heldBefore($cut),
             default => $query,
         };
     }
@@ -322,7 +327,7 @@ final class AssemblyResource extends BaseResource
     }
 
     /**
-     * The form's state as it is kept: trimmed texts, a blank one as nothing, the link as the rule
+     * The form's state as it is kept: cleaned texts, a blank one as nothing, the link as the rule
      * keeps it and the agenda as a list of cleaned lines.
      *
      * @param  array<string, mixed>  $data
@@ -330,12 +335,11 @@ final class AssemblyResource extends BaseResource
      */
     public static function normalise(array $data): array
     {
-        $place = is_string($data['place'] ?? null) ? trim($data['place']) : '';
         $notice = $data['notice_document_id'] ?? null;
 
         return [
             ...$data,
-            'place' => $place !== '' ? $place : null,
+            'place' => AssemblyRules::place($data['place'] ?? null),
             'online_url' => AssemblyRules::onlineUrl($data['online_url'] ?? null),
             'agenda' => AssemblyRules::agenda($data['agenda'] ?? []),
             'notice_document_id' => is_string($notice) && $notice !== '' ? Str::lower($notice) : null,

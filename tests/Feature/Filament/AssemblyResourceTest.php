@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Modules\Transparency\Tests\Feature\Filament;
 
 use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\Impersonation\Enums\ImpersonationMode;
 use App\Filament\Support\PanelNavigationGroup;
+use App\Infrastructure\Impersonation\ImpersonationContext;
+use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Closure;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
@@ -343,6 +346,81 @@ final class AssemblyResourceTest extends ModuleTestCase
         $this->assertTrue($action->record(AssemblyModel::query()->findOrFail($called->id))->isHidden());
     }
 
+    public function test_the_form_never_cancels_a_called_assembly(): void
+    {
+        $called = $this->assembly();
+
+        Livewire::test(EditAssembly::class, ['record' => $called->getKey()])
+            ->fillForm(['status' => AssemblyStatus::Cancelled->value])
+            ->call('save')
+            ->assertHasFormErrors(['status']);
+
+        $this->assertSame(AssemblyStatus::Called, $called->refresh()->status);
+    }
+
+    /**
+     * A opens the form of a called assembly, B cancels it from the table, A saves: the other
+     * changes are kept, the assembly stays cancelled and A is told.
+     */
+    public function test_saving_an_older_form_never_calls_again_an_assembly_cancelled_meanwhile(): void
+    {
+        $assembly = $this->assembly();
+        $page = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+
+        AssemblyModel::query()->whereKey($assembly->id)->update(['status' => AssemblyStatus::Cancelled->value]);
+
+        $page->fillForm(['place' => 'Otro local'])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.status', AssemblyStatus::Cancelled->value);
+
+        $assembly->refresh();
+        $this->assertSame('Otro local', $assembly->place);
+        $this->assertSame(AssemblyStatus::Cancelled, $assembly->status);
+    }
+
+    public function test_a_status_change_on_an_older_form_is_not_applied_and_the_person_is_told(): void
+    {
+        $assembly = $this->assembly();
+        $page = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+
+        AssemblyModel::query()->whereKey($assembly->id)->update(['status' => AssemblyStatus::Cancelled->value]);
+
+        $page->fillForm(['status' => AssemblyStatus::Held->value])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified(__('transparency::messages.assemblies.status_changed_meanwhile'));
+
+        $this->assertSame(AssemblyStatus::Cancelled, $assembly->refresh()->status);
+    }
+
+    public function test_a_status_changed_by_the_form_itself_is_saved(): void
+    {
+        $assembly = $this->assembly();
+
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->fillForm(['status' => AssemblyStatus::Held->value])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(AssemblyStatus::Held, $assembly->refresh()->status);
+    }
+
+    public function test_cancelling_is_refused_while_impersonating_in_read_only_mode(): void
+    {
+        $called = $this->assembly();
+        $manager = $this->userWith(TransparencyPermissions::MANAGE);
+        $manager->forceFill(['display_name' => 'Marta'])->save();
+        $this->actingAs($manager);
+        app(ImpersonationContext::class)->activate(UserModel::factory()->admin()->create(), $manager, ImpersonationMode::ReadOnly, 'log-id');
+
+        Livewire::test(EditAssembly::class, ['record' => $called->getKey()])
+            ->callAction(AssemblyResource::CANCEL_ACTION, data: ['confirmation' => true])
+            ->assertNotified(__('filament.impersonation_read_only.refused', ['name' => 'Marta']));
+
+        $this->assertSame(AssemblyStatus::Called, $called->refresh()->status);
+    }
+
     public function test_cancelling_from_the_edit_page_asks_for_the_box_too(): void
     {
         $called = $this->assembly();
@@ -397,6 +475,25 @@ final class AssemblyResourceTest extends ModuleTestCase
             ->assertCanNotSeeTableRecords([$upcoming, $cancelled]);
     }
 
+    /**
+     * The same cut as the portal: from the start of today in the display zone. At 00:30 in Madrid
+     * (22:30 UTC the day before), 23:00 yesterday is past and 00:10 today is still to come.
+     */
+    public function test_the_upcoming_filter_counts_from_the_start_of_the_display_day(): void
+    {
+        $this->travelTo(Carbon::parse('2027-06-15 00:30:00', 'Europe/Madrid'));
+        $yesterday = $this->assembly(['held_at' => '2027-06-14 21:00:00']);
+        $today = $this->assembly(['held_at' => '2027-06-14 22:10:00']);
+
+        Livewire::test(ListAssemblies::class)
+            ->filterTable('when', 'upcoming')
+            ->assertCanSeeTableRecords([$today])
+            ->assertCanNotSeeTableRecords([$yesterday])
+            ->filterTable('when', 'past')
+            ->assertCanSeeTableRecords([$yesterday])
+            ->assertCanNotSeeTableRecords([$today]);
+    }
+
     public function test_the_list_searches_by_place(): void
     {
         $local = $this->assembly(['place' => 'Local social']);
@@ -408,11 +505,11 @@ final class AssemblyResourceTest extends ModuleTestCase
             ->assertCanNotSeeTableRecords([$local]);
     }
 
-    public function test_the_global_search_looks_at_the_place_and_names_the_assembly_by_kind_and_date(): void
+    public function test_the_global_search_looks_at_the_place_and_the_link_and_names_the_assembly_by_kind_and_date(): void
     {
         $assembly = $this->assembly(['held_at' => '2027-03-01 18:00:00', 'kind' => AssemblyKind::Extraordinary->value]);
 
-        $this->assertSame(['place'], AssemblyResource::getGloballySearchableAttributes());
+        $this->assertSame(['place', 'online_url'], AssemblyResource::getGloballySearchableAttributes());
         $this->assertSame('Asamblea general extraordinaria del 01/03/2027 19:00', AssemblyResource::getGlobalSearchResultTitle($assembly));
     }
 

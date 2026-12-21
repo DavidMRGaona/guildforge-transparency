@@ -8,6 +8,7 @@ use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
@@ -60,6 +61,65 @@ final class AssemblyCalendarTest extends ModuleTestCase
         $this->assertStringContainsString('1. Lectura del acta anterior\n2. Cuentas del ejercicio', $body);
         $this->assertStringContainsString('UID:transparency.assembly-'.$assembly->id.'@', $body);
         $this->assertStringContainsString('URL:'.route('transparency.index'), $body);
+    }
+
+    /**
+     * Each change of date, time or place raises SEQUENCE, so a calendar importing the file again
+     * updates its copy; LAST-MODIFIED follows the last change of the assembly.
+     */
+    public function test_the_file_carries_its_sequence_and_last_change(): void
+    {
+        $assembly = $this->assembly(['held_at' => '2027-03-01 18:00:00']);
+        $member = $this->member();
+
+        $this->assertStringContainsString("SEQUENCE:0\r\n", $this->unfolded($this->actingAs($member)->get($this->url($assembly->id))));
+
+        $this->travelTo(Carbon::parse('2027-02-16 09:30:00', 'UTC'));
+        $assembly->update(['held_at' => '2027-03-02 18:00:00']);
+        $assembly->update(['place' => 'Biblioteca municipal']);
+        $assembly->update(['agenda' => ['Otro orden del día']]);
+
+        $body = $this->unfolded($this->actingAs($member)->get($this->url($assembly->id)));
+        $this->assertSame(2, $assembly->refresh()->schedule_sequence, 'The agenda is not part of the schedule');
+        $this->assertStringContainsString("SEQUENCE:2\r\n", $body);
+        $this->assertStringContainsString("LAST-MODIFIED:20270216T093000Z\r\n", $body);
+        $this->assertStringContainsString("DTSTART:20270302T180000Z\r\n", $body);
+    }
+
+    public function test_commas_semicolons_and_backslashes_are_escaped(): void
+    {
+        $assembly = $this->assembly(['place' => 'Local social, sala 2; planta baja \\ patio', 'agenda' => ['Cuentas; presupuesto, y ruegos']]);
+
+        $body = $this->unfolded($this->actingAs($this->member())->get($this->url($assembly->id)));
+
+        $this->assertStringContainsString("LOCATION:Local social\\, sala 2\\; planta baja \\\\ patio\r\n", $body);
+        $this->assertStringContainsString('1. Cuentas\\; presupuesto\\, y ruegos', $body);
+    }
+
+    /**
+     * A long agenda reaches the file whole, its lines folded at 75 octets; the prefilled Google
+     * link keeps only the start of it, so the address stays short.
+     */
+    public function test_a_long_agenda_is_folded_in_the_file_and_cut_in_the_links(): void
+    {
+        $items = array_map(static fn (int $n): string => 'Punto número '.$n.' del orden del día de la asamblea', range(1, 30));
+        $assembly = $this->assembly(['agenda' => $items]);
+        $member = $this->member();
+
+        $response = $this->actingAs($member)->get($this->url($assembly->id));
+
+        foreach (explode("\r\n", (string) $response->getContent()) as $line) {
+            $this->assertLessThanOrEqual(75, strlen($line));
+        }
+
+        $this->assertStringContainsString('30. Punto número 30 del orden del día de la asamblea', $this->unfolded($response));
+
+        $this->actingAs($member)->get('/transparencia')
+            ->assertInertia(fn (Assert $page): Assert => $page->where(
+                'assemblies.0.calendarLinks.google',
+                fn (string $url): bool => str_contains($url, rawurlencode('Punto número 1 del'))
+                    && ! str_contains($url, rawurlencode('Punto número 30 del')),
+            ));
     }
 
     public function test_the_address_is_named_by_the_route(): void

@@ -17,7 +17,7 @@ export default {
             back: 'Volver al portal de transparencia',
         },
         assembly: {
-            title: 'Próxima asamblea',
+            title: 'Próxima asamblea | Próximas asambleas',
             when: 'Fecha y hora',
             place: 'Lugar',
             online: 'En línea',

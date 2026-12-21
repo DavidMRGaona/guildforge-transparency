@@ -20,7 +20,7 @@ enum AssemblyStatus: string
         return (string) __('transparency::messages.assemblies.statuses.'.$this->value);
     }
 
-    public function color(): string
+    public function colour(): string
     {
         return match ($this) {
             self::Called => 'info',

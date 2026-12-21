@@ -19,15 +19,15 @@ import type {
 /**
  * `/transparencia`: the portal, for association members only (the server decides on every
  * request): the introduction the board writes in the settings (nothing when it is empty), then
- * the association's rules, always the first block after it, the next assembly still called
- * (nothing without one), the board and the published documents.
+ * the association's rules, always the first block after it, the assemblies of the next day
+ * with one still called (nothing without one), the board and the published documents.
  */
 withDefaults(
     defineProps<{
         introduction: TextLines;
         documents: PortalDocumentGroup[];
         rules?: RuleBookSummary[];
-        assembly?: UpcomingAssemblyData | null;
+        assemblies?: UpcomingAssemblyData[];
         board?: BoardEntry[];
         documentRequests?: DocumentRequest[];
         requestLimits?: DocumentRequestLimits;
@@ -36,7 +36,7 @@ withDefaults(
     }>(),
     {
         rules: () => [],
-        assembly: null,
+        assemblies: () => [],
         board: () => [],
         documentRequests: () => [],
         requestLimits: undefined,
@@ -76,7 +76,7 @@ const { t } = useI18n();
 
             <RulesBlock :rules="rules" :search-url="rulesSearchUrl" />
 
-            <UpcomingAssembly v-if="assembly" :assembly="assembly" />
+            <UpcomingAssembly v-if="assemblies.length > 0" :assemblies="assemblies" />
 
             <BoardSection v-if="board.length > 0" :entries="board" />
 

@@ -26,6 +26,7 @@ use Modules\Transparency\Domain\Enums\AssemblyStatus;
  * @property list<string> $agenda
  * @property string|null $notice_document_id
  * @property AssemblyStatus $status
+ * @property int $schedule_sequence changes of date, time or place so far (iCalendar's SEQUENCE)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransparencyDocumentModel|null $noticeDocument
@@ -47,6 +48,13 @@ final class AssemblyModel extends Model
     protected $fillable = ['kind', 'held_at', 'place', 'online_url', 'agenda', 'notice_document_id', 'status'];
 
     /**
+     * Written only by the model itself, never from a form
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['schedule_sequence' => 0];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -56,7 +64,21 @@ final class AssemblyModel extends Model
             'held_at' => 'datetime',
             'agenda' => 'array',
             'status' => AssemblyStatus::class,
+            'schedule_sequence' => 'integer',
         ];
+    }
+
+    /**
+     * Every change of date, time or place raises the sequence in the same save (iCalendar's SEQUENCE,
+     * as the core's events do, core#1027), so a calendar importing the file again updates its copy.
+     */
+    protected static function booted(): void
+    {
+        self::updating(static function (self $assembly): void {
+            if ($assembly->isDirty(['held_at', 'place', 'online_url'])) {
+                $assembly->schedule_sequence += 1;
+            }
+        });
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Application\Services;
 
 use App\Application\Calendar\DTOs\CalendarEntryDTO;
+use DateTimeImmutable;
 use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
 
 /**
@@ -15,10 +16,19 @@ use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
 interface PortalAssembliesInterface
 {
     /**
-     * The earliest called assembly held from the start of today (a day of the display zone) on,
-     * so one already started stays in the portal until the day ends; null when there is none.
+     * Where «still to come» starts, as a storage-zone instant: the start of today in the display
+     * zone, so an assembly already started stays until its day ends. The panel's filter uses it too.
      */
-    public function next(): ?UpcomingAssemblyDTO;
+    public function stillToComeFrom(): DateTimeImmutable;
+
+    /**
+     * The called assemblies of the first day (in the display zone) that has one still to come, in
+     * the order they are held: usually one, sometimes an ordinary and an extraordinary one right
+     * after it. Empty when there is none.
+     *
+     * @return list<UpcomingAssemblyDTO>
+     */
+    public function nextDay(): array;
 
     /**
      * The called assembly with that id as a calendar entry; null when there is none, it is held or
