@@ -123,3 +123,23 @@ export interface RuleBook {
     isDefault: boolean;
     articles: RuleArticle[];
 }
+
+/** An article found by the search of the rules (`RuleSearchHitDTO`) */
+export interface RuleSearchHit {
+    /** «Estatutos · Artículo 12. Cuotas» */
+    title: string;
+    /** The page at the article, with the version for a proposal */
+    url: string;
+    /** The version's name, or the assembly a proposal is for */
+    meta: string | null;
+    /** The text around the match, plain pieces, never HTML */
+    snippet: { text: string; match: boolean }[];
+}
+
+/** The answer of `GET /transparencia/normas/buscar` */
+export interface RuleSearchAnswer {
+    hits: RuleSearchHit[];
+    /** It matched more articles than it lists */
+    more: boolean;
+    failed: boolean;
+}

@@ -264,5 +264,102 @@ describe('Transparency/Index rules block', () => {
         expect(internal.get('a').attributes('href')).toBe(
             '/transparencia/normas-de-regimen-interno'
         );
+        expect(wrapper.find('[data-testid="transparency-rules-search"]').exists()).toBe(false);
+    });
+
+    it('offers no search when nothing is in force or proposed', () => {
+        const wrapper = mount(Index, {
+            props: {
+                introduction: [],
+                rules: rules.map((rule) => ({ ...rule, inForce: null, proposal: null })),
+                documents: [],
+                rulesSearchUrl: '/transparencia/normas/buscar',
+            },
+        });
+
+        expect(wrapper.find('[data-testid="transparency-rules-search"]').exists()).toBe(false);
+    });
+
+    it('offers the search of the rules in the block', () => {
+        const wrapper = mount(Index, {
+            props: {
+                introduction: [],
+                rules,
+                documents: [],
+                rulesSearchUrl: '/transparencia/normas/buscar',
+            },
+        });
+
+        const block = wrapper.get('[data-testid="transparency-rules"]');
+        expect(block.find('[data-testid="transparency-rules-search"]').exists()).toBe(true);
+        expect(block.get('form').attributes('role')).toBe('search');
+        expect(block.get('label').text()).toBe('Buscar en las normas');
+    });
+});
+
+describe('Transparency/RuleBook highlighting', () => {
+    afterEach(async () => {
+        const inertia = (await import('@inertiajs/vue3')) as unknown as { __page: { url: string } };
+        inertia.__page.url = '/';
+    });
+
+    it('marks the words searched for, over the text, until cleared', async () => {
+        const inertia = (await import('@inertiajs/vue3')) as unknown as { __page: { url: string } };
+        inertia.__page.url = '/transparencia/estatutos?resaltar=ejemplo%20NOMBRE#articulo-1';
+
+        const wrapper = mount(RuleBook, {
+            props: {
+                book: book(),
+                pageUrl: '/transparencia/estatutos',
+                portalUrl: '/transparencia',
+                searchUrl: '/transparencia/normas/buscar',
+            },
+        });
+
+        const article = wrapper.get('article#articulo-1');
+        expect(article.findAll('mark').map((mark) => mark.text())).toEqual(['Nombre', 'Ejemplo']);
+        // Still text: the <b> written in the article is not drawn
+        expect(article.find('b').exists()).toBe(false);
+        expect(wrapper.get('[data-testid="transparency-rules-highlight"]').text()).toContain(
+            'Resaltado: «ejemplo», «NOMBRE»'
+        );
+        expect(wrapper.find('[data-testid="transparency-rules-search"]').exists()).toBe(true);
+
+        await wrapper.get('[data-testid="transparency-rules-highlight"] button').trigger('click');
+
+        expect(wrapper.findAll('mark')).toHaveLength(0);
+        expect(wrapper.find('[data-testid="transparency-rules-highlight"]').exists()).toBe(false);
+    });
+
+    it('draws what the address carries as text, never as HTML', () => {
+        return import('@inertiajs/vue3').then((module) => {
+            const inertia = module as unknown as { __page: { url: string } };
+            inertia.__page.url =
+                '/transparencia/estatutos?resaltar=%3Cscript%3Ealert(1)%3C%2Fscript%3E%20%3Cb%3Ellama%3C%2Fb%3E';
+
+            const wrapper = mount(RuleBook, {
+                props: {
+                    book: book(),
+                    pageUrl: '/transparencia/estatutos',
+                    portalUrl: '/transparencia',
+                },
+            });
+
+            const bar = wrapper.get('[data-testid="transparency-rules-highlight"]');
+            expect(bar.text()).toContain('Resaltado: «script», «alert», «llama»');
+            expect(bar.text()).not.toContain('<');
+            expect(wrapper.find('script').exists()).toBe(false);
+            expect(
+                wrapper
+                    .get('article#articulo-1')
+                    .findAll('mark')
+                    .map((mark) => mark.text())
+            ).toEqual(['llama']);
+        });
+    });
+
+    it('marks nothing without a search', () => {
+        expect(mountPage().findAll('mark')).toHaveLength(0);
+        expect(mountPage().find('[data-testid="transparency-rules-search"]').exists()).toBe(false);
     });
 });

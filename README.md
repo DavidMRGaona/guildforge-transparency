@@ -15,3 +15,12 @@ En el panel, *Asociación → Transparencia*, quien tiene el permiso «Gestionar
 - Sustituir el fichero de un documento borra el anterior; borrar un documento borra también su fichero (con confirmación). Para que los socios dejen de verlo sin borrarlo, basta con despublicarlo.
 - En `/transparencia` los socios ven los documentos publicados agrupados por tipo, del más reciente al más antiguo; las cuentas, los presupuestos y las memorias, por ejercicio.
 - La descarga (`/transparencia/documentos/{id}`) comprueba en cada petición que el documento está publicado y que quien lo pide es socio, y la web entrega el fichero ella misma: el navegador nunca recibe una dirección del almacén. Límite de 30 descargas por minuto y 300 por hora por cuenta.
+
+## Búsqueda en las normas
+
+Los artículos de los estatutos y de las normas de régimen interno se pueden buscar, solo por los socios:
+
+- Se buscan los de la versión vigente y, si la hay, los de la propuesta; nunca los borradores ni las versiones derogadas, que se leen en su página.
+- Cada artículo es un documento del buscador de la plataforma, con audiencia de socios: los socios los encuentran también en `/buscar`, en la pestaña «Normas de la asociación». Al leer los resultados se comprueba otra vez que el artículo sigue en una versión vigente o propuesta.
+- El bloque «Normas de la asociación» del portal y las páginas de estatutos y normas tienen un buscador (`/transparencia/normas/buscar`, 30 búsquedas por minuto y 300 por hora por cuenta). Cada resultado abre la página en el artículo con las palabras buscadas resaltadas.
+- El índice se actualiza solo con cada cambio de una versión (proponerla, retirarla, ponerla en vigor, derogarla, editarla o borrarla) y se reconstruye al habilitar o actualizar el módulo.

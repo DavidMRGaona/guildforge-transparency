@@ -41,6 +41,7 @@ final class RuleBookController extends Controller
             'book' => $book->toArray(),
             'pageUrl' => route($ruleKind->routeName(), [], false),
             'portalUrl' => route('transparency.index', [], false),
+            'searchUrl' => route('transparency.rules.search', [], false),
             'seo' => $seo->forPage(new SeoPageDTO(
                 title: $ruleKind->label(),
                 description: __('transparency::messages.rules.portal.description', ['rules' => $ruleKind->label()]),

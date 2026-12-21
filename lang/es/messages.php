@@ -342,6 +342,14 @@ return [
                 'download_failed' => 'No se ha podido abrir la copia ahora mismo.',
             ],
         ],
+        'search' => [
+            'label' => 'Normas de la asociación',
+            'item' => 'Artículo de las normas',
+            'title' => ':rules · :article',
+            'title_proposed' => ':rules (propuesta) · :article',
+            'proposed_for' => 'Propuesta para la asamblea del :date',
+            'field' => 'texto que buscas',
+        ],
         'actions' => [
             'confirmation' => 'Entiendo que este cambio no se puede deshacer',
             'not_found' => 'Esta versión ya no existe.',

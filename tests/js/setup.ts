@@ -10,7 +10,8 @@ vi.mock('@inertiajs/vue3', async () => {
     const { defineComponent, h, reactive } = await import('vue');
 
     // What the pages ask of Inertia is recorded here, for the tests to read and drive
-    const page = reactive<{ props: { flash: Record<string, string | undefined> } }>({
+    const page = reactive<{ url: string; props: { flash: Record<string, string | undefined> } }>({
+        url: '/',
         props: { flash: {} },
     });
     const posts: { url: string; options: Record<string, unknown> }[] = [];

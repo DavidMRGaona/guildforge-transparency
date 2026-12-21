@@ -28,6 +28,7 @@ withDefaults(
         documentRequests?: DocumentRequest[];
         requestLimits?: DocumentRequestLimits;
         requestUrl?: string;
+        rulesSearchUrl?: string;
     }>(),
     {
         rules: () => [],
@@ -35,6 +36,7 @@ withDefaults(
         documentRequests: () => [],
         requestLimits: undefined,
         requestUrl: undefined,
+        rulesSearchUrl: undefined,
     }
 );
 
@@ -67,7 +69,7 @@ const { t } = useI18n();
                 />
             </section>
 
-            <RulesBlock :rules="rules" />
+            <RulesBlock :rules="rules" :search-url="rulesSearchUrl" />
 
             <BoardSection v-if="board.length > 0" :entries="board" />
 

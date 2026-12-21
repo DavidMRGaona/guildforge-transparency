@@ -51,6 +51,23 @@ enum RuleVersionStatus: string
     }
 
     /**
+     * Its articles are found by the search: the version in force and the proposal. Repealed ones
+     * are read on their page only, drafts never leave the panel.
+     */
+    public function isSearchable(): bool
+    {
+        return $this === self::InForce || $this === self::Proposed;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function searchableValues(): array
+    {
+        return [self::Proposed->value, self::InForce->value];
+    }
+
+    /**
      * @return list<string>
      */
     public static function publishedValues(): array
