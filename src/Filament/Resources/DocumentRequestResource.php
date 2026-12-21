@@ -21,10 +21,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Domain\Enums\RequestStatus;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\DocumentRequestResource\Pages\ListDocumentRequests;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
 
