@@ -4,14 +4,27 @@ declare(strict_types=1);
 
 namespace Modules\Transparency;
 
+use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
+use App\Infrastructure\Media\Observers\RefreshMediaUsagesObserver;
 use App\Modules\ModuleServiceProvider;
 use Filament\Pages\Page;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
+use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
+use Modules\Transparency\Infrastructure\Services\DocumentService;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
+use Modules\Transparency\Policies\TransparencyDocumentPolicy;
 
 /**
  * Transparency («Transparencia»): the portal where the association's members read what the law
@@ -20,6 +33,13 @@ use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
  */
 final class TransparencyServiceProvider extends ModuleServiceProvider
 {
+    /** Downloads of documents, per account: a member reading the whole archive stays well inside it */
+    public const string DOWNLOAD_LIMITER = 'transparency-documents';
+
+    public const int DOWNLOADS_PER_MINUTE = 30;
+
+    public const int DOWNLOADS_PER_HOUR = 300;
+
     public function moduleName(): string
     {
         return 'transparency';
@@ -30,6 +50,45 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         parent::register();
 
         $this->app->bind(PortalSettingsInterface::class, ModulePortalSettings::class);
+        $this->app->bind(DocumentServiceInterface::class, DocumentService::class);
+        $this->app->bind(PublishedDocumentsInterface::class, EloquentPublishedDocuments::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        RateLimiter::for(self::DOWNLOAD_LIMITER, static function (Request $request): array {
+            $key = $request->user()?->getAuthIdentifier() ?? $request->ip() ?? 'unknown';
+            $key = is_scalar($key) ? (string) $key : 'unknown';
+
+            return [
+                Limit::perMinute(self::DOWNLOADS_PER_MINUTE)->by('transparency-documents:'.$key),
+                Limit::perHour(self::DOWNLOADS_PER_HOUR)->by('transparency-documents-hour:'.$key),
+            ];
+        });
+
+        $this->keepMediaUsagesUpToDate();
+    }
+
+    /**
+     * @return array<class-string, class-string>
+     */
+    public function registerPolicies(): array
+    {
+        return [
+            TransparencyDocumentModel::class => TransparencyDocumentPolicy::class,
+        ];
+    }
+
+    /**
+     * «Documentos de transparencia»: the private files of the archive, under transparency/documents/
+     *
+     * @return array<class-string<MediaUsageSourceInterface>>
+     */
+    public function registerMediaSources(): array
+    {
+        return [TransparencyDocumentMediaSource::class];
     }
 
     /**
@@ -95,5 +154,25 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     public function registerFilamentPages(): array
     {
         return [TransparencySettings::class];
+    }
+
+    /**
+     * The index follows each document's file and what the library names it by (its type and date):
+     * always on creation and deletion, on an update only when one of them changed
+     */
+    private function keepMediaUsagesUpToDate(): void
+    {
+        $always = new RefreshMediaUsagesObserver(
+            TransparencyDocumentMediaSource::TYPE,
+            static fn (Model $model): array => [(string) $model->getKey()],
+        );
+        $whenShownChanges = new RefreshMediaUsagesObserver(
+            TransparencyDocumentMediaSource::TYPE,
+            static fn (Model $model): array => $model->wasChanged(['file_path', 'type', 'document_date']) ? [(string) $model->getKey()] : [],
+        );
+
+        TransparencyDocumentModel::created($always->saved(...));
+        TransparencyDocumentModel::updated($whenShownChanges->saved(...));
+        TransparencyDocumentModel::deleted($always->deleted(...));
     }
 }

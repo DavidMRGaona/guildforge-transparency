@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
+import DocumentUnavailable from '../../resources/js/pages/Transparency/DocumentUnavailable.vue';
 import Index from '../../resources/js/pages/Transparency/Index.vue';
 import MembersOnly from '../../resources/js/pages/Transparency/MembersOnly.vue';
 import type { TextLines } from '../../resources/js/types/transparency';
@@ -15,7 +16,7 @@ describe('Transparency/Index', () => {
                 { text: 'https://example.org/estatutos', href: 'https://example.org/estatutos' },
             ],
         ];
-        const wrapper = mount(Index, { props: { introduction } });
+        const wrapper = mount(Index, { props: { introduction, documents: [] } });
 
         const section = wrapper.get('[data-testid="transparency-introduction"]');
         const paragraphs = section.findAll('p');
@@ -31,7 +32,10 @@ describe('Transparency/Index', () => {
 
     it('never links an address that is not http or https', () => {
         const wrapper = mount(Index, {
-            props: { introduction: [[{ text: 'pulsa', href: 'javascript:alert(1)' }]] },
+            props: {
+                introduction: [[{ text: 'pulsa', href: 'javascript:alert(1)' }]],
+                documents: [],
+            },
         });
 
         expect(wrapper.find('a').exists()).toBe(false);
@@ -39,7 +43,7 @@ describe('Transparency/Index', () => {
     });
 
     it('shows no introduction when none was written', () => {
-        const wrapper = mount(Index, { props: { introduction: [] } });
+        const wrapper = mount(Index, { props: { introduction: [], documents: [] } });
 
         expect(wrapper.find('h1').text()).toBe('Transparencia');
         expect(wrapper.find('[data-testid="transparency-introduction"]').exists()).toBe(false);
@@ -54,5 +58,17 @@ describe('Transparency/MembersOnly', () => {
         const home = wrapper.get('a');
         expect(home.attributes('href')).toBe('/');
         expect(home.text()).toBe('Volver a la portada');
+    });
+});
+
+describe('Transparency/DocumentUnavailable', () => {
+    it('says the document is not available now and leads back to the portal', () => {
+        const wrapper = mount(DocumentUnavailable);
+
+        expect(wrapper.find('h1').text()).toBe('El documento no está disponible ahora');
+        expect(wrapper.text()).toContain('Inténtalo más tarde.');
+        const back = wrapper.get('a');
+        expect(back.attributes('href')).toBe('/transparencia');
+        expect(back.text()).toBe('Volver al portal de transparencia');
     });
 });

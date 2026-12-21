@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import DocumentsBlock from '../../components/DocumentsBlock.vue';
 import LinkedText from '../../components/LinkedText.vue';
-import type { TextLines } from '../../types/transparency';
+import type { PortalDocumentGroup, TextLines } from '../../types/transparency';
 
 /**
  * `/transparencia`: the portal, for association members only (the server decides on every
- * request). In this release, the introduction the board writes in the settings; nothing when it
- * is empty.
+ * request): the introduction the board writes in the settings (nothing when it is empty) and the
+ * association's published documents.
  */
 defineProps<{
     introduction: TextLines;
+    documents: PortalDocumentGroup[];
 }>();
 
 const { t } = useI18n();
@@ -28,7 +30,7 @@ const { t } = useI18n();
             </div>
         </div>
 
-        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
             <section
                 v-if="introduction.length > 0"
                 :aria-label="t('transparency.portal.introduction')"
@@ -40,6 +42,8 @@ const { t } = useI18n();
                     class="break-words text-base leading-relaxed text-base-secondary"
                 />
             </section>
+
+            <DocumentsBlock :groups="documents" />
         </div>
     </div>
 </template>
