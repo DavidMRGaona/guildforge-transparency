@@ -24,6 +24,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Rules\RuleTextParser;
@@ -43,6 +44,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionM
  */
 final class RuleVersionResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     protected static ?string $model = RuleVersionModel::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-scale';

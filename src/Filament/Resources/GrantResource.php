@@ -23,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\GrantRules;
 use Modules\Transparency\Domain\ValueObjects\Euros;
@@ -39,6 +40,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\Transparency
  */
 final class GrantResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     protected static ?string $model = GrantModel::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-banknotes';

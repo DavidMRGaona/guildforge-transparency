@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Services;
 
-use Modules\Transparency\Domain\LatestDay;
 use App\Application\Services\SettingsServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\SettingModel;
 use Modules\Transparency\Application\DTOs\AssociationFactsDTO;
@@ -12,6 +11,7 @@ use Modules\Transparency\Application\DTOs\LegalFactDTO;
 use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\LegalFact;
+use Modules\Transparency\Domain\LatestDay;
 use Modules\Transparency\Domain\ValueObjects\OneLineText;
 
 final readonly class SiteAssociationFacts implements AssociationFactsInterface

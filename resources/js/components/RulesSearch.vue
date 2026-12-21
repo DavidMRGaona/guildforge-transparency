@@ -145,7 +145,7 @@ onBeforeUnmount(() => controller?.abort());
         <div v-if="state === 'done' && hits.length > 0" class="mt-3">
             <ul
                 :aria-label="t('transparency.rules.search.results')"
-                class="divide-y divide-default rounded-md border border-default bg-surface"
+                class="divide-y divide-[var(--color-border)] rounded-md border border-default bg-surface"
             >
                 <li v-for="hit in hits" :key="hit.url">
                     <Link

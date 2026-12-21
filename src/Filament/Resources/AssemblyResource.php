@@ -28,6 +28,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
@@ -49,6 +50,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\Transparency
  */
 final class AssemblyResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     protected static ?string $model = AssemblyModel::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';

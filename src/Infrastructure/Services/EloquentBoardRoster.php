@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Services;
 
-use Modules\Transparency\Domain\LatestDay;
 use App\Application\Profiles\Services\ProfileCardServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Log;
 use Modules\Transparency\Application\DTOs\BoardEntryDTO;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
+use Modules\Transparency\Domain\LatestDay;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Throwable;
 

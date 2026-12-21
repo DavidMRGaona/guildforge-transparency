@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PortalSection from './PortalSection.vue';
 import type { BoardEntry } from '../types/transparency';
 
 /**
@@ -10,6 +11,7 @@ import type { BoardEntry } from '../types/transparency';
  */
 const props = defineProps<{
     entries: BoardEntry[];
+    updatedOn?: string;
 }>();
 
 const { t, locale } = useI18n();
@@ -31,15 +33,12 @@ const rows = computed(() =>
 </script>
 
 <template>
-    <section
-        :aria-labelledby="'transparency-board-title'"
-        class="rounded-lg bg-surface p-4 shadow-sm sm:p-6 dark:shadow-depth"
+    <PortalSection
+        heading-id="transparency-board-title"
+        :title="t('transparency.board.title')"
+        :updated-on="updatedOn"
         data-testid="transparency-board"
     >
-        <h2 id="transparency-board-title" class="text-xl font-semibold text-base-primary">
-            {{ t('transparency.board.title') }}
-        </h2>
-
         <ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
             <li
                 v-for="(entry, index) in rows"
@@ -61,5 +60,5 @@ const rows = computed(() =>
                 </p>
             </li>
         </ul>
-    </section>
+    </PortalSection>
 </template>

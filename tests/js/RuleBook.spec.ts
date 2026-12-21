@@ -131,6 +131,21 @@ describe('Transparency/RuleBook', () => {
         expect(links[2]?.text()).toBe('Artículo 1. Nombre');
     });
 
+    it('keeps the versions ahead of the index, which starts folded on narrow screens', () => {
+        const media = vi.spyOn(window, 'matchMedia');
+
+        media.mockReturnValue({ matches: true } as MediaQueryList);
+        const wide = mountPage();
+        const html = wide.html();
+        expect(html.indexOf('transparency-rules-versions')).toBeLessThan(
+            html.indexOf('transparency-rules-index')
+        );
+        expect(wide.get('details').attributes('open')).toBeDefined();
+
+        media.mockReturnValue({ matches: false } as MediaQueryList);
+        expect(mountPage().get('details').attributes('open')).toBeUndefined();
+    });
+
     it('offers the other published versions', () => {
         const versions = mountPage()
             .get('[data-testid="transparency-rules-versions"]')

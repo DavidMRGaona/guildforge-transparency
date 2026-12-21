@@ -104,6 +104,9 @@ return [
         'sections' => [
             'file' => 'Fichero',
         ],
+        'columns' => [
+            'document_date' => 'Fecha',
+        ],
         'fields' => [
             'title' => 'Título',
             'type' => 'Tipo',
@@ -243,6 +246,9 @@ return [
         'model' => [
             'singular' => 'cargo de la junta',
             'plural' => 'cargos de la junta',
+        ],
+        'columns' => [
+            'display_name' => 'Nombre',
         ],
         'fields' => [
             'position' => 'Cargo',

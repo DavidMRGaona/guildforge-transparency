@@ -104,6 +104,9 @@ return [
         'sections' => [
             'file' => 'File',
         ],
+        'columns' => [
+            'document_date' => 'Date',
+        ],
         'fields' => [
             'title' => 'Title',
             'type' => 'Type',
@@ -244,6 +247,9 @@ return [
             'singular' => 'board position',
             'plural' => 'board positions',
         ],
+        'columns' => [
+            'display_name' => 'Name',
+        ],
         'fields' => [
             'position' => 'Position',
             'display_name' => 'Display name',
@@ -365,23 +371,23 @@ return [
         'notices' => [
             'a_member' => 'A member',
             'requested' => [
-                'notice' => ':member asks for the document «:document»',
+                'notice' => ':member asks for the document “:document”',
                 'mail' => [
                     'subject' => 'A member asks for documentation',
                     'greeting' => 'Hello, :name',
-                    'body' => ':member asks for the document «:document».',
+                    'body' => ':member asks for the document “:document”.',
                     'hint' => 'You can see what it is for and answer in writing from the panel.',
                     'action' => 'See the request',
                 ],
             ],
             'closed' => [
-                'notice_granted' => 'The board granted your request for the document «:document»',
-                'notice_rejected' => 'The board rejected your request for the document «:document»',
+                'notice_granted' => 'The board granted your request for the document “:document”',
+                'notice_rejected' => 'The board rejected your request for the document “:document”',
                 'mail' => [
                     'subject' => 'The board answered your request',
                     'greeting' => 'Hello, :name',
-                    'body_granted' => 'The board granted your request for the document «:document».',
-                    'body_rejected' => 'The board rejected your request for the document «:document».',
+                    'body_granted' => 'The board granted your request for the document “:document”.',
+                    'body_rejected' => 'The board rejected your request for the document “:document”.',
                     'hint' => 'You can read their written answer in the transparency portal. The email carries no files.',
                     'action' => 'Open the portal',
                 ],
@@ -475,7 +481,7 @@ return [
             'summary' => ':articles recognised.',
             'summary_with_headings' => ':articles recognised under :headings.',
             'ignored_at_start' => 'Not part of any article and not kept, at the start of the text:',
-            'ignored_after' => 'Not part of any article and not kept, after «:heading»:',
+            'ignored_after' => 'Not part of any article and not kept, after “:heading”:',
             'more_lines' => '(and :count more lines)',
             'more_ignored' => 'And :count more lines elsewhere that will not be kept either.',
             'numbering' => 'Numbering out of order or skipping some, check: :gaps.',
@@ -509,8 +515,8 @@ return [
                 'repealed_on' => 'Repealed on',
             ],
             'helpers' => [
-                'name' => 'To tell versions apart, for instance «Statutes of 2019» or «2027 reform».',
-                'assembly_on' => 'Members will read it as «Proposal for the assembly of …».',
+                'name' => 'To tell versions apart, for instance “Statutes of 2019” or “2027 reform”.',
+                'assembly_on' => 'Members will read it as “Proposal for the assembly of …”.',
                 'registered_on' => 'Optional: the day the register of associations inscribed this version.',
                 'text' => 'Paste the whole text. Each article starts on a new line with «Artículo 1.», «Art. 1.» or «Artículo primero.», followed by its title if it has one, and its text goes below. Titles, chapters and sections («TÍTULO I», «CAPÍTULO II. Fines») group the articles. Lists start with «-», «a)» or «1.». No formatting: web addresses become links.',
                 'text_internal_rules' => 'In the internal rules, each rule may also start with «Norma 1.» or «Regla 1.». A plain numbering («1. Socios») is not recognised as a rule: lists are written that way.',
@@ -573,7 +579,7 @@ return [
             'bring_into_force' => [
                 'label' => 'Bring into force',
                 'heading' => 'Bring into force',
-                'replaces' => 'The version in force, «:name», will be repealed on this one\'s approval date.',
+                'replaces' => 'The version in force, “:name”, will be repealed on this one\'s approval date.',
                 'first' => 'It will be the version in force members read.',
                 'submit' => 'Bring into force',
                 'done' => 'Version in force',

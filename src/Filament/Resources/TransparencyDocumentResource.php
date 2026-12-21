@@ -38,6 +38,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Domain\DocumentRules;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
@@ -64,6 +65,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class TransparencyDocumentResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     protected static ?string $model = TransparencyDocumentModel::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-scale';
@@ -219,7 +222,7 @@ final class TransparencyDocumentResource extends BaseResource
                     ->color(static fn (DocumentStatus $state): string => $state === DocumentStatus::Published ? 'success' : 'gray'),
 
                 TextColumn::make('document_date')
-                    ->label(self::text('fields.document_date'))
+                    ->label(self::text('columns.document_date'))
                     ->date('d/m/Y')
                     ->sortable()
                     ->visibleFrom('sm'),

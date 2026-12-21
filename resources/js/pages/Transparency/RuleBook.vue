@@ -144,6 +144,9 @@ const statusClasses: Record<RuleVersionSummary['status'], string> = {
     proposed: 'bg-warning-bg',
     repealed: 'bg-muted',
 };
+
+/** Beside the text from `lg` on; above it on narrower screens, where a long index starts folded */
+const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
 </script>
 
 <template>
@@ -195,7 +198,7 @@ const statusClasses: Record<RuleVersionSummary['status'], string> = {
                     <p v-if="book.current.copyUrl" class="mt-1">
                         <a
                             :href="book.current.copyUrl"
-                            class="rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                            class="rounded-sm font-medium text-base-primary underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                             data-testid="transparency-rules-copy"
                             >{{ t('transparency.rules.copy') }}</a
                         >
@@ -231,14 +234,47 @@ const statusClasses: Record<RuleVersionSummary['status'], string> = {
         </div>
 
         <div class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-4 lg:px-8">
-            <aside class="space-y-4 lg:col-span-1">
+            <aside class="lg:col-span-1">
                 <div
-                    class="lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:space-y-4 lg:overflow-y-auto"
+                    class="space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto"
                 >
+                    <div
+                        v-if="book.versions.length > 0"
+                        class="rounded-lg bg-surface p-4 shadow-sm dark:shadow-depth"
+                    >
+                        <h2 class="font-semibold text-base-primary">
+                            {{ t('transparency.rules.page.versions') }}
+                        </h2>
+                        <ul
+                            class="mt-3 space-y-2 text-sm"
+                            data-testid="transparency-rules-versions"
+                        >
+                            <li v-for="version in book.versions" :key="version.id">
+                                <Link
+                                    :href="versionUrl(version)"
+                                    :aria-current="
+                                        book.current?.id === version.id ? 'page' : undefined
+                                    "
+                                    :class="[
+                                        'block rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+                                        book.current?.id === version.id
+                                            ? 'bg-primary-500/10 text-base-primary'
+                                            : 'text-base-secondary hover:bg-muted',
+                                    ]"
+                                >
+                                    <span class="block font-medium">{{ version.name }}</span>
+                                    <span class="block text-base-secondary">{{
+                                        versionDescription(version)
+                                    }}</span>
+                                </Link>
+                            </li>
+                        </ul>
+                    </div>
+
                     <details
                         v-if="book.articles.length > 0"
                         class="group rounded-lg bg-surface p-4 shadow-sm dark:shadow-depth"
-                        open
+                        :open="indexOpen"
                     >
                         <summary class="cursor-pointer font-semibold text-base-primary">
                             {{ t('transparency.rules.page.index') }}
@@ -280,39 +316,6 @@ const statusClasses: Record<RuleVersionSummary['status'], string> = {
                             </ol>
                         </nav>
                     </details>
-
-                    <div
-                        v-if="book.versions.length > 0"
-                        class="rounded-lg bg-surface p-4 shadow-sm dark:shadow-depth"
-                    >
-                        <h2 class="font-semibold text-base-primary">
-                            {{ t('transparency.rules.page.versions') }}
-                        </h2>
-                        <ul
-                            class="mt-3 space-y-2 text-sm"
-                            data-testid="transparency-rules-versions"
-                        >
-                            <li v-for="version in book.versions" :key="version.id">
-                                <Link
-                                    :href="versionUrl(version)"
-                                    :aria-current="
-                                        book.current?.id === version.id ? 'page' : undefined
-                                    "
-                                    :class="[
-                                        'block rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
-                                        book.current?.id === version.id
-                                            ? 'bg-primary-500/10 text-base-primary'
-                                            : 'text-base-secondary hover:bg-muted',
-                                    ]"
-                                >
-                                    <span class="block font-medium">{{ version.name }}</span>
-                                    <span class="block text-base-muted">{{
-                                        versionDescription(version)
-                                    }}</span>
-                                </Link>
-                            </li>
-                        </ul>
-                    </div>
                 </div>
             </aside>
 

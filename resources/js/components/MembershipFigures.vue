@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import PortalSection from './PortalSection.vue';
+import { formatCalendarDay } from '../utils/calendarDay';
+import { formatMoney } from '../utils/money';
+import type { MembershipFigures } from '../types/transparency';
+
+/**
+ * «Socios en cifras»: how many members there are today, saying where the figure comes from, and the
+ * fees in force, each in its own currency. A figure the server could not tell does not arrive, and
+ * is left out rather than shown as a zero.
+ */
+const props = defineProps<{
+    figures: MembershipFigures;
+}>();
+
+const { t, locale } = useI18n();
+
+const count = computed(() =>
+    props.figures.members === null
+        ? null
+        : new Intl.NumberFormat(locale.value, { useGrouping: 'always' }).format(
+              props.figures.members.count
+          )
+);
+
+const fees = computed(() =>
+    props.figures.fees.map((fee) => ({
+        ...fee,
+        amount: formatMoney(fee.amountCents, fee.currency, locale.value),
+    }))
+);
+</script>
+
+<template>
+    <PortalSection
+        heading-id="transparency-figures-title"
+        :title="t('transparency.figures.title')"
+        :intro="t('transparency.figures.asOf', { date: formatCalendarDay(figures.asOf, locale) })"
+        data-testid="transparency-figures"
+    >
+        <div
+            class="mt-4 grid gap-6"
+            :class="{ 'md:grid-cols-[auto_1fr] md:gap-10': figures.members && fees.length > 0 }"
+        >
+            <div v-if="figures.members" class="min-w-0 md:max-w-64">
+                <p data-testid="transparency-figures-members">
+                    <span class="text-4xl font-bold tabular-nums text-base-primary">{{
+                        count
+                    }}</span>
+                    {{ ' ' }}
+                    <span class="text-lg text-base-secondary">{{
+                        t('transparency.figures.members', figures.members.count)
+                    }}</span>
+                </p>
+                <p class="mt-1 text-sm text-base-secondary">
+                    {{ t(`transparency.figures.sources.${figures.members.source}`) }}
+                </p>
+            </div>
+
+            <div v-if="fees.length > 0" class="min-w-0">
+                <h3 class="text-base font-semibold text-base-primary">
+                    {{ t('transparency.figures.fees') }}
+                </h3>
+                <ul
+                    class="mt-2 divide-y divide-[var(--color-border)] rounded-md border border-default"
+                    role="list"
+                >
+                    <li
+                        v-for="(fee, index) in fees"
+                        :key="index"
+                        class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-3"
+                        data-testid="transparency-figures-fee"
+                    >
+                        <div class="min-w-0">
+                            <p class="break-words font-medium text-base-primary">{{ fee.label }}</p>
+                            <p
+                                v-if="fee.memberType"
+                                class="break-words text-sm text-base-secondary"
+                            >
+                                {{ t('transparency.figures.memberType', { type: fee.memberType }) }}
+                            </p>
+                        </div>
+                        <p class="text-sm text-base-secondary">
+                            <span class="text-base font-semibold tabular-nums text-base-primary">{{
+                                fee.amount
+                            }}</span>
+                            · {{ fee.period }}
+                        </p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </PortalSection>
+</template>

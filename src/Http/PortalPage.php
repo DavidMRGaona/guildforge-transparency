@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Http;
 
-use Modules\Transparency\Domain\LatestDay;
 use App\Application\Services\TimezoneServiceInterface;
 use DateTimeImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -26,6 +25,7 @@ use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\LatestDay;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
 
 /**

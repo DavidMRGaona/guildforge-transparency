@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import AssociationSection from '../../components/AssociationSection.vue';
+import BlockUpdated from '../../components/BlockUpdated.vue';
 import BoardSection from '../../components/BoardSection.vue';
 import DocumentsBlock from '../../components/DocumentsBlock.vue';
 import DocumentRequests from '../../components/DocumentRequests.vue';
 import GrantsBlock from '../../components/GrantsBlock.vue';
 import LinkedText from '../../components/LinkedText.vue';
+import MembershipFigures from '../../components/MembershipFigures.vue';
 import RulesBlock from '../../components/RulesBlock.vue';
 import UpcomingAssembly from '../../components/UpcomingAssembly.vue';
 import type {
+    AssociationFacts,
+    BlockUpdates,
     BoardEntry,
     DocumentRequest,
     DocumentRequestLimits,
+    MembershipFigures as MembershipFiguresData,
     PortalDocumentGroup,
     PortalGrantYear,
     RuleBookSummary,
@@ -20,32 +26,42 @@ import type {
 
 /**
  * `/transparencia`: the portal, for association members only (the server decides on every
- * request): the introduction the board writes in the settings (nothing when it is empty), then
- * the association's rules, always the first block after it, the assemblies of the next day
- * with one still called (nothing without one), the board, the grants received by year and the published documents.
+ * request). The association's rules are always there; any other block arrives only while the board
+ * shows it in the settings and, but for the documents and the requests, only with something in it.
  */
 withDefaults(
     defineProps<{
-        introduction: TextLines;
-        documents: PortalDocumentGroup[];
+        introduction?: TextLines;
         rules?: RuleBookSummary[];
+        rulesSearchUrl?: string;
         assemblies?: UpcomingAssemblyData[];
+        association?: AssociationFacts;
         board?: BoardEntry[];
+        figures?: MembershipFiguresData;
         grants?: PortalGrantYear[];
+        /** Empty: none published yet, which the block says; missing: the block is hidden */
+        documents?: PortalDocumentGroup[];
         documentRequests?: DocumentRequest[];
+        /** With `requestUrl`, only while requests are taken */
         requestLimits?: DocumentRequestLimits;
         requestUrl?: string;
-        rulesSearchUrl?: string;
+        /** Day of the last change to each block, by its name */
+        updates?: BlockUpdates;
     }>(),
     {
+        introduction: () => [],
         rules: () => [],
+        rulesSearchUrl: undefined,
         assemblies: () => [],
+        association: undefined,
         board: () => [],
+        figures: undefined,
         grants: () => [],
-        documentRequests: () => [],
+        documents: undefined,
+        documentRequests: undefined,
         requestLimits: undefined,
         requestUrl: undefined,
-        rulesSearchUrl: undefined,
+        updates: () => ({}),
     }
 );
 
@@ -68,31 +84,52 @@ const { t } = useI18n();
         <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
             <section
                 v-if="introduction.length > 0"
-                :aria-label="t('transparency.portal.introduction')"
-                class="max-w-3xl rounded-lg bg-surface p-4 shadow-sm sm:p-6 dark:shadow-depth"
+                aria-labelledby="transparency-introduction-title"
+                class="rounded-lg bg-surface p-4 shadow-sm sm:p-6 dark:shadow-depth"
                 data-testid="transparency-introduction"
             >
+                <h2 id="transparency-introduction-title" class="sr-only">
+                    {{ t('transparency.portal.introduction') }}
+                </h2>
                 <LinkedText
                     :lines="introduction"
-                    class="break-words text-base leading-relaxed text-base-secondary"
+                    class="max-w-3xl break-words text-base leading-relaxed text-base-secondary"
+                />
+                <BlockUpdated
+                    v-if="updates.introduction"
+                    :day="updates.introduction"
+                    class="mt-4"
                 />
             </section>
 
-            <RulesBlock :rules="rules" :search-url="rulesSearchUrl" />
+            <RulesBlock :rules="rules" :search-url="rulesSearchUrl" :updated-on="updates.rules" />
 
-            <UpcomingAssembly v-if="assemblies.length > 0" :assemblies="assemblies" />
+            <UpcomingAssembly
+                v-if="assemblies.length > 0"
+                :assemblies="assemblies"
+                :updated-on="updates.assembly"
+            />
 
-            <BoardSection v-if="board.length > 0" :entries="board" />
+            <AssociationSection
+                v-if="association"
+                :facts="association"
+                :updated-on="updates.association"
+            />
 
-            <GrantsBlock v-if="grants.length > 0" :years="grants" />
+            <BoardSection v-if="board.length > 0" :entries="board" :updated-on="updates.board" />
 
-            <DocumentsBlock :groups="documents" />
+            <MembershipFigures v-if="figures" :figures="figures" />
+
+            <GrantsBlock v-if="grants.length > 0" :years="grants" :updated-on="updates.grants" />
+
+            <DocumentsBlock v-if="documents" :groups="documents" :updated-on="updates.documents" />
 
             <DocumentRequests
-                v-if="requestLimits && requestUrl"
-                :requests="documentRequests ?? []"
+                v-if="documentRequests"
+                :requests="documentRequests"
                 :limits="requestLimits"
                 :url="requestUrl"
+                :updated-on="updates.requests"
             />
         </div>
     </div>
