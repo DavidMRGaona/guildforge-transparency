@@ -7,7 +7,7 @@ return [
 
     'permissions' => [
         'manage' => 'Manage the transparency portal',
-        'manage_description' => 'Manage the documents and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
+        'manage_description' => 'Manage the documents, the board of directors and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
     ],
 
     'portal' => [
@@ -105,6 +105,44 @@ return [
         'media' => [
             'source' => 'Transparency documents',
             'role' => 'File',
+        ],
+    ],
+
+    'board' => [
+        'navigation' => 'Board of directors',
+        'model' => [
+            'singular' => 'board position',
+            'plural' => 'board positions',
+        ],
+        'fields' => [
+            'position' => 'Position',
+            'display_name' => 'Display name',
+            'account' => 'Site account',
+            'starts_on' => 'Start',
+            'ends_on' => 'End',
+            'sort' => 'Order',
+        ],
+        'helpers' => [
+            'position' => 'For example: President, Treasurer, Member at large.',
+            'display_name' => 'The name members see. It is kept even if the linked account disappears.',
+            'account' => 'Optional. If the person has an account, the portal links their profile for whoever may see it. Search by public name.',
+            'ends_on' => 'Leave empty while they hold the position. The last day still counts as in force.',
+            'sort' => 'Positions in force are shown from lowest to highest.',
+        ],
+        'in_force' => 'No end date',
+        'linked' => 'Linked',
+        'not_linked' => 'No account',
+        'account_unavailable' => 'Account unavailable',
+        'filters' => [
+            'state' => 'State',
+            'current' => 'In force',
+            'past' => 'Past',
+            'upcoming' => 'Upcoming',
+        ],
+        'delete_description' => 'This position is removed from the board history. To record that it ended, set its end date instead.',
+        'delete_confirmation' => 'I understand it is removed from the history and cannot be undone',
+        'validation' => [
+            'account' => 'That account cannot be linked.',
         ],
     ],
 ];

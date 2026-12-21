@@ -8,22 +8,29 @@ use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
+use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Media\Observers\RefreshMediaUsagesObserver;
 use App\Modules\ModuleServiceProvider;
 use Filament\Pages\Page;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
+use Modules\Transparency\Infrastructure\Listeners\UnlinkAnonymizedBoardAccount;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
 use Modules\Transparency\Infrastructure\Services\DocumentService;
+use Modules\Transparency\Infrastructure\Services\EloquentBoardRoster;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
+use Modules\Transparency\Policies\BoardMemberPolicy;
 use Modules\Transparency\Policies\TransparencyDocumentPolicy;
 
 /**
@@ -52,6 +59,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(PortalSettingsInterface::class, ModulePortalSettings::class);
         $this->app->bind(DocumentServiceInterface::class, DocumentService::class);
         $this->app->bind(PublishedDocumentsInterface::class, EloquentPublishedDocuments::class);
+        $this->app->bind(BoardRosterInterface::class, EloquentBoardRoster::class);
     }
 
     public function boot(): void
@@ -69,6 +77,9 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         });
 
         $this->keepMediaUsagesUpToDate();
+
+        // The board is the association's record: an erased account only loses its link
+        Event::listen(UserAnonymized::class, UnlinkAnonymizedBoardAccount::class);
     }
 
     /**
@@ -78,6 +89,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     {
         return [
             TransparencyDocumentModel::class => TransparencyDocumentPolicy::class,
+            BoardMemberModel::class => BoardMemberPolicy::class,
         ];
     }
 
