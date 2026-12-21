@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency;
 
+use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
+use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
@@ -25,13 +27,18 @@ use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\Infrastructure\Listeners\UnlinkAnonymizedBoardAccount;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
+use Modules\Transparency\Infrastructure\Services\DocumentRequestService;
 use Modules\Transparency\Infrastructure\Services\DocumentService;
 use Modules\Transparency\Infrastructure\Services\EloquentBoardRoster;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
+use Modules\Transparency\Listeners\ForgetAnonymizedAccountRequests;
 use Modules\Transparency\Policies\BoardMemberPolicy;
+use Modules\Transparency\Policies\DocumentRequestPolicy;
 use Modules\Transparency\Policies\TransparencyDocumentPolicy;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Transparency («Transparencia»): the portal where the association's members read what the law
@@ -47,6 +54,20 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
 
     public const int DOWNLOADS_PER_HOUR = 300;
 
+    /** Requests for documentation: the board's notice when one arrives, the member's when it is closed */
+    public const string MAIL_REQUESTS = 'transparency.requests';
+
+    /** Mail subject type of a request for documentation */
+    public const string SUBJECT_REQUEST = 'transparency.request';
+
+    /** Name of the limiter of «Pedir documentación», per account */
+    public const string REQUESTS_LIMITER = 'transparency-requests';
+
+    /** Requests one account may send in an hour and in a day */
+    public const int REQUESTS_PER_HOUR = 5;
+
+    public const int REQUESTS_PER_DAY = 20;
+
     public function moduleName(): string
     {
         return 'transparency';
@@ -60,6 +81,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(DocumentServiceInterface::class, DocumentService::class);
         $this->app->bind(PublishedDocumentsInterface::class, EloquentPublishedDocuments::class);
         $this->app->bind(BoardRosterInterface::class, EloquentBoardRoster::class);
+        $this->app->bind(DocumentRequestServiceInterface::class, DocumentRequestService::class);
     }
 
     public function boot(): void
@@ -76,10 +98,23 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             ];
         });
 
+        // Every request is counted before it runs (atomic, so parallel requests cannot go past the
+        // limit); a form refused by validation gives its hit back (StoreDocumentRequestRequest), so
+        // errors block nobody. Past the limit the person gets the message in the form
+        RateLimiter::for(
+            self::REQUESTS_LIMITER,
+            static fn (Request $request): array => [
+                self::counted(Limit::perHour(self::REQUESTS_PER_HOUR)->by('transparency-requests-hour:'.self::accountKey($request))),
+                self::counted(Limit::perDay(self::REQUESTS_PER_DAY)->by('transparency-requests-day:'.self::accountKey($request))),
+            ],
+        );
+
         $this->keepMediaUsagesUpToDate();
 
         // The board is the association's record: an erased account only loses its link
         Event::listen(UserAnonymized::class, UnlinkAnonymizedBoardAccount::class);
+        // An anonymized account keeps no requests for documentation
+        Event::listen(UserAnonymized::class, ForgetAnonymizedAccountRequests::class);
     }
 
     /**
@@ -90,6 +125,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         return [
             TransparencyDocumentModel::class => TransparencyDocumentPolicy::class,
             BoardMemberModel::class => BoardMemberPolicy::class,
+            DocumentRequestModel::class => DocumentRequestPolicy::class,
         ];
     }
 
@@ -101,6 +137,54 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     public function registerMediaSources(): array
     {
         return [TransparencyDocumentMediaSource::class];
+    }
+
+    /**
+     * @return list<MailCategoryDTO>
+     */
+    public function registerMailCategories(): array
+    {
+        return [
+            MailCategoryDTO::optional(
+                key: self::MAIL_REQUESTS,
+                section: 'transparency::messages.requests.mail_category.section',
+                label: 'transparency::messages.requests.mail_category.label',
+                description: 'transparency::messages.requests.mail_category.description',
+                icon: 'clipboard-list',
+                site: true,
+            ),
+        ];
+    }
+
+    private static function counted(Limit $limit): Limit
+    {
+        return $limit
+            ->response(static fn (Request $request, array $headers): SymfonyResponse => $request->expectsJson() && ! $request->header('X-Inertia')
+                ? response()->json(['error' => 'too_many_requests', 'message' => __('transparency::messages.requests.too_many')], 429, $headers)
+                : back()->withErrors(['document' => __('transparency::messages.requests.too_many')])->withHeaders($headers));
+    }
+
+    /**
+     * Gives back the hit of a request that validation refused: nothing was saved.
+     */
+    public static function refundRequestHit(Request $request): void
+    {
+        $account = self::accountKey($request);
+
+        foreach (['transparency-requests-hour:', 'transparency-requests-day:'] as $prefix) {
+            // The throttle stores the key hashed or as it is, by the framework's setting: only a
+            // counter that exists is lowered, so the other spelling never goes below zero
+            foreach ([md5(self::REQUESTS_LIMITER.$prefix.$account), self::REQUESTS_LIMITER.':'.$prefix.$account] as $key) {
+                if (RateLimiter::attempts($key) > 0) {
+                    RateLimiter::decrement($key);
+                }
+            }
+        }
+    }
+
+    private static function accountKey(Request $request): string
+    {
+        return (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
     }
 
     /**

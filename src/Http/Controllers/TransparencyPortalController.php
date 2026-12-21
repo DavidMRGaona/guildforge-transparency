@@ -13,8 +13,10 @@ use Inertia\Response;
 use Modules\Transparency\Application\DTOs\BoardEntryDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
+use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
+use Modules\Transparency\Domain\ValueObjects\RequestText;
 
 /**
  * `/transparencia`, for association members only (EnsureAssociationMember decides before this runs):
@@ -28,12 +30,23 @@ final class TransparencyPortalController extends Controller
         PortalSettingsInterface $settings,
         BoardRosterInterface $board,
         PublishedDocumentsInterface $documents,
+        DocumentRequestServiceInterface $requests,
         SeoMetadataFactoryInterface $seo,
     ): Response {
         return Inertia::render('Transparency/Index', [
             'introduction' => $settings->introduction()->lines(),
             'documents' => array_map(static fn (PortalDocumentGroupDTO $group): array => $group->toArray(), $documents->groups()),
             'board' => array_map(static fn (BoardEntryDTO $entry): array => $entry->toArray(), $board->current($request->user())),
+            // «Pedir documentación»: only the signed-in member's own requests, never anybody else's
+            'documentRequests' => array_map(
+                static fn ($own): array => $own->toArray(),
+                $requests->ownRequests((string) $request->user()?->getAuthIdentifier()),
+            ),
+            'requestUrl' => route('transparency.requests.store', absolute: false),
+            'requestLimits' => [
+                'document' => RequestText::DOCUMENT_MAX_LENGTH,
+                'purpose' => RequestText::PURPOSE_MAX_LENGTH,
+            ],
             'seo' => $seo->forPage(new SeoPageDTO(
                 title: __('transparency::messages.title'),
                 description: __('transparency::messages.portal.description'),

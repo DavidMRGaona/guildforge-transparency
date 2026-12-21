@@ -45,3 +45,24 @@ export interface BoardEntry {
     startsOn: string;
     profileUrl: string | null;
 }
+
+export type DocumentRequestStatus = 'pending' | 'granted' | 'rejected';
+
+/** One of the member's own requests for documentation: never anybody else's */
+export interface DocumentRequest {
+    id: string;
+    document: string;
+    purpose: string;
+    status: DocumentRequestStatus;
+    /** The board's written answer, plain text */
+    response: string | null;
+    createdAt: string;
+    /** Day it was asked, as the server writes it in the site's display zone */
+    createdOn: string;
+    closedAt: string | null;
+}
+
+export interface DocumentRequestLimits {
+    document: number;
+    purpose: number;
+}

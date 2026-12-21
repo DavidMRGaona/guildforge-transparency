@@ -21,6 +21,27 @@ export default {
             since: 'Desde el {date}',
             profile: 'Ver el perfil de {name}',
         },
+        requests: {
+            title: 'Pedir documentación',
+            intro: 'Si necesitas un documento que no está publicado, pídeselo a la junta. Te responderá por escrito.',
+            open: 'Pedir documentación',
+            document: 'Documento que pides',
+            purpose: 'Para qué lo necesitas',
+            left: 'Te queda {count} carácter | Te quedan {count} caracteres',
+            over: 'Te sobra {count} carácter | Te sobran {count} caracteres',
+            noFiles:
+                'El portal no envía ficheros: la junta te responde por escrito y, si procede, publica el documento.',
+            send: 'Enviar la solicitud',
+            cancel: 'Cancelar',
+            mine: 'Tus solicitudes',
+            none: 'Todavía no has pedido nada.',
+            response: 'Respuesta de la junta',
+            statuses: {
+                pending: 'Pendiente',
+                granted: 'Atendida',
+                rejected: 'Rechazada',
+            },
+        },
         membersOnly: {
             title: 'Esta sección es solo para socios',
             body: 'El portal de transparencia está reservado a los socios de la asociación.',

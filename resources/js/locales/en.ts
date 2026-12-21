@@ -21,6 +21,27 @@ export default {
             since: 'Since {date}',
             profile: 'See the profile of {name}',
         },
+        requests: {
+            title: 'Ask for documentation',
+            intro: 'If you need a document that is not published, ask the board for it. They will answer you in writing.',
+            open: 'Ask for documentation',
+            document: 'Document you are asking for',
+            purpose: 'What you need it for',
+            left: '{count} character left | {count} characters left',
+            over: '{count} character too many | {count} characters too many',
+            noFiles:
+                'The portal sends no files: the board answers in writing and, when it applies, publishes the document.',
+            send: 'Send the request',
+            cancel: 'Cancel',
+            mine: 'Your requests',
+            none: 'You have not asked for anything yet.',
+            response: 'The board’s answer',
+            statuses: {
+                pending: 'Pending',
+                granted: 'Granted',
+                rejected: 'Rejected',
+            },
+        },
         membersOnly: {
             title: 'This section is for members only',
             body: 'The transparency portal is reserved for the members of the association.',
