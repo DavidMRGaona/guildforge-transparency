@@ -366,9 +366,9 @@ final class DocumentResourceTest extends ModuleTestCase
         $actions = $table->getRecordActions();
         $this->assertCount(1, $actions);
         $this->assertInstanceOf(ActionGroup::class, $actions[0]);
-        $this->assertSame([RowDetailsAction::NAME, TransparencyDocumentResource::DOWNLOAD_ACTION, 'edit', 'delete'], array_keys($actions[0]->getFlatActions()));
+        $this->assertSame([RowDetailsAction::NAME, TransparencyDocumentResource::DOWNLOAD_ACTION, TransparencyDocumentResource::APPROVE_ACTION, TransparencyDocumentResource::WITHDRAW_APPROVAL_ACTION, 'edit', 'delete'], array_keys($actions[0]->getFlatActions()));
 
-        $columns = ['title' => null, 'status' => null, 'document_date' => 'sm', 'type' => 'md', 'fiscal_year' => 'xl'];
+        $columns = ['title' => null, 'status' => null, 'document_date' => 'sm', 'type' => 'md', 'fiscal_year' => 'xl', 'approval' => '2xl'];
         $this->assertSame(array_keys($columns), array_keys($table->getColumns()));
 
         foreach ($columns as $name => $breakpoint) {
@@ -380,7 +380,7 @@ final class DocumentResourceTest extends ModuleTestCase
         $title = $table->getColumn('title');
         $this->assertInstanceOf(TextColumn::class, $title);
         $this->assertTrue($title->canWrap());
-        $this->assertSame(['type', 'fiscal_year', 'status'], array_keys($table->getFilters()));
+        $this->assertSame(['type', 'fiscal_year', 'status', 'approval'], array_keys($table->getFilters()));
     }
 
     public function test_the_filters_narrow_by_type_fiscal_year_and_status(): void

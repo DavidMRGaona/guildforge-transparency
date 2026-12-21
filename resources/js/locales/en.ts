@@ -10,6 +10,8 @@ export default {
             empty: 'No documents have been published yet.',
             fiscalYear: 'Fiscal year {year}',
             file: '{kind}, {size}',
+            pending: 'Pending approval',
+            approved: 'Approved on {date}',
         },
         documentUnavailable: {
             title: 'The document is not available right now',

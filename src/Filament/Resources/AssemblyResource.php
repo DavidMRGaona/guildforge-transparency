@@ -95,10 +95,12 @@ final class AssemblyResource extends BaseResource
      */
     public static function getRecordTitle(?Model $record): string|Htmlable|null
     {
-        if (! $record instanceof AssemblyModel) {
-            return parent::getRecordTitle($record);
-        }
+        return $record instanceof AssemblyModel ? self::title($record) : parent::getRecordTitle($record);
+    }
 
+    /** «Asamblea general ordinaria del 01/03/2027 19:00», with the time in the display zone */
+    public static function title(AssemblyModel $record): string
+    {
         return self::text('record_title', [
             'title' => $record->kind->title(),
             'date' => app(TimezoneServiceInterface::class)->format($record->held_at),

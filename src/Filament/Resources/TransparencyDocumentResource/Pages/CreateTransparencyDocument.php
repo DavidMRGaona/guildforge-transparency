@@ -10,6 +10,7 @@ use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Filament\Support\DocumentFormData;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
@@ -37,6 +38,8 @@ final class CreateTransparencyDocument extends CreateRecord
             $id = app(DocumentServiceInterface::class)->create(DocumentFormData::toDto($data), $file);
         } catch (PrivateFileRefusedException|PrivateFileUnavailableException $exception) {
             throw DocumentFormData::fileError($exception);
+        } catch (DocumentRefusedException $exception) {
+            throw DocumentFormData::refusalError($exception);
         }
 
         return TransparencyDocumentModel::query()->findOrFail($id);

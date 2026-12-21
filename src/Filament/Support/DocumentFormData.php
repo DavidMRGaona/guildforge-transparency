@@ -11,8 +11,10 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
+use Modules\Transparency\Domain\Enums\DocumentRefusal;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 
 /**
  * Between the panel's form and the document service: the form's state as the service takes it, and
@@ -49,6 +51,7 @@ final class DocumentFormData
                 description: self::text($data, 'description'),
                 status: $status,
                 currentYear: (int) app(TimezoneServiceInterface::class)->today()->format('Y'),
+                assemblyId: self::text($data, 'assembly_id') !== '' ? self::text($data, 'assembly_id') : null,
             );
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['data.title' => __('transparency::messages.documents.validation.invalid')]);
@@ -83,6 +86,21 @@ final class DocumentFormData
             : (string) __('validation.private_file_unavailable');
 
         return ValidationException::withMessages(['data.file' => $message]);
+    }
+
+    /**
+     * A refusal of the service, on the field it is about
+     */
+    public static function refusalError(DocumentRefusedException $exception): ValidationException
+    {
+        $field = match ($exception->reason) {
+            DocumentRefusal::ApprovedFileLocked => 'data.file',
+            DocumentRefusal::ApprovedTypeLocked => 'data.type',
+            DocumentRefusal::AssemblyNotFound => 'data.assembly_id',
+            default => 'data.title',
+        };
+
+        return ValidationException::withMessages([$field => $exception->reason->message()]);
     }
 
     /**

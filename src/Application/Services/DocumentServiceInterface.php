@@ -8,6 +8,7 @@ use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
+use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 
 /**
  * Every write of the document archive. The file goes to the core's private store under the module's
@@ -21,14 +22,17 @@ interface DocumentServiceInterface
      * @param  string  $localFile  the uploaded file's local path; its name is never kept
      * @return string the new document's id
      *
-     * @throws PrivateFileRefusedException|PrivateFileUnavailableException
+     * @throws DocumentRefusedException|PrivateFileRefusedException|PrivateFileUnavailableException
      */
     public function create(DocumentDataDTO $data, string $localFile): string;
 
     /**
      * @param  string|null  $localFile  a new file that replaces the current one; null keeps it
      *
-     * @throws DocumentNotFoundException|PrivateFileRefusedException|PrivateFileUnavailableException
+     * Approved minutes keep their file and stay minutes: a new file or another kind is refused
+     * before anything is stored.
+     *
+     * @throws DocumentNotFoundException|DocumentRefusedException|PrivateFileRefusedException|PrivateFileUnavailableException
      */
     public function update(string $id, DocumentDataDTO $data, ?string $localFile = null): void;
 
@@ -38,4 +42,19 @@ interface DocumentServiceInterface
      * @throws DocumentNotFoundException|PrivateFileRefusedException
      */
     public function delete(string $id): void;
+
+    /**
+     * Marks pending minutes as approved on a calendar day (`Y-m-d`, not after today in the display
+     * zone), optionally by an assembly that is not cancelled. From then on their file is locked.
+     *
+     * @throws DocumentNotFoundException|DocumentRefusedException
+     */
+    public function approve(string $id, string $approvedOn, ?string $approvingAssemblyId): void;
+
+    /**
+     * Takes approved minutes back to pending: the day and the approving assembly go.
+     *
+     * @throws DocumentNotFoundException|DocumentRefusedException
+     */
+    public function withdrawApproval(string $id): void;
 }

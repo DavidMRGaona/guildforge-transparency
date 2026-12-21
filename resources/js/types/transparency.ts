@@ -23,6 +23,8 @@ export interface PortalDocument {
     bytes: number;
     /** The site's own download route, checked again on every request */
     url: string;
+    /** Minutes only: pending, or approved on a calendar day (`YYYY-MM-DD`); null for the rest */
+    approval: { status: 'pending' | 'approved'; approvedOn: string | null } | null;
 }
 
 /** The published documents of one kind, newest first (`PortalDocumentGroupDTO`) */

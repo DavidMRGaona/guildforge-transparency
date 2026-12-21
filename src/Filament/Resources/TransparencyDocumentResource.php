@@ -34,17 +34,22 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Domain\DocumentRules;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Domain\Enums\MinutesApproval;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
+use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\EditTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\ListTransparencyDocuments;
 use Modules\Transparency\Filament\Support\FileSize;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -70,6 +75,10 @@ final class TransparencyDocumentResource extends BaseResource
     protected static ?string $recordTitleAttribute = 'title';
 
     public const string DOWNLOAD_ACTION = 'download';
+
+    public const string APPROVE_ACTION = 'approveMinutes';
+
+    public const string WITHDRAW_APPROVAL_ACTION = 'withdrawApproval';
 
     public static function getNavigationGroup(): string
     {
@@ -109,6 +118,9 @@ final class TransparencyDocumentResource extends BaseResource
                         ->options(DocumentType::options())
                         ->required()
                         ->native(false)
+                        // Approved minutes stay minutes: the service refuses it too
+                        ->disabled(static fn (?TransparencyDocumentModel $record): bool => self::isApproved($record))
+                        ->helperText(static fn (?TransparencyDocumentModel $record): ?string => self::isApproved($record) ? self::text('approval.type_locked') : null)
                         ->live(),
 
                     DatePicker::make('document_date')
@@ -134,6 +146,24 @@ final class TransparencyDocumentResource extends BaseResource
                         ->rows(2)
                         ->columnSpanFull(),
 
+                    Select::make('assembly_id')
+                        ->label(self::text('approval.fields.assembly'))
+                        ->helperText(self::text('approval.helpers.assembly'))
+                        ->options(static fn (?TransparencyDocumentModel $record): array => self::assemblyOptions($record?->assembly_id))
+                        ->in(static fn (?TransparencyDocumentModel $record): array => array_keys(self::assemblyOptions($record?->assembly_id)))
+                        ->native(false)
+                        ->searchable()
+                        ->nullable()
+                        ->visible(static fn (Get $get): bool => self::isMinutes($get('type')))
+                        ->columnSpanFull(),
+
+                    TextEntry::make('approval_summary')
+                        ->label(self::text('approval.fields.summary'))
+                        ->state(static fn (?TransparencyDocumentModel $record): string => $record instanceof TransparencyDocumentModel ? self::approvalSummary($record) : '')
+                        ->visible(static fn (?TransparencyDocumentModel $record): bool => $record?->approval() instanceof MinutesApproval)
+                        ->visibleOn('edit')
+                        ->columnSpanFull(),
+
                     ToggleButtons::make('status')
                         ->label(self::text('fields.status'))
                         ->helperText(self::text('helpers.status'))
@@ -154,6 +184,8 @@ final class TransparencyDocumentResource extends BaseResource
                         ->visibleOn('edit'),
 
                     FileUpload::make('file')
+                        // The file the assembly approved stays: the service refuses a new one too
+                        ->disabled(static fn (?TransparencyDocumentModel $record): bool => self::isApproved($record))
                         ->label(static fn (string $operation): string => self::text($operation === 'edit' ? 'fields.replacement_file' : 'fields.file'))
                         ->helperText(static fn (string $operation): string => self::text($operation === 'edit' ? 'helpers.replacement_file' : 'helpers.file', [
                             'kinds' => implode(', ', PrivateFileKind::labels(DocumentRules::acceptedKinds())),
@@ -201,6 +233,14 @@ final class TransparencyDocumentResource extends BaseResource
                     ->sortable()
                     ->alignCenter()
                     ->visibleFrom('xl'),
+
+                TextColumn::make('approval')
+                    ->label(self::text('approval.column'))
+                    ->state(static fn (TransparencyDocumentModel $record): ?string => self::approvalLabel($record))
+                    ->badge()
+                    ->color(static fn (TransparencyDocumentModel $record): string => $record->approval()?->colour() ?? 'gray')
+                    ->placeholder('—')
+                    ->visibleFrom('2xl'),
             ])
             ->filters([
                 SelectFilter::make('type')
@@ -214,11 +254,18 @@ final class TransparencyDocumentResource extends BaseResource
                 SelectFilter::make('status')
                     ->label(self::text('fields.status'))
                     ->options(DocumentStatus::options()),
+
+                SelectFilter::make('approval')
+                    ->label(self::text('approval.column'))
+                    ->options(MinutesApproval::options())
+                    ->query(self::filterByApproval(...)),
             ])
             ->recordActions([
                 ActionGroup::make([
                     RowDetailsAction::make(),
                     self::downloadAction(),
+                    self::approveAction(),
+                    self::withdrawApprovalAction(),
                     EditAction::make(),
                     self::deleteAction(DeleteAction::make()),
                 ]),
@@ -289,6 +336,121 @@ final class TransparencyDocumentResource extends BaseResource
             });
     }
 
+    /**
+     * @param  Builder<TransparencyDocumentModel>  $query
+     * @param  array<string, mixed>  $data
+     * @return Builder<TransparencyDocumentModel>
+     */
+    public static function filterByApproval(Builder $query, array $data): Builder
+    {
+        return match ($data['value'] ?? null) {
+            MinutesApproval::Pending->value => $query->where('type', DocumentType::Minutes->value)->whereNull('approved_on'),
+            MinutesApproval::Approved->value => $query->where('type', DocumentType::Minutes->value)->whereNotNull('approved_on'),
+            default => $query,
+        };
+    }
+
+    /**
+     * «Aprobar»: pending minutes only, with the day (today or earlier) and, optionally, the
+     * assembly that approved them. The modal is the confirmation.
+     */
+    public static function approveAction(): Action
+    {
+        return Action::make(self::APPROVE_ACTION)
+            ->label(self::text('approval.approve.label'))
+            ->icon('heroicon-o-check-badge')
+            ->color('success')
+            ->visible(static fn (TransparencyDocumentModel $record): bool => $record->approval() === MinutesApproval::Pending)
+            ->authorize(static fn (TransparencyDocumentModel $record): bool => self::canEdit($record))
+            ->modalHeading(self::text('approval.approve.heading'))
+            ->modalDescription(self::text('approval.approve.description'))
+            ->modalSubmitActionLabel(self::text('approval.approve.submit'))
+            ->schema([
+                DatePicker::make('approved_on')
+                    ->label(self::text('approval.fields.approved_on'))
+                    ->helperText(self::text('approval.helpers.approved_on'))
+                    ->native(false)
+                    ->displayFormat('d/m/Y')
+                    ->default(static fn (): string => self::today())
+                    ->maxDate(static fn (): string => self::today())
+                    ->required(),
+
+                Select::make('approving_assembly_id')
+                    ->label(self::text('approval.fields.approving_assembly'))
+                    ->helperText(self::text('approval.helpers.approving_assembly'))
+                    ->options(static fn (): array => self::assemblyOptions())
+                    ->in(static fn (): array => array_keys(self::assemblyOptions()))
+                    ->native(false)
+                    ->searchable()
+                    ->nullable(),
+            ])
+            ->successNotificationTitle(self::text('approval.approve.done'))
+            ->action(static function (TransparencyDocumentModel $record, array $data, Action $action): void {
+                $day = $data['approved_on'] ?? null;
+                $assembly = $data['approving_assembly_id'] ?? null;
+
+                self::changeApproval($record, $action, static fn (DocumentServiceInterface $documents) => $documents->approve(
+                    $record->id,
+                    is_string($day) ? substr($day, 0, 10) : '',
+                    is_string($assembly) && $assembly !== '' ? $assembly : null,
+                ));
+            });
+    }
+
+    /**
+     * «Quitar aprobación»: back to pending, with a dialog and a box to tick
+     */
+    public static function withdrawApprovalAction(): Action
+    {
+        return Action::make(self::WITHDRAW_APPROVAL_ACTION)
+            ->label(self::text('approval.withdraw.label'))
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->color('danger')
+            ->visible(static fn (TransparencyDocumentModel $record): bool => $record->approval() === MinutesApproval::Approved)
+            ->authorize(static fn (TransparencyDocumentModel $record): bool => self::canEdit($record))
+            ->modalHeading(self::text('approval.withdraw.heading'))
+            ->modalDescription(self::text('approval.withdraw.description'))
+            ->modalSubmitActionLabel(self::text('approval.withdraw.submit'))
+            ->schema([
+                Checkbox::make('confirmation')
+                    ->label(self::text('approval.withdraw.confirmation'))
+                    ->accepted()
+                    ->required(),
+            ])
+            ->successNotificationTitle(self::text('approval.withdraw.done'))
+            ->action(static function (TransparencyDocumentModel $record, Action $action): void {
+                self::changeApproval($record, $action, static fn (DocumentServiceInterface $documents) => $documents->withdrawApproval($record->id));
+            });
+    }
+
+    /**
+     * The assemblies minutes can name, newest first: every one but the cancelled; the one already
+     * held is kept, so the form still saves when it was cancelled since.
+     *
+     * @return array<string, string>
+     */
+    public static function assemblyOptions(?string $current = null): array
+    {
+        $assemblies = AssemblyModel::query()
+            ->where(static function (Builder $query) use ($current): void {
+                $query->where('status', '!=', AssemblyStatus::Cancelled->value);
+
+                if ($current !== null) {
+                    $query->orWhereKey($current);
+                }
+            })
+            ->orderByDesc('held_at')
+            ->get();
+
+        $options = [];
+
+        foreach ($assemblies as $assembly) {
+            $options[$assembly->id] = AssemblyResource::title($assembly);
+        }
+
+        return $options;
+    }
+
     public static function getPages(): array
     {
         return [
@@ -296,6 +458,70 @@ final class TransparencyDocumentResource extends BaseResource
             'create' => CreateTransparencyDocument::route('/create'),
             'edit' => EditTransparencyDocument::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * @param  callable(DocumentServiceInterface): void  $change
+     */
+    private static function changeApproval(TransparencyDocumentModel $record, Action $action, callable $change): void
+    {
+        try {
+            $change(app(DocumentServiceInterface::class));
+        } catch (DocumentRefusedException $exception) {
+            $action->failureNotificationTitle($exception->reason->message());
+            $action->failure();
+            $record->refresh();
+
+            return;
+        } catch (DocumentNotFoundException) {
+            $action->failureNotificationTitle(self::text('validation.gone'));
+            $action->failure();
+
+            return;
+        }
+
+        $record->refresh();
+        $action->success();
+    }
+
+    private static function isApproved(?TransparencyDocumentModel $record): bool
+    {
+        return $record?->approval() === MinutesApproval::Approved;
+    }
+
+    private static function isMinutes(mixed $type): bool
+    {
+        return $type === DocumentType::Minutes || $type === DocumentType::Minutes->value;
+    }
+
+    /** «Pendiente de aprobación», «Aprobada el 01/04/2027»; null for other documents */
+    private static function approvalLabel(TransparencyDocumentModel $record): ?string
+    {
+        return match ($record->approval()) {
+            MinutesApproval::Pending => MinutesApproval::Pending->label(),
+            MinutesApproval::Approved => self::text('approval.approved_on', ['date' => $record->approved_on?->format('d/m/Y') ?? '']),
+            null => null,
+        };
+    }
+
+    private static function approvalSummary(TransparencyDocumentModel $record): string
+    {
+        if ($record->approval() !== MinutesApproval::Approved) {
+            return self::text('approval.summary_pending');
+        }
+
+        $date = $record->approved_on?->format('d/m/Y') ?? '';
+        $assembly = $record->approvingAssembly;
+
+        return $assembly instanceof AssemblyModel
+            ? self::text('approval.summary_approved_by', ['date' => $date, 'assembly' => mb_lcfirst(AssemblyResource::title($assembly))])
+            : self::text('approval.summary_approved', ['date' => $date]);
+    }
+
+    /** Today in the display zone, `Y-m-d` */
+    private static function today(): string
+    {
+        return app(TimezoneServiceInterface::class)->today()->format('Y-m-d');
     }
 
     /** «PDF · 1,2 MB» */
