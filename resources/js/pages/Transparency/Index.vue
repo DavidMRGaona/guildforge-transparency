@@ -4,29 +4,38 @@ import BoardSection from '../../components/BoardSection.vue';
 import DocumentsBlock from '../../components/DocumentsBlock.vue';
 import DocumentRequests from '../../components/DocumentRequests.vue';
 import LinkedText from '../../components/LinkedText.vue';
+import RulesBlock from '../../components/RulesBlock.vue';
 import type {
     BoardEntry,
     DocumentRequest,
     DocumentRequestLimits,
     PortalDocumentGroup,
+    RuleBookSummary,
     TextLines,
 } from '../../types/transparency';
 
 /**
  * `/transparencia`: the portal, for association members only (the server decides on every
- * request): the introduction the board writes in the settings (nothing when it is empty) and the
- * association's published documents.
+ * request): the introduction the board writes in the settings (nothing when it is empty), then
+ * the association's rules, always the first block after it, the board and the published documents.
  */
 withDefaults(
     defineProps<{
         introduction: TextLines;
         documents: PortalDocumentGroup[];
+        rules?: RuleBookSummary[];
         board?: BoardEntry[];
         documentRequests?: DocumentRequest[];
         requestLimits?: DocumentRequestLimits;
         requestUrl?: string;
     }>(),
-    { board: () => [], documentRequests: () => [], requestLimits: undefined, requestUrl: undefined }
+    {
+        rules: () => [],
+        board: () => [],
+        documentRequests: () => [],
+        requestLimits: undefined,
+        requestUrl: undefined,
+    }
 );
 
 const { t } = useI18n();
@@ -57,6 +66,8 @@ const { t } = useI18n();
                     class="break-words text-base leading-relaxed text-base-secondary"
                 />
             </section>
+
+            <RulesBlock :rules="rules" />
 
             <BoardSection v-if="board.length > 0" :entries="board" />
 

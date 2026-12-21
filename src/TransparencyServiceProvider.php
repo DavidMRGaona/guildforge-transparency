@@ -23,20 +23,26 @@ use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
+use Modules\Transparency\Application\Services\RuleBookReaderInterface;
+use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\Infrastructure\Listeners\UnlinkAnonymizedBoardAccount;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
 use Modules\Transparency\Infrastructure\Services\DocumentRequestService;
 use Modules\Transparency\Infrastructure\Services\DocumentService;
 use Modules\Transparency\Infrastructure\Services\EloquentBoardRoster;
+use Modules\Transparency\Infrastructure\Services\EloquentRuleBookReader;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
+use Modules\Transparency\Infrastructure\Services\RuleVersionService;
 use Modules\Transparency\Listeners\ForgetAnonymizedAccountRequests;
 use Modules\Transparency\Policies\BoardMemberPolicy;
 use Modules\Transparency\Policies\DocumentRequestPolicy;
+use Modules\Transparency\Policies\RuleVersionPolicy;
 use Modules\Transparency\Policies\TransparencyDocumentPolicy;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -82,6 +88,8 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(PublishedDocumentsInterface::class, EloquentPublishedDocuments::class);
         $this->app->bind(BoardRosterInterface::class, EloquentBoardRoster::class);
         $this->app->bind(DocumentRequestServiceInterface::class, DocumentRequestService::class);
+        $this->app->bind(RuleVersionServiceInterface::class, RuleVersionService::class);
+        $this->app->bind(RuleBookReaderInterface::class, EloquentRuleBookReader::class);
     }
 
     public function boot(): void
@@ -126,6 +134,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             TransparencyDocumentModel::class => TransparencyDocumentPolicy::class,
             BoardMemberModel::class => BoardMemberPolicy::class,
             DocumentRequestModel::class => DocumentRequestPolicy::class,
+            RuleVersionModel::class => RuleVersionPolicy::class,
         ];
     }
 

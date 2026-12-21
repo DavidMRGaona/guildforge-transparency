@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
+import { formatCalendarDay } from '../utils/calendarDay';
+import type { RuleBookSummary } from '../types/transparency';
+
+/**
+ * «Normas de la asociación», always the portal's first block after the introduction: the statutes
+ * and the internal rules in force with their approval date, whether a new version is proposed, and
+ * the way to their full text.
+ */
+defineProps<{
+    rules: RuleBookSummary[];
+}>();
+
+const { t, locale } = useI18n();
+
+function day(value: string | null): string {
+    return value === null ? '' : formatCalendarDay(value, locale.value);
+}
+</script>
+
+<template>
+    <section
+        aria-labelledby="transparency-rules-title"
+        class="rounded-lg border-2 border-primary-500/40 bg-surface p-4 shadow-sm sm:p-6 dark:shadow-depth"
+        data-testid="transparency-rules"
+    >
+        <h2 id="transparency-rules-title" class="text-xl font-semibold text-base-primary">
+            {{ t('transparency.rules.block.title') }}
+        </h2>
+        <p class="mt-1 text-sm text-base-secondary">{{ t('transparency.rules.block.subtitle') }}</p>
+
+        <ul class="mt-4 grid gap-4 md:grid-cols-2">
+            <li
+                v-for="rule in rules"
+                :key="rule.kind"
+                class="flex flex-col rounded-md bg-muted p-4"
+                :data-testid="`transparency-rules-${rule.kind}`"
+            >
+                <h3 class="text-lg font-semibold text-base-primary">
+                    {{ t(`transparency.rules.kinds.${rule.kind}`) }}
+                </h3>
+
+                <template v-if="rule.inForce">
+                    <p class="mt-1 text-sm text-base-secondary">
+                        {{
+                            t(`transparency.rules.block.approvedOn.${rule.kind}`, {
+                                date: day(rule.inForce.approvedOn),
+                            })
+                        }}
+                    </p>
+                    <p v-if="rule.inForce.registeredOn" class="text-sm text-base-secondary">
+                        {{
+                            t(`transparency.rules.block.registeredOn.${rule.kind}`, {
+                                date: day(rule.inForce.registeredOn),
+                            })
+                        }}
+                    </p>
+                </template>
+                <p v-else class="mt-1 text-sm text-base-muted">
+                    {{ t('transparency.rules.block.noneInForce') }}
+                </p>
+
+                <p
+                    v-if="rule.proposal"
+                    class="mt-2 self-start rounded bg-warning-bg px-2 py-1 text-sm font-medium text-base-primary"
+                >
+                    {{
+                        rule.proposal.assemblyOn
+                            ? t('transparency.rules.proposedFor', {
+                                  date: day(rule.proposal.assemblyOn),
+                              })
+                            : t('transparency.rules.statuses.proposed')
+                    }}
+                </p>
+
+                <Link
+                    :href="rule.url"
+                    class="mt-4 self-start rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-muted"
+                >
+                    {{ t(`transparency.rules.block.read.${rule.kind}`) }}
+                </Link>
+            </li>
+        </ul>
+    </section>
+</template>
