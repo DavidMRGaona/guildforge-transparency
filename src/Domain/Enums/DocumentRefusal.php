@@ -22,6 +22,21 @@ enum DocumentRefusal: string
     /** No such assembly, or a cancelled one */
     case AssemblyNotFound = 'assembly_not_found';
 
+    /** Only an assembly already held approves minutes */
+    case ApprovingAssemblyNotHeld = 'approving_assembly_not_held';
+
+    /** The approval day comes before the day of the assembly that approved them (display zone) */
+    case ApprovalBeforeAssembly = 'approval_before_assembly';
+
+    /** The approving assembly was held before the assembly the minutes record */
+    case ApprovingAssemblyBeforeRecorded = 'approving_assembly_before_recorded';
+
+    /** The approval day comes before the date of the minutes */
+    case ApprovalBeforeDocument = 'approval_before_document';
+
+    /** The file was replaced after the approval was asked for: what was approved is not what is there */
+    case FileReplacedMeanwhile = 'file_replaced_meanwhile';
+
     /** Approved minutes keep the file the assembly approved */
     case ApprovedFileLocked = 'approved_file_locked';
 

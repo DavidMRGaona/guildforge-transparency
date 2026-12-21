@@ -17,8 +17,8 @@ return new class extends Migration
     {
         Schema::table('transparency_documents', function (Blueprint $table): void {
             $table->date('approved_on')->nullable();
-            $table->foreignUuid('assembly_id')->nullable()->constrained('transparency_assemblies')->nullOnDelete();
-            $table->foreignUuid('approving_assembly_id')->nullable()->constrained('transparency_assemblies')->nullOnDelete();
+            $table->foreignUuid('assembly_id')->nullable()->index()->constrained('transparency_assemblies')->nullOnDelete();
+            $table->foreignUuid('approving_assembly_id')->nullable()->index()->constrained('transparency_assemblies')->nullOnDelete();
         });
     }
 

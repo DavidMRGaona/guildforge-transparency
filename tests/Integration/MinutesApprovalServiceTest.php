@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Integration;
 
+use App\Application\PrivateFiles\Services\PrivateFileStoreInterface;
 use Illuminate\Support\Carbon;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
@@ -14,8 +15,11 @@ use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\MinutesApproval;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
+use Modules\Transparency\Tests\Support\StoreRunningAfterStoring;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\PrivateFiles\PrivateFileFixtures;
@@ -58,7 +62,7 @@ final class MinutesApprovalServiceTest extends ModuleTestCase
     public function test_approving_keeps_the_day_and_the_assembly_that_approved_them(): void
     {
         $minutes = $this->document();
-        $assembly = $this->assembly(['held_at' => '2027-04-01 17:00:00', 'status' => AssemblyStatus::Held->value]);
+        $assembly = $this->held('2027-04-01 17:00:00');
 
         $this->service()->approve($minutes->id, '2027-04-01', $assembly->id);
 
@@ -103,12 +107,123 @@ final class MinutesApprovalServiceTest extends ModuleTestCase
         $this->assertSame(MinutesApproval::Pending, $minutes->refresh()->approval());
     }
 
-    public function test_a_cancelled_assembly_approves_nothing(): void
+    public function test_only_an_assembly_already_held_approves(): void
     {
         $minutes = $this->document();
-        $cancelled = $this->assembly(['status' => AssemblyStatus::Cancelled->value]);
 
-        $this->assertRefused(DocumentRefusal::AssemblyNotFound, fn () => $this->service()->approve($minutes->id, '2027-04-01', $cancelled->id));
+        foreach ([AssemblyStatus::Cancelled, AssemblyStatus::Called] as $status) {
+            $assembly = $this->assembly(['status' => $status->value]);
+            $this->assertRefused(DocumentRefusal::ApprovingAssemblyNotHeld, fn () => $this->service()->approve($minutes->id, '2027-04-01', $assembly->id));
+        }
+    }
+
+    /**
+     * 23:30 in Madrid on 1 April is 21:30 UTC the same day: the assembly's day is the 1st, so an
+     * approval on the 1st is fine and one on 31 March comes before it. 00:30 in Madrid on the 2nd
+     * is still the 1st in UTC: the assembly's day is the 2nd.
+     */
+    public function test_the_approval_is_not_before_the_day_of_the_assembly_that_approved_it(): void
+    {
+        $minutes = $this->document();
+        $lateOnThe1st = $this->held('2027-04-01 21:30:00');
+        $earlyOnThe2nd = $this->held('2027-04-01 22:30:00');
+
+        $this->assertRefused(DocumentRefusal::ApprovalBeforeAssembly, fn () => $this->service()->approve($minutes->id, '2027-03-31', $lateOnThe1st->id));
+        $this->assertRefused(DocumentRefusal::ApprovalBeforeAssembly, fn () => $this->service()->approve($minutes->id, '2027-04-01', $earlyOnThe2nd->id));
+
+        $this->service()->approve($minutes->id, '2027-04-01', $lateOnThe1st->id);
+        $this->assertSame($lateOnThe1st->id, $minutes->refresh()->approving_assembly_id);
+    }
+
+    public function test_the_approving_assembly_is_not_before_the_assembly_the_minutes_record(): void
+    {
+        $recorded = $this->held('2027-03-01 17:00:00');
+        $earlier = $this->held('2027-02-01 17:00:00');
+        $later = $this->held('2027-04-01 17:00:00');
+        $minutes = $this->document(['assembly_id' => $recorded->id]);
+
+        $this->assertRefused(DocumentRefusal::ApprovingAssemblyBeforeRecorded, fn () => $this->service()->approve($minutes->id, '2027-04-01', $earlier->id));
+
+        // The same assembly approves its own minutes when they are read at its end
+        $this->service()->approve($minutes->id, '2027-04-01', $later->id);
+        $this->assertSame($later->id, $minutes->refresh()->approving_assembly_id);
+
+        $own = $this->document(['assembly_id' => $recorded->id]);
+        $this->service()->approve($own->id, '2027-03-01', $recorded->id);
+        $this->assertSame($recorded->id, $own->refresh()->approving_assembly_id);
+    }
+
+    public function test_the_approval_is_not_before_the_date_of_the_minutes(): void
+    {
+        $minutes = $this->document(['document_date' => '2027-03-15']);
+
+        $this->assertRefused(DocumentRefusal::ApprovalBeforeDocument, fn () => $this->service()->approve($minutes->id, '2027-03-14', null));
+
+        $this->service()->approve($minutes->id, '2027-03-15', null);
+        $this->assertSame('2027-03-15', $minutes->refresh()->approved_on?->format('Y-m-d'));
+    }
+
+    /**
+     * 22:30 UTC on 10 April is 00:30 on the 11th in Madrid: the 11th is today, the 12th is not yet.
+     */
+    public function test_today_is_the_day_in_the_display_zone(): void
+    {
+        $this->travelTo(Carbon::parse('2027-04-10 22:30:00', 'UTC'));
+        $minutes = $this->document();
+
+        $this->assertRefused(DocumentRefusal::InvalidApprovalDate, fn () => $this->service()->approve($minutes->id, '2027-04-12', null));
+
+        $this->service()->approve($minutes->id, '2027-04-11', null);
+        $this->assertSame('2027-04-11', $minutes->refresh()->approved_on?->format('Y-m-d'));
+    }
+
+    public function test_minutes_whose_file_was_replaced_after_looking_are_not_approved(): void
+    {
+        $minutes = $this->document();
+        $seen = $minutes->file_path;
+        $this->service()->update($minutes->id, $this->data(), $this->pdfFixture());
+
+        $this->assertRefused(DocumentRefusal::FileReplacedMeanwhile, fn () => $this->service()->approve($minutes->id, '2027-04-01', null, $seen));
+        $this->assertSame(MinutesApproval::Pending, $minutes->refresh()->approval());
+
+        $this->service()->approve($minutes->id, '2027-04-01', null, $minutes->file_path);
+        $this->assertSame(MinutesApproval::Approved, $minutes->refresh()->approval());
+    }
+
+    /**
+     * Approved while the new file was being stored: the second look, under the lock, refuses it and
+     * lets go of the file just stored.
+     */
+    public function test_minutes_approved_while_their_new_file_was_stored_keep_the_approved_one(): void
+    {
+        $minutes = $this->document();
+        $approved = $minutes->file_path;
+        $memory = $this->privateStore();
+        $this->app->instance(PrivateFileStoreInterface::class, new StoreRunningAfterStoring(
+            $memory,
+            static function () use ($minutes): void {
+                TransparencyDocumentModel::query()->whereKey($minutes->id)->update(['approved_on' => '2027-04-01']);
+            },
+        ));
+
+        $this->assertRefused(DocumentRefusal::ApprovedFileLocked, fn () => $this->service()->update($minutes->id, $this->data(), $this->pdfFixture()));
+
+        $this->assertSame($approved, $minutes->refresh()->file_path);
+        $this->assertSame([$approved], array_keys($memory->files));
+        $this->assertCount(1, $memory->released);
+    }
+
+    public function test_a_linked_assembly_cancelled_since_stays_when_it_does_not_change(): void
+    {
+        $assembly = $this->assembly();
+        $minutes = $this->document(['assembly_id' => $assembly->id]);
+        $assembly->update(['status' => AssemblyStatus::Cancelled->value]);
+
+        $this->service()->update($minutes->id, $this->data(assemblyId: $assembly->id));
+        $this->assertSame($assembly->id, $minutes->refresh()->assembly_id);
+
+        $other = $this->document();
+        $this->assertRefused(DocumentRefusal::AssemblyNotFound, fn () => $this->service()->update($other->id, $this->data(assemblyId: $assembly->id)));
     }
 
     public function test_only_minutes_are_approved_and_only_once(): void
@@ -125,7 +240,7 @@ final class MinutesApprovalServiceTest extends ModuleTestCase
     public function test_withdrawing_takes_them_back_to_pending(): void
     {
         $minutes = $this->document();
-        $this->service()->approve($minutes->id, '2027-04-01', $this->assembly()->id);
+        $this->service()->approve($minutes->id, '2027-04-01', $this->held('2027-03-01 17:00:00')->id);
 
         $this->service()->withdrawApproval($minutes->id);
 
@@ -216,7 +331,7 @@ final class MinutesApprovalServiceTest extends ModuleTestCase
      */
     public function test_deleting_an_assembly_keeps_the_approval_and_its_day(): void
     {
-        $assembly = $this->assembly();
+        $assembly = $this->held('2027-03-01 17:00:00');
         $minutes = $this->document();
         $this->service()->update($minutes->id, $this->data(assemblyId: $assembly->id));
         $this->service()->approve($minutes->id, '2027-04-01', $assembly->id);
@@ -228,6 +343,11 @@ final class MinutesApprovalServiceTest extends ModuleTestCase
         $this->assertNull($minutes->approving_assembly_id);
         $this->assertSame(MinutesApproval::Approved, $minutes->approval());
         $this->assertSame('2027-04-01', $minutes->approved_on?->format('Y-m-d'));
+    }
+
+    private function held(string $heldAt): AssemblyModel
+    {
+        return $this->assembly(['held_at' => $heldAt, 'status' => AssemblyStatus::Held->value]);
     }
 
     private function assertRefused(DocumentRefusal $reason, callable $call): void

@@ -50,8 +50,13 @@ final readonly class DocumentService implements DocumentServiceInterface
     public function update(string $id, DocumentDataDTO $data, ?string $localFile = null): void
     {
         // Before storing anything: a document deleted or approved meanwhile must not leave a file behind
-        $this->assertChangeAllowed($this->find($id), $data, $localFile !== null);
-        $this->assertAssemblyExists($data->assemblyId);
+        $current = $this->find($id);
+        $this->assertChangeAllowed($current, $data, $localFile !== null);
+
+        // The assembly already linked stays even if it was cancelled since: editing the title never fails for it
+        if ($data->assemblyId !== $current->assembly_id) {
+            $this->assertAssemblyExists($data->assemblyId);
+        }
         $stored = $localFile !== null ? $this->storeFile($localFile) : null;
 
         try {
@@ -91,26 +96,41 @@ final readonly class DocumentService implements DocumentServiceInterface
         });
     }
 
-    public function approve(string $id, string $approvedOn, ?string $approvingAssemblyId): void
+    public function approve(string $id, string $approvedOn, ?string $approvingAssemblyId, ?string $seenFilePath = null): void
     {
         $document = $this->find($id);
-        $day = $this->approvalDay($approvedOn);
-        $assembly = $approvingAssemblyId !== null && $approvingAssemblyId !== '' ? Str::lower($approvingAssemblyId) : null;
-        $this->assertAssemblyExists($assembly);
 
         if ($document->type !== DocumentType::Minutes) {
             throw new DocumentRefusedException(DocumentRefusal::NotMinutes);
         }
 
-        // Only while still pending and still minutes: two approvals at once write one
-        $changed = TransparencyDocumentModel::query()
+        if ($document->approved_on !== null) {
+            throw new DocumentRefusedException(DocumentRefusal::AlreadyApproved);
+        }
+
+        $day = $this->approvalDay($approvedOn);
+
+        if ($day < $document->document_date->format('Y-m-d')) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovalBeforeDocument);
+        }
+
+        $assembly = $this->approvingAssembly($approvingAssemblyId, $document, $day);
+
+        // Only while still pending minutes, and with the file that was looked at when approving:
+        // two approvals at once write one, and a file replaced meanwhile is not approved unseen
+        $query = TransparencyDocumentModel::query()
             ->whereKey($document->id)
             ->where('type', DocumentType::Minutes->value)
-            ->whereNull('approved_on')
-            ->update(['approved_on' => $day, 'approving_assembly_id' => $assembly, 'updated_at' => now()]);
+            ->whereNull('approved_on');
+
+        if ($seenFilePath !== null) {
+            $query->where('file_path', $seenFilePath);
+        }
+
+        $changed = $query->update(['approved_on' => $day, 'approving_assembly_id' => $assembly, 'updated_at' => now()]);
 
         if ($changed === 0) {
-            throw new DocumentRefusedException(DocumentRefusal::AlreadyApproved);
+            throw $this->whyNotApproved($document->id, $seenFilePath);
         }
     }
 
@@ -126,6 +146,55 @@ final readonly class DocumentService implements DocumentServiceInterface
         if ($changed === 0) {
             throw new DocumentRefusedException(DocumentRefusal::NotApproved);
         }
+    }
+
+    /**
+     * What changed between reading the minutes and approving them
+     */
+    private function whyNotApproved(string $id, ?string $seenFilePath): DocumentNotFoundException|DocumentRefusedException
+    {
+        $document = TransparencyDocumentModel::query()->whereKey($id)->first();
+
+        return match (true) {
+            ! $document instanceof TransparencyDocumentModel => DocumentNotFoundException::withId($id),
+            $document->type !== DocumentType::Minutes => new DocumentRefusedException(DocumentRefusal::NotMinutes),
+            $document->approved_on !== null => new DocumentRefusedException(DocumentRefusal::AlreadyApproved),
+            $seenFilePath !== null && $document->file_path !== $seenFilePath => new DocumentRefusedException(DocumentRefusal::FileReplacedMeanwhile),
+            default => new DocumentRefusedException(DocumentRefusal::AlreadyApproved),
+        };
+    }
+
+    /**
+     * The assembly that approved the minutes, when one is given: held already, on a day (display
+     * zone) not after the approval, and not before the assembly the minutes record.
+     */
+    private function approvingAssembly(?string $id, TransparencyDocumentModel $minutes, string $approvedOn): ?string
+    {
+        if ($id === null || $id === '') {
+            return null;
+        }
+
+        $assembly = Str::isUuid($id) ? AssemblyModel::query()->whereKey(Str::lower($id))->first() : null;
+
+        if (! $assembly instanceof AssemblyModel) {
+            throw new DocumentRefusedException(DocumentRefusal::AssemblyNotFound);
+        }
+
+        if ($assembly->status !== AssemblyStatus::Held) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovingAssemblyNotHeld);
+        }
+
+        if ($this->timezone->toDisplay($assembly->held_at)->format('Y-m-d') > $approvedOn) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovalBeforeAssembly);
+        }
+
+        $recorded = $minutes->assembly_id !== null ? AssemblyModel::query()->whereKey($minutes->assembly_id)->first() : null;
+
+        if ($recorded instanceof AssemblyModel && $assembly->held_at->lt($recorded->held_at)) {
+            throw new DocumentRefusedException(DocumentRefusal::ApprovingAssemblyBeforeRecorded);
+        }
+
+        return $assembly->id;
     }
 
     /**

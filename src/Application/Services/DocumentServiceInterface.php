@@ -44,12 +44,15 @@ interface DocumentServiceInterface
     public function delete(string $id): void;
 
     /**
-     * Marks pending minutes as approved on a calendar day (`Y-m-d`, not after today in the display
-     * zone), optionally by an assembly that is not cancelled. From then on their file is locked.
+     * Marks pending minutes as approved on a calendar day (`Y-m-d`): not after today in the display
+     * zone and not before the minutes' date. An approving assembly, when given, is held already, on
+     * a day not after the approval and not before the assembly the minutes record. With the file
+     * path seen when approving, minutes whose file was replaced meanwhile are refused. From then on
+     * their file is locked.
      *
      * @throws DocumentNotFoundException|DocumentRefusedException
      */
-    public function approve(string $id, string $approvedOn, ?string $approvingAssemblyId): void;
+    public function approve(string $id, string $approvedOn, ?string $approvingAssemblyId, ?string $seenFilePath = null): void;
 
     /**
      * Takes approved minutes back to pending: the day and the approving assembly go.

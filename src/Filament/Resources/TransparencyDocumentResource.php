@@ -22,6 +22,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -160,8 +161,9 @@ final class TransparencyDocumentResource extends BaseResource
                     TextEntry::make('approval_summary')
                         ->label(self::text('approval.fields.summary'))
                         ->state(static fn (?TransparencyDocumentModel $record): string => $record instanceof TransparencyDocumentModel ? self::approvalSummary($record) : '')
-                        ->visible(static fn (?TransparencyDocumentModel $record): bool => $record?->approval() instanceof MinutesApproval)
-                        ->visibleOn('edit')
+                        ->visible(static fn (string $operation, ?Model $record): bool => $operation === 'edit'
+                            && $record instanceof TransparencyDocumentModel
+                            && $record->approval() instanceof MinutesApproval)
                         ->columnSpanFull(),
 
                     ToggleButtons::make('status')
@@ -310,8 +312,12 @@ final class TransparencyDocumentResource extends BaseResource
         return $action
             ->modalDescription(static function (Model $record): string {
                 $grants = GrantModel::query()->where('resolution_document_id', $record->getKey())->count();
+                $approved = $record instanceof TransparencyDocumentModel && $record->approval() === MinutesApproval::Approved;
 
-                return self::text('delete.description').($grants > 0 ? ' '.trans_choice('transparency::messages.documents.delete.used_by_grants', $grants, ['count' => $grants]) : '');
+                // Each warning adds to the others
+                return self::text('delete.description')
+                    .($approved ? ' '.self::text('delete.approved_minutes', ['date' => $record->approved_on?->format('d/m/Y') ?? '']) : '')
+                    .($grants > 0 ? ' '.trans_choice('transparency::messages.documents.delete.used_by_grants', $grants, ['count' => $grants]) : '');
             })
             ->schema([
                 Checkbox::make('confirmation')
@@ -366,20 +372,25 @@ final class TransparencyDocumentResource extends BaseResource
             ->modalDescription(self::text('approval.approve.description'))
             ->modalSubmitActionLabel(self::text('approval.approve.submit'))
             ->schema([
+                // The file looked at when approving: one replaced meanwhile is not approved unseen
+                Hidden::make('seen_file_path')
+                    ->default(static fn (TransparencyDocumentModel $record): string => $record->file_path),
+
                 DatePicker::make('approved_on')
                     ->label(self::text('approval.fields.approved_on'))
                     ->helperText(self::text('approval.helpers.approved_on'))
                     ->native(false)
                     ->displayFormat('d/m/Y')
                     ->default(static fn (): string => self::today())
+                    ->minDate(static fn (TransparencyDocumentModel $record): string => $record->document_date->format('Y-m-d'))
                     ->maxDate(static fn (): string => self::today())
                     ->required(),
 
                 Select::make('approving_assembly_id')
                     ->label(self::text('approval.fields.approving_assembly'))
                     ->helperText(self::text('approval.helpers.approving_assembly'))
-                    ->options(static fn (): array => self::assemblyOptions())
-                    ->in(static fn (): array => array_keys(self::assemblyOptions()))
+                    ->options(static fn (): array => self::heldAssemblyOptions())
+                    ->in(static fn (): array => array_keys(self::heldAssemblyOptions()))
                     ->native(false)
                     ->searchable()
                     ->nullable(),
@@ -388,11 +399,14 @@ final class TransparencyDocumentResource extends BaseResource
             ->action(static function (TransparencyDocumentModel $record, array $data, Action $action): void {
                 $day = $data['approved_on'] ?? null;
                 $assembly = $data['approving_assembly_id'] ?? null;
+                $seen = $data['seen_file_path'] ?? null;
 
                 self::changeApproval($record, $action, static fn (DocumentServiceInterface $documents) => $documents->approve(
                     $record->id,
                     is_string($day) ? substr($day, 0, 10) : '',
                     is_string($assembly) && $assembly !== '' ? $assembly : null,
+                    // Always compared: a missing value never approves a file nobody looked at
+                    is_string($seen) ? $seen : '',
                 ));
             });
     }
@@ -445,6 +459,22 @@ final class TransparencyDocumentResource extends BaseResource
         $options = [];
 
         foreach ($assemblies as $assembly) {
+            $options[$assembly->id] = AssemblyResource::title($assembly);
+        }
+
+        return $options;
+    }
+
+    /**
+     * The assemblies that may have approved minutes: those already held, newest first
+     *
+     * @return array<string, string>
+     */
+    public static function heldAssemblyOptions(): array
+    {
+        $options = [];
+
+        foreach (AssemblyModel::query()->where('status', AssemblyStatus::Held->value)->orderByDesc('held_at')->get() as $assembly) {
             $options[$assembly->id] = AssemblyResource::title($assembly);
         }
 

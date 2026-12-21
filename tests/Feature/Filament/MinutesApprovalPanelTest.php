@@ -9,6 +9,8 @@ use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Field;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -26,6 +28,7 @@ use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\L
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyPermissions;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
+use Modules\Transparency\Tests\Support\CreatesGrants;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
@@ -39,6 +42,7 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
 {
     use ActsWithTransparencyPermissions;
     use CreatesAssemblies;
+    use CreatesGrants;
     use CreatesTransparencyDocuments;
     use InteractsWithModulePanel;
 
@@ -91,22 +95,74 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
         $this->assertSame(MinutesApproval::Pending, $minutes->refresh()->approval());
     }
 
-    public function test_the_assembly_is_chosen_among_those_not_cancelled(): void
+    public function test_the_approving_assembly_is_chosen_among_those_already_held(): void
     {
         $held = $this->assembly(['held_at' => '2027-04-01 17:00:00', 'status' => AssemblyStatus::Held->value, 'kind' => AssemblyKind::Extraordinary->value]);
+        $called = $this->assembly(['held_at' => '2027-03-20 17:00:00', 'status' => AssemblyStatus::Called->value]);
         $cancelled = $this->assembly(['status' => AssemblyStatus::Cancelled->value]);
         $minutes = $this->document();
 
-        Livewire::test(ListTransparencyDocuments::class)
-            ->callAction(TestAction::make(TransparencyDocumentResource::APPROVE_ACTION)->table($minutes), data: [
-                'approved_on' => '2027-04-01',
-                'approving_assembly_id' => $cancelled->id,
-            ])
-            ->assertHasFormErrors(['approving_assembly_id']);
+        foreach ([$called, $cancelled] as $notHeld) {
+            Livewire::test(ListTransparencyDocuments::class)
+                ->callAction(TestAction::make(TransparencyDocumentResource::APPROVE_ACTION)->table($minutes), data: [
+                    'approved_on' => '2027-04-01',
+                    'approving_assembly_id' => $notHeld->id,
+                ])
+                ->assertHasFormErrors(['approving_assembly_id']);
+        }
 
-        $options = TransparencyDocumentResource::assemblyOptions();
-        $this->assertSame('Asamblea general extraordinaria del 01/04/2027 19:00', $options[$held->id] ?? null);
-        $this->assertArrayNotHasKey($cancelled->id, $options);
+        $this->assertSame([$held->id => 'Asamblea general extraordinaria del 01/04/2027 19:00'], TransparencyDocumentResource::heldAssemblyOptions());
+        // The minutes' own assembly is chosen among every one not cancelled
+        $this->assertSame([$held->id, $called->id], array_keys(TransparencyDocumentResource::assemblyOptions()));
+    }
+
+    /**
+     * 22:30 UTC on 10 April is 00:30 on the 11th in Madrid: the modal proposes the 11th and
+     * refuses the 12th.
+     */
+    public function test_the_modal_takes_today_in_the_display_zone(): void
+    {
+        $this->travelTo(Carbon::parse('2027-04-10 22:30:00', 'UTC'));
+        $first = $this->document();
+        $second = $this->document();
+
+        Livewire::test(ListTransparencyDocuments::class)
+            ->callAction(TestAction::make(TransparencyDocumentResource::APPROVE_ACTION)->table($first), data: ['approved_on' => '2027-04-12'])
+            ->assertHasFormErrors(['approved_on']);
+
+        // Without touching the date: the default is today there
+        Livewire::test(ListTransparencyDocuments::class)
+            ->callAction(TestAction::make(TransparencyDocumentResource::APPROVE_ACTION)->table($second))
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('2027-04-11', $second->refresh()->approved_on?->format('Y-m-d'));
+        $this->assertSame(MinutesApproval::Pending, $first->refresh()->approval());
+    }
+
+    public function test_the_modal_refuses_a_day_before_the_minutes(): void
+    {
+        $minutes = $this->document(['document_date' => '2027-03-15']);
+
+        Livewire::test(ListTransparencyDocuments::class)
+            ->callAction(TestAction::make(TransparencyDocumentResource::APPROVE_ACTION)->table($minutes), data: ['approved_on' => '2027-03-14'])
+            ->assertHasFormErrors(['approved_on']);
+
+        $this->assertSame(MinutesApproval::Pending, $minutes->refresh()->approval());
+    }
+
+    public function test_a_file_replaced_while_the_modal_was_open_is_not_approved(): void
+    {
+        $minutes = $this->document();
+        $page = Livewire::test(EditTransparencyDocument::class, ['record' => $minutes->getKey()])
+            ->mountAction(TransparencyDocumentResource::APPROVE_ACTION);
+
+        TransparencyDocumentModel::query()->whereKey($minutes->id)->update(['file_path' => 'transparency/documents/replaced-meanwhile']);
+
+        $page->setActionData(['approved_on' => '2027-04-10'])
+            ->callMountedAction()
+            ->assertNotified(__('transparency::messages.documents.refusals.file_replaced_meanwhile'));
+
+        $this->assertSame(MinutesApproval::Pending, $minutes->refresh()->approval());
     }
 
     public function test_approve_shows_only_for_pending_minutes_and_withdraw_only_for_approved_ones(): void
@@ -159,6 +215,8 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
 
     public function test_approved_minutes_lock_their_file_and_their_type_in_the_form(): void
     {
+        // Livewire's temporary uploads are dated by the real clock
+        $this->travelBack();
         $minutes = $this->document(['approved_on' => '2027-04-01']);
         $path = $minutes->file_path;
 
@@ -166,7 +224,7 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
         $this->assertTrue($this->field($page->instance(), 'file')->isDisabled());
         $this->assertTrue($this->field($page->instance(), 'type')->isDisabled());
 
-        // A forged upload never reaches the store: the service refuses it on the field
+        // A locked field sends nothing: the upload never reaches the service, the file stays
         $page->fillForm(['title' => 'Acta corregida', 'file' => UploadedFile::fake()->createWithContent('otra.pdf', self::PDF)])
             ->call('save');
 
@@ -255,6 +313,51 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
         $this->assertSame(MinutesApproval::Pending, $minutes->refresh()->approval());
     }
 
+    public function test_withdrawing_is_refused_while_impersonating_in_read_only_mode(): void
+    {
+        $minutes = $this->document(['approved_on' => '2027-04-01']);
+        $manager = $this->userWith(TransparencyPermissions::MANAGE);
+        $manager->forceFill(['display_name' => 'Marta'])->save();
+        $this->actingAs($manager);
+        app(ImpersonationContext::class)->activate(UserModel::factory()->admin()->create(), $manager, ImpersonationMode::ReadOnly, 'log-id');
+
+        Livewire::test(EditTransparencyDocument::class, ['record' => $minutes->getKey()])
+            ->callAction(TransparencyDocumentResource::WITHDRAW_APPROVAL_ACTION, data: ['confirmation' => true])
+            ->assertNotified(__('filament.impersonation_read_only.refused', ['name' => 'Marta']));
+
+        $this->assertSame(MinutesApproval::Approved, $minutes->refresh()->approval());
+    }
+
+    public function test_the_approval_summary_shows_only_when_editing_minutes(): void
+    {
+        $minutes = $this->document(['approved_on' => '2027-04-01']);
+        $notice = $this->document(['type' => DocumentType::Notices->value]);
+
+        $this->assertTrue($this->entry(Livewire::test(EditTransparencyDocument::class, ['record' => $minutes->getKey()])->instance(), 'approval_summary')->isVisible());
+        $this->assertFalse($this->entry(Livewire::test(EditTransparencyDocument::class, ['record' => $notice->getKey()])->instance(), 'approval_summary')->isVisible());
+        $this->assertFalse($this->entry(Livewire::test(CreateTransparencyDocument::class)->instance(), 'approval_summary')->isVisible());
+    }
+
+    /**
+     * Deleting approved minutes says so, and the warning adds to the one about grants.
+     */
+    public function test_deleting_approved_minutes_warns_besides_the_grants(): void
+    {
+        $minutes = $this->document(['approved_on' => '2027-04-01']);
+        $this->grant('Ayuntamiento', 2027, 100_000, ['resolution_document_id' => $minutes->id]);
+
+        $page = Livewire::test(ListTransparencyDocuments::class)->instance();
+        $this->assertInstanceOf(ListTransparencyDocuments::class, $page);
+        $delete = $page->getTable()->getAction('delete');
+        $this->assertNotNull($delete);
+        $description = $delete->record($this->fresh($minutes))->getModalDescription();
+        $this->assertIsString($description);
+
+        $this->assertStringContainsString(__('transparency::messages.documents.delete.description'), $description);
+        $this->assertStringContainsString(__('transparency::messages.documents.delete.approved_minutes', ['date' => '01/04/2027']), $description);
+        $this->assertStringContainsString(trans_choice('transparency::messages.documents.delete.used_by_grants', 1, ['count' => 1]), $description);
+    }
+
     public function test_without_the_permission_no_approval_action_runs(): void
     {
         $minutes = $this->document();
@@ -267,6 +370,17 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
     private function fresh(TransparencyDocumentModel $document): TransparencyDocumentModel
     {
         return TransparencyDocumentModel::query()->findOrFail($document->id);
+    }
+
+    private function entry(object $page, string $name): TextEntry
+    {
+        $this->assertTrue(method_exists($page, 'getSchema'));
+        $form = $page->getSchema('form');
+        $this->assertInstanceOf(Schema::class, $form);
+        $entry = $form->getComponent(static fn (Component $component): bool => $component instanceof TextEntry && $component->getName() === $name, withHidden: true);
+        $this->assertInstanceOf(TextEntry::class, $entry);
+
+        return $entry;
     }
 
     private function field(object $page, string $name): Field
