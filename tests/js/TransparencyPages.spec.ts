@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
+import DocumentUnavailable from '../../resources/js/pages/Transparency/DocumentUnavailable.vue';
 import Index from '../../resources/js/pages/Transparency/Index.vue';
 import MembersOnly from '../../resources/js/pages/Transparency/MembersOnly.vue';
 import type { TextLines } from '../../resources/js/types/transparency';
@@ -57,5 +58,17 @@ describe('Transparency/MembersOnly', () => {
         const home = wrapper.get('a');
         expect(home.attributes('href')).toBe('/');
         expect(home.text()).toBe('Volver a la portada');
+    });
+});
+
+describe('Transparency/DocumentUnavailable', () => {
+    it('says the document is not available now and leads back to the portal', () => {
+        const wrapper = mount(DocumentUnavailable);
+
+        expect(wrapper.find('h1').text()).toBe('El documento no está disponible ahora');
+        expect(wrapper.text()).toContain('Inténtalo más tarde.');
+        const back = wrapper.get('a');
+        expect(back.attributes('href')).toBe('/transparencia');
+        expect(back.text()).toBe('Volver al portal de transparencia');
     });
 });

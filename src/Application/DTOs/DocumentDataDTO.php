@@ -30,6 +30,7 @@ final readonly class DocumentDataDTO
 
     /**
      * @param  string  $documentDate  a calendar day (`Y-m-d`); a time after it is ignored
+     * @param  int  $currentYear  the current year in the display zone (DocumentRules::latestFiscalYear())
      *
      * @throws InvalidArgumentException blank title, a day that does not exist, a missing or impossible fiscal year
      */
@@ -40,6 +41,7 @@ final readonly class DocumentDataDTO
         ?int $fiscalYear,
         ?string $description,
         DocumentStatus $status,
+        int $currentYear,
     ): self {
         $title = OneLineText::clean($title, DocumentRules::TITLE_MAX_LENGTH);
 
@@ -53,7 +55,7 @@ final readonly class DocumentDataDTO
             title: $title,
             type: $type,
             documentDate: self::day($documentDate),
-            fiscalYear: $type->requiresFiscalYear() ? self::fiscalYear($fiscalYear) : null,
+            fiscalYear: $type->requiresFiscalYear() ? self::fiscalYear($fiscalYear, DocumentRules::latestFiscalYear($currentYear)) : null,
             description: $description !== '' ? $description : null,
             status: $status,
         );
@@ -71,9 +73,9 @@ final readonly class DocumentDataDTO
         return $day;
     }
 
-    private static function fiscalYear(?int $year): int
+    private static function fiscalYear(?int $year, int $latest): int
     {
-        if ($year === null || $year < DocumentRules::FISCAL_YEAR_MIN || $year > DocumentRules::FISCAL_YEAR_MAX) {
+        if ($year === null || $year < DocumentRules::FISCAL_YEAR_MIN || $year > $latest) {
             throw new InvalidArgumentException('This kind of document needs a fiscal year.');
         }
 

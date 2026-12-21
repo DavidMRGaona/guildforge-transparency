@@ -29,13 +29,33 @@ const groups: PortalDocumentGroup[] = [
         documents: [
             {
                 id: '0195f0c8-0000-7000-8000-000000000002',
-                title: 'Cuentas anuales',
-                date: '2026-01-31',
+                title: 'Cuentas anuales corregidas',
+                date: '2026-02-10',
                 fiscalYear: 2025,
                 description: null,
                 kind: 'XLSX',
                 bytes: 900,
                 url: '/transparencia/documentos/0195f0c8-0000-7000-8000-000000000002',
+            },
+            {
+                id: '0195f0c8-0000-7000-8000-000000000003',
+                title: 'Cuentas anuales',
+                date: '2026-01-31',
+                fiscalYear: 2025,
+                description: null,
+                kind: 'PDF',
+                bytes: 2048,
+                url: '/transparencia/documentos/0195f0c8-0000-7000-8000-000000000003',
+            },
+            {
+                id: '0195f0c8-0000-7000-8000-000000000004',
+                title: 'Cuentas anuales',
+                date: '2025-02-01',
+                fiscalYear: 2024,
+                description: null,
+                kind: 'PDF',
+                bytes: 2048,
+                url: '/transparencia/documentos/0195f0c8-0000-7000-8000-000000000004',
             },
         ],
     },
@@ -70,21 +90,26 @@ describe('DocumentsBlock', () => {
         expect(minutes.get('time').text()).toBe('15 de marzo de 2026');
         expect(minutes.text()).toContain('Aprobada por unanimidad.');
         expect(minutes.text()).toContain('PDF, 1,2 MB');
-        expect(minutes.find('[data-testid="transparency-document-fiscal-year"]').exists()).toBe(
-            false
-        );
+        // Not listed by fiscal year: no year headings
+        expect(minutes.find('h4').exists()).toBe(false);
     });
 
-    it('shows the fiscal year of accounts, budgets and activity reports', () => {
+    it('lists accounts, budgets and activity reports under a heading per fiscal year', () => {
         const wrapper = mount(DocumentsBlock, { props: { groups } });
 
         const accounts = wrapper.get(
             '[data-testid="transparency-documents-group-annual_accounts"]'
         );
-        expect(accounts.get('[data-testid="transparency-document-fiscal-year"]').text()).toBe(
-            'Ejercicio 2025'
-        );
-        expect(accounts.text()).toContain('XLSX, 900 B');
+        const sections = accounts.findAll('[data-testid="transparency-documents-section"]');
+        expect(sections).toHaveLength(2);
+        expect(sections[0]?.get('h4').text()).toBe('Ejercicio 2025');
+        expect(
+            sections[0]
+                ?.findAll('[data-testid="transparency-document"] a')
+                .map((link) => link.text())
+        ).toEqual(['Cuentas anuales corregidas (XLSX, 900 B)', 'Cuentas anuales (PDF, 2 kB)']);
+        expect(sections[1]?.get('h4').text()).toBe('Ejercicio 2024');
+        expect(sections[1]?.findAll('[data-testid="transparency-document"]')).toHaveLength(1);
     });
 
     it('says so when nothing is published', () => {
@@ -101,6 +126,6 @@ describe('DocumentsBlock', () => {
         const wrapper = mount(Index, { props: { introduction: [], documents: groups } });
 
         expect(wrapper.find('[data-testid="transparency-documents"]').exists()).toBe(true);
-        expect(wrapper.findAll('[data-testid="transparency-document"]')).toHaveLength(2);
+        expect(wrapper.findAll('[data-testid="transparency-document"]')).toHaveLength(4);
     });
 });

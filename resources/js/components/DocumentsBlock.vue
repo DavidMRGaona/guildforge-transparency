@@ -3,16 +3,44 @@ import { useI18n } from 'vue-i18n';
 import type { PortalDocument, PortalDocumentGroup } from '../types/transparency';
 
 /**
- * The association's documents in the portal, grouped by kind as the server sends them (newest
- * first; accounts, budgets and activity reports by fiscal year). Kinds without documents never
- * arrive, and with none at all the block says so. Each title is a plain link to the site's own
- * download route: never an Inertia visit, since the answer is a file.
+ * The association's documents in the portal, grouped by kind as the server sends them, newest
+ * first. Accounts, budgets and activity reports (`byFiscalYear`) are split once more under a heading
+ * per fiscal year. Kinds without documents never arrive, and with none at all the block says so.
+ * Each title is a plain link to the site's own download route: never an Inertia visit, since the
+ * answer is a file.
  */
 defineProps<{
     groups: PortalDocumentGroup[];
 }>();
 
 const { t, locale } = useI18n();
+
+interface DocumentSection {
+    /** Null for kinds not listed by fiscal year: one section without a heading */
+    year: number | null;
+    documents: PortalDocument[];
+}
+
+/** The group's documents, by fiscal year when it is listed so; the server's order is kept */
+function sections(group: PortalDocumentGroup): DocumentSection[] {
+    if (!group.byFiscalYear) {
+        return [{ year: null, documents: group.documents }];
+    }
+
+    const result: DocumentSection[] = [];
+
+    for (const document of group.documents) {
+        const last = result[result.length - 1];
+
+        if (last !== undefined && last.year === document.fiscalYear) {
+            last.documents.push(document);
+        } else {
+            result.push({ year: document.fiscalYear, documents: [document] });
+        }
+    }
+
+    return result;
+}
 
 /** A calendar day as people read it; the day never moves with the browser's zone */
 function formatDate(day: string): string {
@@ -82,45 +110,46 @@ function fileLabel(document: PortalDocument): string {
                     {{ group.label }}
                 </h3>
 
-                <ul class="divide-y divide-[var(--color-border)]">
-                    <li
-                        v-for="document in group.documents"
-                        :key="document.id"
-                        class="px-4 py-3 sm:px-6"
-                        data-testid="transparency-document"
+                <div
+                    v-for="section in sections(group)"
+                    :key="section.year ?? 'all'"
+                    data-testid="transparency-documents-section"
+                >
+                    <h4
+                        v-if="section.year !== null"
+                        class="bg-muted px-4 py-1.5 text-sm font-semibold text-base-secondary sm:px-6"
                     >
-                        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                            <span
-                                v-if="document.fiscalYear !== null"
-                                class="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-base-secondary"
-                                data-testid="transparency-document-fiscal-year"
-                            >
-                                {{
-                                    t('transparency.documents.fiscalYear', {
-                                        year: document.fiscalYear,
-                                    })
-                                }}
-                            </span>
+                        {{ t('transparency.documents.fiscalYear', { year: section.year }) }}
+                    </h4>
+                    <ul class="divide-y divide-[var(--color-border)]">
+                        <li
+                            v-for="document in section.documents"
+                            :key="document.id"
+                            class="px-4 py-3 sm:px-6"
+                            data-testid="transparency-document"
+                        >
                             <a
                                 :href="document.url"
-                                class="min-w-0 break-words rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                                class="break-words rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                             >
                                 {{ document.title }}
                                 <span class="sr-only">({{ fileLabel(document) }})</span>
                             </a>
-                        </div>
-                        <p
-                            v-if="document.description !== null"
-                            class="mt-1 break-words text-sm text-base-secondary"
-                        >
-                            {{ document.description }}
-                        </p>
-                        <p class="mt-1 text-sm text-base-muted">
-                            <time :datetime="document.date">{{ formatDate(document.date) }}</time>
-                            <span aria-hidden="true"> · {{ fileLabel(document) }}</span>
-                        </p>
-                    </li>
-                </ul>
+                            <p
+                                v-if="document.description !== null"
+                                class="mt-1 break-words text-sm text-base-secondary"
+                            >
+                                {{ document.description }}
+                            </p>
+                            <p class="mt-1 text-sm text-base-muted">
+                                <time :datetime="document.date">{{
+                                    formatDate(document.date)
+                                }}</time>
+                                <span aria-hidden="true"> · {{ fileLabel(document) }}</span>
+                            </p>
+                        </li>
+                    </ul>
+                </div>
             </section>
         </div>
     </section>

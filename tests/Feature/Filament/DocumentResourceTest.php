@@ -255,11 +255,25 @@ final class DocumentResourceTest extends ModuleTestCase
         $this->assertSame([$document->file_path], $this->privateStore()->released);
     }
 
-    public function test_a_deletion_the_store_refuses_keeps_the_document(): void
+    public function test_a_deletion_refused_while_impersonating_keeps_the_document_and_says_why(): void
+    {
+        $manager = $this->panelAccountWith([TransparencyPermissions::MANAGE]);
+        $this->actingAs($manager);
+        $document = $this->document();
+        app(ImpersonationContext::class)->activate(UserModel::factory()->admin()->create(), $manager, ImpersonationMode::Simulate, 'log-id');
+
+        Livewire::test(EditTransparencyDocument::class, ['record' => $document->getRouteKey()])
+            ->callAction(DeleteAction::class, data: ['confirmation' => true])
+            ->assertNotified(__('transparency::messages.documents.delete.impersonating'));
+
+        $this->assertNotNull(TransparencyDocumentModel::query()->find($document->id));
+        $this->assertSame([], $this->privateStore()->released);
+    }
+
+    public function test_a_deletion_the_store_refuses_for_another_reason_asks_to_try_again(): void
     {
         $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
-        $document = $this->document();
-        $this->privateStore()->impersonating = true;
+        $document = $this->document(['file_path' => 'not a stored path']);
 
         Livewire::test(EditTransparencyDocument::class, ['record' => $document->getRouteKey()])
             ->callAction(DeleteAction::class, data: ['confirmation' => true])
@@ -278,6 +292,31 @@ final class DocumentResourceTest extends ModuleTestCase
         $this->assertInstanceOf(StreamedResponse::class, $response);
         $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('Borrador del presupuesto.pdf', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function test_the_table_action_downloads_the_file(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        $document = $this->document(['title' => 'Cuentas en borrador', 'status' => DocumentStatus::Draft->value], PrivateFileKind::Pdf, self::PDF);
+
+        Livewire::test(ListTransparencyDocuments::class)
+            ->callTableAction(TransparencyDocumentResource::DOWNLOAD_ACTION, $document)
+            ->assertFileDownloaded('Cuentas en borrador.pdf', self::PDF);
+    }
+
+    /**
+     * Reading changes nothing: allowed while only looking as another account
+     */
+    public function test_the_download_works_while_impersonating_read_only(): void
+    {
+        $manager = $this->panelAccountWith([TransparencyPermissions::MANAGE]);
+        $this->actingAs($manager);
+        $document = $this->document(['title' => 'Acta de marzo'], PrivateFileKind::Pdf, self::PDF);
+        app(ImpersonationContext::class)->activate(UserModel::factory()->admin()->create(), $manager, ImpersonationMode::ReadOnly, 'log-id');
+
+        Livewire::test(ListTransparencyDocuments::class)
+            ->callTableAction(TransparencyDocumentResource::DOWNLOAD_ACTION, $document)
+            ->assertFileDownloaded('Acta de marzo.pdf', self::PDF);
     }
 
     public function test_a_file_the_store_cannot_read_is_a_notice_never_an_error_page(): void

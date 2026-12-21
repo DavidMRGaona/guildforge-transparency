@@ -90,6 +90,10 @@ return [
             'description' => 'El documento y su fichero se borran y no se pueden recuperar. Si solo quieres que los socios dejen de verlo, despublícalo.',
             'confirmation' => 'Entiendo que el documento y su fichero se borran para siempre',
             'failed' => 'No se ha podido borrar el documento. Inténtalo de nuevo más tarde.',
+            'impersonating' => 'No se puede borrar un documento mientras impersonas a otra cuenta.',
+        ],
+        'unavailable' => [
+            'title' => 'El documento no está disponible ahora',
         ],
         'notifications' => [
             'download_failed' => 'No se ha podido abrir el fichero. Inténtalo de nuevo más tarde.',

@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace Modules\Transparency\Tests\Integration;
 
 use App\Application\Media\Contracts\ShowsMediaPreviews;
+use App\Application\Media\Services\MediaIndexerInterface;
 use App\Application\Media\Services\MediaSourceRegistryInterface;
 use App\Domain\Media\ValueObjects\MediaFileId;
 use App\Domain\PrivateFiles\PrivateFileKind;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Domain\DocumentRules;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
+use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
+use Modules\Transparency\Tests\Support\RecordingMediaIndexer;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -47,25 +50,63 @@ final class DocumentMediaSourceTest extends ModuleTestCase
 
     public function test_every_document_uses_its_file_drafts_included(): void
     {
-        $published = $this->document(['title' => 'Acta publicada']);
-        $draft = $this->document(['title' => 'Presupuesto en borrador', 'status' => DocumentStatus::Draft->value], PrivateFileKind::Csv, "a;b\n1;2\n");
+        $published = $this->document(['title' => 'Acta publicada', 'document_date' => '2026-03-10']);
+        $draft = $this->document([
+            'title' => 'Presupuesto en borrador',
+            'type' => DocumentType::Budget->value,
+            'fiscal_year' => 2026,
+            'document_date' => '2026-01-05',
+            'status' => DocumentStatus::Draft->value,
+        ], PrivateFileKind::Csv, "a;b\n1;2\n");
         $source = app(TransparencyDocumentMediaSource::class);
 
-        $usages = iterator_to_array($source->usages(), false);
-        $byTitle = [];
+        $byRecord = [];
 
-        foreach ($usages as $usage) {
-            $byTitle[$usage->title] = $usage;
+        foreach ($source->usages() as $usage) {
+            $byRecord[$usage->recordId] = $usage;
         }
 
-        $this->assertSame($published->file_path, $byTitle['Acta publicada']->storedPath);
-        $this->assertSame($draft->file_path, $byTitle['Presupuesto en borrador']->storedPath);
-        $this->assertSame($draft->id, $byTitle['Presupuesto en borrador']->recordId);
+        $this->assertSame($published->file_path, $byRecord[$published->id]->storedPath);
+        $this->assertSame($draft->file_path, $byRecord[$draft->id]->storedPath);
         $this->assertCount(1, $source->usagesFor($published->id));
         $this->assertSame([], $source->usagesFor('not-a-uuid'));
 
         $this->assertTrue($source->usesFile(new MediaFileId($draft->file_path)));
         $this->assertFalse($source->usesFile(new MediaFileId(DocumentRules::FOLDER.'0195f0c8-0000-7000-8000-000000000000')));
+    }
+
+    /**
+     * Whoever opens the library need not be a member: never the title the board wrote, drafts or not.
+     */
+    public function test_usages_are_named_by_type_and_date_never_by_their_title(): void
+    {
+        $published = $this->document(['title' => 'Acta con datos personales', 'document_date' => '2026-03-10']);
+        $draft = $this->document(['title' => 'Despidos previstos', 'type' => DocumentType::Other->value, 'document_date' => '2026-01-05', 'status' => DocumentStatus::Draft->value]);
+        $source = app(TransparencyDocumentMediaSource::class);
+
+        $this->assertSame('Acta de asamblea · 10/03/2026', $source->usagesFor($published->id)[0]->title);
+        $this->assertSame('Otro documento · 05/01/2026', $source->usagesFor($draft->id)[0]->title);
+    }
+
+    public function test_the_index_is_refreshed_when_a_document_is_created_changed_or_deleted(): void
+    {
+        $indexer = new RecordingMediaIndexer;
+        $this->app->instance(MediaIndexerInterface::class, $indexer);
+
+        $document = $this->document();
+        $this->assertSame([[TransparencyDocumentMediaSource::TYPE, $document->id]], $indexer->refreshed);
+
+        // What the library does not show changes nothing in the index
+        $document->update(['title' => 'Otro título', 'description' => 'Otra descripción', 'status' => DocumentStatus::Draft->value]);
+        $this->assertSame(1, $indexer->calls());
+
+        $document->update(['document_date' => '2026-04-01']);
+        $document->update(['type' => DocumentType::Notices->value]);
+        $this->assertSame(3, $indexer->calls());
+
+        $document->delete();
+        $this->assertSame(4, $indexer->calls());
+        $this->assertSame([TransparencyDocumentMediaSource::TYPE, $document->id], $indexer->last());
     }
 
     public function test_the_edit_link_is_only_for_who_manages_the_portal(): void

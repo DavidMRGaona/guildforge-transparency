@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Support;
 
+use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,7 @@ final class DocumentFormData
                 fiscalYear: is_numeric($year) ? (int) $year : null,
                 description: self::text($data, 'description'),
                 status: $status,
+                currentYear: (int) app(TimezoneServiceInterface::class)->today()->format('Y'),
             );
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['data.title' => __('transparency::messages.documents.validation.invalid')]);

@@ -8,6 +8,7 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
 use App\Domain\PrivateFiles\PrivateFileKind;
+use App\Domain\PrivateFiles\PrivateFileRefusal;
 use App\Filament\Actions\RowDetailsAction;
 use App\Filament\Impersonation\ReadOnlyActions;
 use App\Filament\Resources\BaseResource;
@@ -267,12 +268,15 @@ final class TransparencyDocumentResource extends BaseResource
                     ->required(),
             ])
             ->failureNotificationTitle(self::text('delete.failed'))
-            ->using(static function (Model $record): bool {
+            ->using(static function (Model $record, DeleteAction $action): bool {
                 try {
                     app(DocumentServiceInterface::class)->delete((string) $record->getKey());
                 } catch (DocumentNotFoundException) {
                     // Deleted meanwhile: what was asked for is done
-                } catch (PrivateFileRefusedException) {
+                } catch (PrivateFileRefusedException $exception) {
+                    // Trying again changes nothing while impersonating: say why instead
+                    $action->failureNotificationTitle(self::text($exception->reason === PrivateFileRefusal::Impersonating ? 'delete.impersonating' : 'delete.failed'));
+
                     return false;
                 }
 
@@ -314,10 +318,10 @@ final class TransparencyDocumentResource extends BaseResource
         return $type?->requiresFiscalYear() ?? false;
     }
 
-    /** Next year's budget is written in the current one */
+    /** The same limit the service checks again (DocumentDataDTO) */
     private static function latestFiscalYear(): int
     {
-        return min(DocumentRules::FISCAL_YEAR_MAX, (int) app(TimezoneServiceInterface::class)->today()->format('Y') + 1);
+        return DocumentRules::latestFiscalYear((int) app(TimezoneServiceInterface::class)->today()->format('Y'));
     }
 
     /**

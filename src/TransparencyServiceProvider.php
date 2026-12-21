@@ -157,18 +157,22 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * The index follows each document's file and title (the library names usages by it)
+     * The index follows each document's file and what the library names it by (its type and date):
+     * always on creation and deletion, on an update only when one of them changed
      */
     private function keepMediaUsagesUpToDate(): void
     {
-        $observer = new RefreshMediaUsagesObserver(
+        $always = new RefreshMediaUsagesObserver(
             TransparencyDocumentMediaSource::TYPE,
-            static fn (Model $model): array => $model->wasRecentlyCreated || $model->wasChanged(['file_path', 'title'])
-                ? [(string) $model->getKey()]
-                : [],
+            static fn (Model $model): array => [(string) $model->getKey()],
+        );
+        $whenShownChanges = new RefreshMediaUsagesObserver(
+            TransparencyDocumentMediaSource::TYPE,
+            static fn (Model $model): array => $model->wasChanged(['file_path', 'type', 'document_date']) ? [(string) $model->getKey()] : [],
         );
 
-        TransparencyDocumentModel::saved($observer->saved(...));
-        TransparencyDocumentModel::deleted($observer->deleted(...));
+        TransparencyDocumentModel::created($always->saved(...));
+        TransparencyDocumentModel::updated($whenShownChanges->saved(...));
+        TransparencyDocumentModel::deleted($always->deleted(...));
     }
 }

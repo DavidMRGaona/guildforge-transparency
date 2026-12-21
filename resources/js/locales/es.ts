@@ -11,6 +11,11 @@ export default {
             fiscalYear: 'Ejercicio {year}',
             file: '{kind}, {size}',
         },
+        documentUnavailable: {
+            title: 'El documento no está disponible ahora',
+            body: 'No hemos podido abrir el documento. Inténtalo más tarde.',
+            back: 'Volver al portal de transparencia',
+        },
         membersOnly: {
             title: 'Esta sección es solo para socios',
             body: 'El portal de transparencia está reservado a los socios de la asociación.',

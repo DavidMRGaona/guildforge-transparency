@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Integration;
 
+use App\Application\PrivateFiles\DTOs\StoredPrivateFileDTO;
+use App\Application\PrivateFiles\Services\PrivateFileStoreInterface;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
 use App\Domain\PrivateFiles\PrivateFileKind;
@@ -17,6 +19,8 @@ use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
+use Modules\Transparency\Tests\Support\StoreRunningAfterStoring;
+use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\PrivateFiles\PrivateFileFixtures;
 
@@ -151,6 +155,50 @@ final class DocumentServiceTest extends ModuleTestCase
         $this->assertSame([], $this->privateStore()->released);
     }
 
+    public function test_a_save_that_fails_after_storing_lets_go_of_the_new_file(): void
+    {
+        TransparencyDocumentModel::creating(static function (): never {
+            throw new RuntimeException('insert failed');
+        });
+
+        try {
+            $this->service()->create($this->data(), $this->pdfFixture());
+            $this->fail('The failed insert was swallowed');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('insert failed', $exception->getMessage());
+        }
+
+        $this->assertCount(1, $this->privateStore()->released);
+        $this->assertSame([], $this->privateStore()->files);
+    }
+
+    public function test_a_document_deleted_while_its_new_file_was_stored_lets_go_of_the_new_file_only(): void
+    {
+        $document = $this->document();
+        $previous = $document->file_path;
+        $memory = $this->privateStore();
+        $stored = [];
+        $this->app->instance(PrivateFileStoreInterface::class, new StoreRunningAfterStoring(
+            $memory,
+            static function (StoredPrivateFileDTO $file) use ($document, &$stored): void {
+                $stored[] = $file->path;
+                // Another request deletes the row, not through the service: the previous file stays put
+                TransparencyDocumentModel::query()->whereKey($document->id)->delete();
+            },
+        ));
+
+        try {
+            app(DocumentServiceInterface::class)->update($document->id, $this->data(), $this->pdfFixture('nuevo'));
+            $this->fail('A document deleted meanwhile was updated');
+        } catch (DocumentNotFoundException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $this->assertCount(1, $stored);
+        $this->assertSame($stored, $memory->released);
+        $this->assertArrayHasKey($previous, $memory->files);
+    }
+
     public function test_updating_a_document_that_is_gone_stores_nothing(): void
     {
         $this->expectException(DocumentNotFoundException::class);
@@ -208,6 +256,7 @@ final class DocumentServiceTest extends ModuleTestCase
             $fiscalYear,
             null,
             $status,
+            2026,
         );
     }
 }

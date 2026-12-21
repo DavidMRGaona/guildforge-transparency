@@ -6,11 +6,13 @@ namespace Modules\Transparency\Tests\Feature;
 
 use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
+use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
 use App\Domain\PrivateFiles\PrivateFileKind;
 use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
@@ -114,7 +116,7 @@ final class DocumentDownloadTest extends ModuleTestCase
         $this->actingAs($member->refresh())->get($this->url($document->id))->assertForbidden();
     }
 
-    public function test_a_store_that_fails_answers_503_without_its_reason(): void
+    public function test_a_store_that_fails_answers_a_503_page_of_the_module_without_its_reason(): void
     {
         $log = Log::spy();
         $document = $this->document();
@@ -123,10 +125,14 @@ final class DocumentDownloadTest extends ModuleTestCase
         $response = $this->actingAs($this->member())->get($this->url($document->id));
 
         $response->assertStatus(503);
+        $response->assertHeader('X-Robots-Tag', KeepOutOfSearchEngines::VALUE);
+        $response->assertInertia(fn (Assert $page): Assert => $page
+            ->component('Transparency/DocumentUnavailable', false)
+            ->where('seo.robots', 'noindex, nofollow'));
         $this->assertStringNotContainsString('test store unavailable', (string) $response->getContent());
         $log->shouldHaveReceived('warning')
             ->with('Transparency document could not be read from the private store', Mockery::on(
-                static fn (array $context): bool => $context['document_id'] === $document->id && ! str_contains((string) json_encode($context), 'unavailable:'),
+                static fn (array $context): bool => $context === ['document_id' => $document->id, 'exception' => PrivateFileUnavailableException::class],
             ))
             ->once();
     }

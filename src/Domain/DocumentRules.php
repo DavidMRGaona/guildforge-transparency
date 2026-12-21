@@ -27,7 +27,13 @@ final class DocumentRules
 
     public const int FISCAL_YEAR_MIN = 1900;
 
-    public const int FISCAL_YEAR_MAX = 2999;
+    /**
+     * The latest fiscal year a document may belong to: next year's budget is written in the current one.
+     */
+    public static function latestFiscalYear(int $currentYear): int
+    {
+        return $currentYear + 1;
+    }
 
     /**
      * @return list<PrivateFileKind>

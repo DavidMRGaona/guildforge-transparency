@@ -90,6 +90,10 @@ return [
             'description' => 'The document and its file are deleted and cannot be recovered. To keep members from seeing it, unpublish it instead.',
             'confirmation' => 'I understand the document and its file are deleted for good',
             'failed' => 'The document could not be deleted. Please try again later.',
+            'impersonating' => 'A document cannot be deleted while impersonating another account.',
+        ],
+        'unavailable' => [
+            'title' => 'The document is not available right now',
         ],
         'notifications' => [
             'download_failed' => 'The file could not be opened. Please try again later.',

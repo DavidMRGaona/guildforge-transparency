@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\Transparency\Filament\Media;
 
 use App\Infrastructure\Media\Sources\EloquentColumnMediaSource;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Transparency\Domain\DocumentRules;
+use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
@@ -16,6 +18,10 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\Transparency
  * "transparency/documents/<uuid>". Visible, so the store takes files there, and without
  * ShowsMediaPreviews: the library lists them as «Documento privado» and never draws, opens or
  * offers them. Every document counts, drafts included, so a file is kept while a record names it.
+ *
+ * Whoever opens the library (`media.view_any`) need not be a member nor manage the portal, so a usage
+ * is never titled with what the board wrote: only the document's type and date («Acta de asamblea ·
+ * 15/03/2026»), drafts and published documents alike.
  */
 final class TransparencyDocumentMediaSource extends EloquentColumnMediaSource
 {
@@ -64,7 +70,13 @@ final class TransparencyDocumentMediaSource extends EloquentColumnMediaSource
 
     protected function titleOf(Model $record): string
     {
-        return (string) $record->getAttribute('title');
+        $type = $record->getAttribute('type');
+        $date = $record->getAttribute('document_date');
+
+        return implode(' · ', array_filter([
+            $type instanceof DocumentType ? $type->label() : null,
+            $date instanceof DateTimeInterface ? $date->format('d/m/Y') : null,
+        ]));
     }
 
     protected function editUrlOf(Model $record, object $user): ?string
