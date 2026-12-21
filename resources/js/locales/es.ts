@@ -31,6 +31,16 @@ export default {
             since: 'Desde el {date}',
             profile: 'Ver el perfil de {name}',
         },
+        grants: {
+            title: 'Subvenciones y ayudas públicas',
+            intro: 'Las ayudas públicas que ha recibido la asociación, por año.',
+            awarded: 'Concedido',
+            received: 'Cobrado',
+            totalAwarded: 'Total concedido: {amount}',
+            totalReceived: 'Total cobrado: {amount}',
+            resolution: 'Ver la resolución de «{purpose}»',
+            resolutionLink: 'Resolución',
+        },
         requests: {
             title: 'Pedir documentación',
             intro: 'Si necesitas un documento que no está publicado, pídeselo a la junta. Te responderá por escrito.',

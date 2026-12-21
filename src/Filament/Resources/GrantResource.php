@@ -1,0 +1,313 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Filament\Resources;
+
+use App\Application\Services\TimezoneServiceInterface;
+use App\Filament\Actions\RowDetailsAction;
+use App\Filament\Resources\BaseResource;
+use App\Filament\Support\PanelNavigationGroup;
+use Closure;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Modules\Transparency\Domain\GrantRules;
+use Modules\Transparency\Domain\ValueObjects\Euros;
+use Modules\Transparency\Filament\Resources\GrantResource\Pages\CreateGrant;
+use Modules\Transparency\Filament\Resources\GrantResource\Pages\EditGrant;
+use Modules\Transparency\Filament\Resources\GrantResource\Pages\ListGrants;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
+
+/**
+ * «Asociación → Transparencia → Subvenciones»: public grants and aid the association received,
+ * written with `transparency.manage` (GrantPolicy). Amounts are typed in euros (comma or point,
+ * two decimals at most) and stored as whole cents, read digit by digit so nothing is rounded.
+ */
+final class GrantResource extends BaseResource
+{
+    protected static ?string $model = GrantModel::class;
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-banknotes';
+
+    // Under «Transparencia»; among its siblings: rules 10, board 20, assemblies 30, grants 40, requests 50
+    protected static ?int $navigationSort = 40;
+
+    protected static ?string $slug = 'subvenciones';
+
+    protected static ?string $recordTitleAttribute = 'purpose';
+
+    public static function getNavigationGroup(): string
+    {
+        return PanelNavigationGroup::Association->getLabel();
+    }
+
+    /**
+     * The exact label of the «Transparencia» entry (the documents resource), so both always agree:
+     * a child whose parent label matches nothing does not show.
+     */
+    public static function getNavigationParentItem(): string
+    {
+        return TransparencyDocumentResource::getNavigationLabel();
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return self::text('navigation');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return self::text('model.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return self::text('model.plural');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['grantor', 'purpose'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return $record instanceof GrantModel ? [self::text('fields.grantor') => $record->grantor] : [];
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make()
+                ->schema([
+                    TextInput::make('grantor')
+                        ->label(self::text('fields.grantor'))
+                        ->helperText(self::text('helpers.grantor'))
+                        ->required()
+                        ->maxLength(GrantRules::GRANTOR_MAX_LENGTH)
+                        ->regex(GrantRules::PLAIN_TEXT_PATTERN)
+                        ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
+
+                    TextInput::make('purpose')
+                        ->label(self::text('fields.purpose'))
+                        ->helperText(self::text('helpers.purpose'))
+                        ->required()
+                        ->maxLength(GrantRules::PURPOSE_MAX_LENGTH)
+                        ->regex(GrantRules::PLAIN_TEXT_PATTERN)
+                        ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
+
+                    TextInput::make('year')
+                        ->label(self::text('fields.year'))
+                        ->numeric()
+                        ->integer()
+                        ->minValue(GrantRules::YEAR_MIN)
+                        ->maxValue(static fn (): int => self::latestYear())
+                        ->default(static fn (): int => (int) app(TimezoneServiceInterface::class)->today()->format('Y'))
+                        ->required(),
+
+                    TextInput::make('awarded_cents')
+                        ->label(self::text('fields.awarded'))
+                        ->helperText(self::text('helpers.amount'))
+                        ->suffix('€')
+                        ->inputMode('decimal')
+                        ->required()
+                        ->formatStateUsing(static fn (mixed $state): ?string => self::centsToText($state))
+                        ->rules([self::amountRule(...)])
+                        ->dehydrateStateUsing(static fn (mixed $state): ?int => self::textToCents($state)),
+
+                    TextInput::make('received_cents')
+                        ->label(self::text('fields.received'))
+                        ->helperText(self::text('helpers.received'))
+                        ->suffix('€')
+                        ->inputMode('decimal')
+                        ->formatStateUsing(static fn (mixed $state): ?string => self::centsToText($state))
+                        ->rules([
+                            self::amountRule(...),
+                            static fn (Get $get): Closure => self::notAboveAwarded($get('awarded_cents')),
+                        ])
+                        ->dehydrateStateUsing(static fn (mixed $state): ?int => self::textToCents($state)),
+
+                    Select::make('resolution_document_id')
+                        ->label(self::text('fields.resolution'))
+                        ->helperText(self::text('helpers.resolution'))
+                        ->relationship('resolution', 'title')
+                        ->searchable()
+                        ->native(false)
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('purpose')
+                    ->label(self::text('fields.purpose'))
+                    ->searchable()
+                    ->wrap(),
+
+                TextColumn::make('grantor')
+                    ->label(self::text('fields.grantor'))
+                    ->searchable()
+                    ->wrap()
+                    ->visibleFrom('sm'),
+
+                TextColumn::make('year')
+                    ->label(self::text('fields.year'))
+                    ->sortable()
+                    ->alignCenter()
+                    ->visibleFrom('md'),
+
+                TextColumn::make('awarded_cents')
+                    ->label(self::text('fields.awarded'))
+                    ->state(static fn (GrantModel $record): string => self::money($record->awarded_cents))
+                    ->sortable()
+                    ->alignEnd()
+                    ->visibleFrom('xl'),
+
+                TextColumn::make('received_cents')
+                    ->label(self::text('fields.received'))
+                    ->state(static fn (GrantModel $record): ?string => $record->received_cents === null ? null : self::money($record->received_cents))
+                    ->placeholder(self::text('not_recorded'))
+                    ->sortable()
+                    ->alignEnd()
+                    ->visibleFrom('2xl'),
+            ])
+            ->filters([
+                SelectFilter::make('year')
+                    ->label(self::text('filters.year'))
+                    ->options(static fn (): array => self::yearOptions())
+                    ->native(false),
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    RowDetailsAction::make(),
+                    EditAction::make(),
+                    self::deleteAction(DeleteAction::make()),
+                ]),
+            ])
+            ->defaultSort(static fn (Builder $query): Builder => $query->orderByDesc('year')->orderBy('grantor'));
+    }
+
+    /**
+     * Deleting a grant loses part of the association's record: a dialog with a box to tick
+     */
+    public static function deleteAction(DeleteAction $action): DeleteAction
+    {
+        return $action
+            ->modalDescription(self::text('delete_description'))
+            ->schema([
+                Checkbox::make('confirmation')
+                    ->label(self::text('delete_confirmation'))
+                    ->accepted()
+                    ->required(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListGrants::route('/'),
+            'create' => CreateGrant::route('/create'),
+            'edit' => EditGrant::route('/{record}/edit'),
+        ];
+    }
+
+    /**
+     * The form text of an amount: from the cents the database holds (an integer) or from what the
+     * person typed (kept as it is until it is saved)
+     */
+    private static function centsToText(mixed $state): ?string
+    {
+        if (is_int($state)) {
+            return Euros::ofCents($state)->toFormText();
+        }
+
+        return is_string($state) && $state !== '' ? $state : null;
+    }
+
+    /** What is saved: cents, or null for a blank (only the received amount may be blank) */
+    private static function textToCents(mixed $state): ?int
+    {
+        if (is_int($state)) {
+            return $state;
+        }
+
+        return is_string($state) ? Euros::tryFromText($state)?->cents : null;
+    }
+
+    /**
+     * Blank passes (only the awarded amount is required); anything else must be a plain amount
+     */
+    private static function amountRule(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            if (! is_string($value) || ! Euros::tryFromText($value) instanceof Euros) {
+                $fail(self::text('validation.amount'));
+            }
+        };
+    }
+
+    private static function notAboveAwarded(mixed $awarded): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($awarded): void {
+            $received = is_string($value) ? Euros::tryFromText($value) : null;
+            $limit = is_string($awarded) ? Euros::tryFromText($awarded) : null;
+
+            if ($received instanceof Euros && $limit instanceof Euros && $received->cents > $limit->cents) {
+                $fail(self::text('validation.received_above_awarded'));
+            }
+        };
+    }
+
+    /** «1.234,56 €», the Spanish way, for the panel table */
+    private static function money(int $cents): string
+    {
+        return number_format($cents / 100, 2, ',', '.').' €';
+    }
+
+    private static function latestYear(): int
+    {
+        return GrantRules::latestYear((int) app(TimezoneServiceInterface::class)->today()->format('Y'));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function yearOptions(): array
+    {
+        /** @var list<int> $years */
+        $years = GrantModel::query()->distinct()->orderByDesc('year')->pluck('year')->all();
+
+        return array_combine($years, array_map(strval(...), $years));
+    }
+
+    private static function text(string $key): string
+    {
+        return (string) __('transparency::messages.grants.'.$key);
+    }
+}

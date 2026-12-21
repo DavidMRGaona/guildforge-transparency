@@ -31,6 +31,16 @@ export default {
             since: 'Since {date}',
             profile: 'See the profile of {name}',
         },
+        grants: {
+            title: 'Grants and public aid',
+            intro: 'The public aid the association has received, by year.',
+            awarded: 'Awarded',
+            received: 'Received',
+            totalAwarded: 'Total awarded: {amount}',
+            totalReceived: 'Total received: {amount}',
+            resolution: 'See the resolution of “{purpose}”',
+            resolutionLink: 'Resolution',
+        },
         requests: {
             title: 'Ask for documentation',
             intro: 'If you need a document that is not published, ask the board for it. They will answer you in writing.',

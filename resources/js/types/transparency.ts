@@ -46,6 +46,24 @@ export interface BoardEntry {
     profileUrl: string | null;
 }
 
+/** One grant: amounts in whole euro cents; the resolution link only when that document is published */
+export interface PortalGrant {
+    id: string;
+    grantor: string;
+    purpose: string;
+    awardedCents: number;
+    receivedCents: number | null;
+    resolutionUrl: string | null;
+}
+
+/** The grants of one year; `receivedCents` is null when none of them has a received amount */
+export interface PortalGrantYear {
+    year: number;
+    awardedCents: number;
+    receivedCents: number | null;
+    grants: PortalGrant[];
+}
+
 export type DocumentRequestStatus = 'pending' | 'granted' | 'rejected';
 
 /** One of the member's own requests for documentation: never anybody else's */

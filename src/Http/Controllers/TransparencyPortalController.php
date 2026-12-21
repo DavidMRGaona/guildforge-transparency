@@ -12,6 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Transparency\Application\DTOs\BoardEntryDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
+use Modules\Transparency\Application\DTOs\PortalGrantYearDTO;
 use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
@@ -19,6 +20,7 @@ use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
+use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
 
@@ -27,7 +29,7 @@ use Modules\Transparency\Domain\ValueObjects\RequestText;
  * the portal: the introduction written in the settings, already cut on the server into lines of text
  * and links, the association's rules (statutes and internal rules) in force, the assemblies of the
  * next day with one still called, the board's positions
- * in force today and the published documents grouped by kind.
+ * in force today, the grants received by year and the published documents grouped by kind.
  */
 final class TransparencyPortalController extends Controller
 {
@@ -38,6 +40,7 @@ final class TransparencyPortalController extends Controller
         PortalAssembliesInterface $assemblies,
         BoardRosterInterface $board,
         PublishedDocumentsInterface $documents,
+        PublishedGrantsInterface $grants,
         DocumentRequestServiceInterface $requests,
         SeoMetadataFactoryInterface $seo,
     ): Response {
@@ -47,6 +50,7 @@ final class TransparencyPortalController extends Controller
             'documents' => array_map(static fn (PortalDocumentGroupDTO $group): array => $group->toArray(), $documents->groups()),
             // «Próxima asamblea»: those of the next day with one still called, or none
             'assemblies' => array_map(static fn (UpcomingAssemblyDTO $assembly): array => $assembly->toArray(), $assemblies->nextDay()),
+            'grants' => array_map(static fn (PortalGrantYearDTO $year): array => $year->toArray(), $grants->years()),
             'board' => array_map(static fn (BoardEntryDTO $entry): array => $entry->toArray(), $board->current($request->user())),
             // «Pedir documentación»: only the signed-in member's own requests, never anybody else's
             'documentRequests' => array_map(

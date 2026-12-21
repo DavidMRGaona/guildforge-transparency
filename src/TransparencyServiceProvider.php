@@ -28,6 +28,7 @@ use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
+use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Application\Services\RuleSearchInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
@@ -38,9 +39,11 @@ use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedGrants;
 use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
 use Modules\Transparency\Infrastructure\Search\RuleArticleSearchSource;
 use Modules\Transparency\Infrastructure\Search\SiteRuleSearch;
@@ -56,6 +59,7 @@ use Modules\Transparency\Listeners\ReleaseAnonymizedAccount;
 use Modules\Transparency\Policies\AssemblyPolicy;
 use Modules\Transparency\Policies\BoardMemberPolicy;
 use Modules\Transparency\Policies\DocumentRequestPolicy;
+use Modules\Transparency\Policies\GrantPolicy;
 use Modules\Transparency\Policies\RuleVersionPolicy;
 use Modules\Transparency\Policies\TransparencyDocumentPolicy;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -107,6 +111,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(PortalSettingsInterface::class, ModulePortalSettings::class);
         $this->app->bind(DocumentServiceInterface::class, DocumentService::class);
         $this->app->bind(PublishedDocumentsInterface::class, EloquentPublishedDocuments::class);
+        $this->app->bind(PublishedGrantsInterface::class, EloquentPublishedGrants::class);
         $this->app->bind(BoardRosterInterface::class, EloquentBoardRoster::class);
         $this->app->bind(PortalAssembliesInterface::class, EloquentPortalAssemblies::class);
         $this->app->bind(DocumentRequestServiceInterface::class, DocumentRequestService::class);
@@ -186,6 +191,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             TransparencyDocumentModel::class => TransparencyDocumentPolicy::class,
             BoardMemberModel::class => BoardMemberPolicy::class,
             AssemblyModel::class => AssemblyPolicy::class,
+            GrantModel::class => GrantPolicy::class,
             DocumentRequestModel::class => DocumentRequestPolicy::class,
             RuleVersionModel::class => RuleVersionPolicy::class,
         ];

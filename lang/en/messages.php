@@ -108,6 +108,39 @@ return [
         ],
     ],
 
+    'grants' => [
+        'navigation' => 'Grants',
+        'model' => [
+            'singular' => 'grant',
+            'plural' => 'grants',
+        ],
+        'fields' => [
+            'grantor' => 'Granting body',
+            'purpose' => 'Programme or purpose',
+            'year' => 'Year',
+            'awarded' => 'Amount awarded',
+            'received' => 'Amount received',
+            'resolution' => 'Resolution',
+        ],
+        'helpers' => [
+            'grantor' => 'For example: city council, provincial council, ministry.',
+            'purpose' => 'The aid programme or what it is granted for.',
+            'amount' => 'In euros, with a comma or a point for the cents and no thousands separator: 1234.56.',
+            'received' => 'Optional. Leave it empty if it has not been received yet or is unknown. It cannot exceed the amount awarded.',
+            'resolution' => 'Optional. A document of the archive. Members only see the link once that document is published.',
+        ],
+        'not_recorded' => 'Not recorded',
+        'filters' => [
+            'year' => 'Year',
+        ],
+        'delete_description' => 'This grant is removed from the association\'s records. The resolution document is not deleted.',
+        'delete_confirmation' => 'I understand it is deleted and cannot be undone',
+        'validation' => [
+            'amount' => 'Enter an amount in euros, with at most two decimals and no sign or thousands separator: 1234.56.',
+            'received_above_awarded' => 'The amount received cannot be higher than the amount awarded.',
+        ],
+    ],
+
     'board' => [
         'navigation' => 'Board of directors',
         'model' => [
