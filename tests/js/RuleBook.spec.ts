@@ -1,0 +1,249 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { useNotifications } from '@/composables/useNotifications';
+import Index from '../../resources/js/pages/Transparency/Index.vue';
+import RuleBook from '../../resources/js/pages/Transparency/RuleBook.vue';
+import type {
+    RuleBook as RuleBookData,
+    RuleBookSummary,
+    RuleVersionSummary,
+} from '../../resources/js/types/transparency';
+
+const inForce: RuleVersionSummary = {
+    id: '0193f1a0-0000-7000-8000-000000000001',
+    name: 'Estatutos de 2026',
+    status: 'in_force',
+    assemblyOn: null,
+    approvedOn: '2026-05-01',
+    registeredOn: '2026-07-15',
+    repealedOn: null,
+};
+
+const proposal: RuleVersionSummary = {
+    id: '0193f1a0-0000-7000-8000-000000000002',
+    name: 'Reforma de 2027',
+    status: 'proposed',
+    assemblyOn: '2027-04-20',
+    approvedOn: null,
+    registeredOn: null,
+    repealedOn: null,
+};
+
+function book(overrides: Partial<RuleBookData> = {}): RuleBookData {
+    return {
+        kind: 'statutes',
+        versions: [inForce, proposal],
+        current: inForce,
+        isDefault: true,
+        articles: [
+            {
+                anchor: 'articulo-1',
+                label: 'Artículo 1',
+                title: 'Nombre',
+                headings: ['Título I. General', 'Capítulo I. Denominación'],
+                blocks: [
+                    {
+                        type: 'paragraph',
+                        lines: [[{ text: 'Se llama <b>Ejemplo</b>.', href: null }]],
+                    },
+                ],
+            },
+            {
+                anchor: 'articulo-2',
+                label: 'Artículo 2',
+                title: null,
+                headings: ['Título I. General', 'Capítulo I. Denominación'],
+                blocks: [
+                    { type: 'paragraph', lines: [[{ text: 'Son fines:', href: null }]] },
+                    {
+                        type: 'list',
+                        items: [
+                            { marker: 'a)', lines: [[{ text: 'Jugar.', href: null }]] },
+                            { marker: null, lines: [[{ text: 'Organizar.', href: null }]] },
+                        ],
+                    },
+                ],
+            },
+            {
+                anchor: 'disposicion-final',
+                label: 'Disposición final',
+                title: null,
+                headings: [],
+                blocks: [],
+            },
+        ],
+        ...overrides,
+    };
+}
+
+function mountPage(data: RuleBookData = book()): VueWrapper {
+    return mount(RuleBook, {
+        props: { book: data, pageUrl: '/transparencia/estatutos', portalUrl: '/transparencia' },
+    });
+}
+
+describe('Transparency/RuleBook', () => {
+    beforeEach(() => {
+        useNotifications().clearAll();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('draws the version shown, its headings and each article with an anchor', () => {
+        const wrapper = mountPage();
+
+        expect(wrapper.find('h1').text()).toBe('Estatutos');
+        const status = wrapper.get('[data-testid="transparency-rules-status"]').text();
+        expect(status).toContain('Estatutos de 2026 · Vigente');
+        expect(status).toContain('Aprobados en asamblea el 1 de mayo de 2026.');
+        expect(status).toContain('Inscritos en el registro el 15 de julio de 2026.');
+
+        expect(wrapper.get('h2#apartado-0').text()).toBe('Título I. General');
+        expect(wrapper.get('h3#apartado-1').text()).toBe('Capítulo I. Denominación');
+        expect(wrapper.get('article#articulo-1 h4').text()).toBe('Artículo 1. Nombre');
+        expect(wrapper.get('article#articulo-2 h4').text()).toBe('Artículo 2');
+        // Outside any title, under the page's title
+        expect(wrapper.get('article#disposicion-final h2').text()).toBe('Disposición final');
+
+        // Text, never HTML
+        expect(wrapper.get('article#articulo-1').text()).toContain('Se llama <b>Ejemplo</b>.');
+        expect(wrapper.find('article#articulo-1 b').exists()).toBe(false);
+
+        const items = wrapper.findAll('article#articulo-2 li');
+        expect(items[0]?.text()).toContain('a)');
+        expect(items[1]?.text()).toContain('•');
+    });
+
+    it('lists the articles in its index, linked to their anchors', () => {
+        const links = mountPage().get('[data-testid="transparency-rules-index"]').findAll('a');
+
+        expect(links.map((link) => link.attributes('href'))).toEqual([
+            '#apartado-0',
+            '#apartado-1',
+            '#articulo-1',
+            '#articulo-2',
+            '#disposicion-final',
+        ]);
+        expect(links[2]?.text()).toBe('Artículo 1. Nombre');
+    });
+
+    it('offers the other published versions', () => {
+        const versions = mountPage()
+            .get('[data-testid="transparency-rules-versions"]')
+            .findAll('a');
+
+        expect(versions).toHaveLength(2);
+        expect(versions[0]?.attributes('href')).toBe(
+            `/transparencia/estatutos?version=${inForce.id}`
+        );
+        expect(versions[0]?.attributes('aria-current')).toBe('page');
+        expect(versions[1]?.text()).toContain('Propuesta para la asamblea del 20 de abril de 2027');
+        expect(versions[1]?.attributes('aria-current')).toBeUndefined();
+    });
+
+    it('says a proposal is not in force yet', () => {
+        const wrapper = mountPage(book({ current: proposal, isDefault: false }));
+
+        expect(wrapper.get('[data-testid="transparency-rules-status"]').text()).toContain(
+            'Propuesta para la asamblea del 20 de abril de 2027: todavía no está vigente.'
+        );
+    });
+
+    it('copies the address of an article, with its version when it is not the default one', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+        const wrapper = mountPage();
+        const button = wrapper.get('[data-testid="copy-articulo-2"]');
+        expect(button.attributes('aria-label')).toBe('Copiar enlace a «Artículo 2»');
+        await button.trigger('click');
+        await flushPromises();
+
+        expect(writeText).toHaveBeenCalledWith(
+            `${window.location.origin}/transparencia/estatutos#articulo-2`
+        );
+        expect(useNotifications().notifications.value.at(-1)?.message).toBe('Enlace copiado');
+
+        const other = mountPage(book({ current: proposal, isDefault: false }));
+        await other.get('[data-testid="copy-articulo-1"]').trigger('click');
+        await flushPromises();
+
+        expect(writeText).toHaveBeenLastCalledWith(
+            `${window.location.origin}/transparencia/estatutos?version=${proposal.id}#articulo-1`
+        );
+    });
+
+    it('says so when the copy fails', async () => {
+        vi.stubGlobal('navigator', {
+            clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+        });
+
+        await mountPage().get('[data-testid="copy-articulo-1"]').trigger('click');
+        await flushPromises();
+
+        expect(useNotifications().notifications.value.at(-1)?.message).toBe(
+            'No se ha podido copiar el enlace'
+        );
+    });
+
+    it('says there are no published rules when nothing is in force or proposed', () => {
+        const wrapper = mountPage(
+            book({
+                kind: 'internal_rules',
+                versions: [],
+                current: null,
+                isDefault: false,
+                articles: [],
+            })
+        );
+
+        expect(wrapper.get('[data-testid="transparency-rules-empty"]').text()).toBe(
+            'Todavía no hay normas de régimen interno publicadas.'
+        );
+        expect(wrapper.find('[data-testid="transparency-rules-index"]').exists()).toBe(false);
+        expect(wrapper.find('[data-testid="transparency-rules-versions"]').exists()).toBe(false);
+    });
+});
+
+describe('Transparency/Index rules block', () => {
+    const rules: RuleBookSummary[] = [
+        {
+            kind: 'statutes',
+            url: '/transparencia/estatutos',
+            inForce: { name: 'Estatutos de 2026', approvedOn: '2026-05-01', registeredOn: null },
+            proposal: null,
+        },
+        {
+            kind: 'internal_rules',
+            url: '/transparencia/normas-de-regimen-interno',
+            inForce: null,
+            proposal: { assemblyOn: '2027-04-20' },
+        },
+    ];
+
+    it('comes first after the introduction, with both kinds of rules', () => {
+        const wrapper = mount(Index, {
+            props: { introduction: [[{ text: 'Hola.', href: null }]], rules },
+        });
+
+        const sections = wrapper.findAll('section');
+        expect(sections[0]?.attributes('data-testid')).toBe('transparency-introduction');
+        expect(sections[1]?.attributes('data-testid')).toBe('transparency-rules');
+        expect(sections[1]?.get('h2').text()).toBe('Normas de la asociación');
+
+        const statutes = wrapper.get('[data-testid="transparency-rules-statutes"]');
+        expect(statutes.text()).toContain('Aprobados en asamblea el 1 de mayo de 2026.');
+        expect(statutes.text()).not.toContain('Inscritos');
+        expect(statutes.get('a').attributes('href')).toBe('/transparencia/estatutos');
+        expect(statutes.get('a').text()).toBe('Leer los estatutos');
+
+        const internal = wrapper.get('[data-testid="transparency-rules-internal_rules"]');
+        expect(internal.text()).toContain('No hay una versión vigente publicada.');
+        expect(internal.text()).toContain('Propuesta para la asamblea del 20 de abril de 2027');
+        expect(internal.get('a').attributes('href')).toBe(
+            '/transparencia/normas-de-regimen-interno'
+        );
+    });
+});

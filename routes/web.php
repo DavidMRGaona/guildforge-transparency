@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Http\Middleware\ThrottleWhereListed;
 use Illuminate\Support\Facades\Route;
+use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Http\Controllers\DocumentRequestController;
+use Modules\Transparency\Http\Controllers\RuleBookController;
 use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
 use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
@@ -48,3 +50,14 @@ Route::post('transparencia/solicitudes', [DocumentRequestController::class, 'sto
         ThrottleWhereListed::class.':'.TransparencyServiceProvider::REQUESTS_LIMITER,
     ])
     ->name('transparency.requests.store');
+
+// The statutes and the internal rules, each on its own page (`?version=` for another published one)
+Route::get('transparencia/estatutos', RuleBookController::class)
+    ->defaults('kind', RuleKind::Statutes->value)
+    ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
+    ->name(RuleKind::Statutes->routeName());
+
+Route::get('transparencia/normas-de-regimen-interno', RuleBookController::class)
+    ->defaults('kind', RuleKind::InternalRules->value)
+    ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
+    ->name(RuleKind::InternalRules->routeName());

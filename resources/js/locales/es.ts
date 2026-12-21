@@ -42,6 +42,49 @@ export default {
                 rejected: 'Rechazada',
             },
         },
+        rules: {
+            kinds: {
+                statutes: 'Estatutos',
+                internal_rules: 'Normas de régimen interno',
+            },
+            statuses: {
+                proposed: 'Propuesta',
+                in_force: 'Vigente',
+                repealed: 'Derogada',
+            },
+            proposedFor: 'Propuesta para la asamblea del {date}',
+            block: {
+                title: 'Normas de la asociación',
+                subtitle: 'Los estatutos y las normas de régimen interno que rigen la asociación.',
+                approvedOn: {
+                    statutes: 'Aprobados en asamblea el {date}.',
+                    internal_rules: 'Aprobadas en asamblea el {date}.',
+                },
+                registeredOn: {
+                    statutes: 'Inscritos en el registro el {date}.',
+                    internal_rules: 'Inscritas en el registro el {date}.',
+                },
+                noneInForce: 'No hay una versión vigente publicada.',
+                read: {
+                    statutes: 'Leer los estatutos',
+                    internal_rules: 'Leer las normas de régimen interno',
+                },
+            },
+            page: {
+                index: 'Índice',
+                versions: 'Versiones',
+                inForceSince: 'Vigente, aprobada el {date}',
+                repealedOn: 'Derogada el {date}.',
+                proposalNotice: 'Propuesta para la asamblea del {date}: todavía no está vigente.',
+                copyLink: 'Copiar enlace a «{article}»',
+                copied: 'Enlace copiado',
+                copyFailed: 'No se ha podido copiar el enlace',
+                empty: {
+                    statutes: 'Todavía no hay estatutos publicados.',
+                    internal_rules: 'Todavía no hay normas de régimen interno publicadas.',
+                },
+            },
+        },
         membersOnly: {
             title: 'Esta sección es solo para socios',
             body: 'El portal de transparencia está reservado a los socios de la asociación.',

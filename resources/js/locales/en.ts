@@ -42,6 +42,49 @@ export default {
                 rejected: 'Rejected',
             },
         },
+        rules: {
+            kinds: {
+                statutes: 'Statutes',
+                internal_rules: 'Internal rules',
+            },
+            statuses: {
+                proposed: 'Proposed',
+                in_force: 'In force',
+                repealed: 'Repealed',
+            },
+            proposedFor: 'Proposal for the assembly of {date}',
+            block: {
+                title: 'Association rules',
+                subtitle: 'The statutes and the internal rules the association is governed by.',
+                approvedOn: {
+                    statutes: 'Approved by the assembly on {date}.',
+                    internal_rules: 'Approved by the assembly on {date}.',
+                },
+                registeredOn: {
+                    statutes: 'Inscribed in the register on {date}.',
+                    internal_rules: 'Inscribed in the register on {date}.',
+                },
+                noneInForce: 'No version in force has been published.',
+                read: {
+                    statutes: 'Read the statutes',
+                    internal_rules: 'Read the internal rules',
+                },
+            },
+            page: {
+                index: 'Contents',
+                versions: 'Versions',
+                inForceSince: 'In force, approved on {date}',
+                repealedOn: 'Repealed on {date}.',
+                proposalNotice: 'Proposal for the assembly of {date}: not in force yet.',
+                copyLink: 'Copy link to «{article}»',
+                copied: 'Link copied',
+                copyFailed: 'The link could not be copied',
+                empty: {
+                    statutes: 'No statutes have been published yet.',
+                    internal_rules: 'No internal rules have been published yet.',
+                },
+            },
+        },
         membersOnly: {
             title: 'This section is for members only',
             body: 'The transparency portal is reserved for the members of the association.',

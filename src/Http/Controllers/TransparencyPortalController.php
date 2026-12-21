@@ -14,20 +14,24 @@ use Modules\Transparency\Application\DTOs\BoardEntryDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
+use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
+use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 
 /**
  * `/transparencia`, for association members only (EnsureAssociationMember decides before this runs):
  * the portal: the introduction written in the settings, already cut on the server into lines of text
- * and links, the board's positions in force today and the published documents grouped by kind.
+ * and links, the association's rules (statutes and internal rules) in force, the board's positions
+ * in force today and the published documents grouped by kind.
  */
 final class TransparencyPortalController extends Controller
 {
     public function __invoke(
         Request $request,
         PortalSettingsInterface $settings,
+        RuleBookReaderInterface $rules,
         BoardRosterInterface $board,
         PublishedDocumentsInterface $documents,
         DocumentRequestServiceInterface $requests,
@@ -35,6 +39,7 @@ final class TransparencyPortalController extends Controller
     ): Response {
         return Inertia::render('Transparency/Index', [
             'introduction' => $settings->introduction()->lines(),
+            'rules' => array_map(static fn (RuleBookSummaryDTO $summary): array => $summary->toArray(), $rules->summaries()),
             'documents' => array_map(static fn (PortalDocumentGroupDTO $group): array => $group->toArray(), $documents->groups()),
             'board' => array_map(static fn (BoardEntryDTO $entry): array => $entry->toArray(), $board->current($request->user())),
             // «Pedir documentación»: only the signed-in member's own requests, never anybody else's

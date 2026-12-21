@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Application\DTOs;
+
+use Modules\Transparency\Domain\Enums\RuleVersionStatus;
+
+/**
+ * A published version of the rules, as the portal names it in its version selector. Dates are
+ * calendar days, `Y-m-d`.
+ */
+final readonly class RuleVersionSummaryDTO
+{
+    public function __construct(
+        public string $id,
+        public string $name,
+        public RuleVersionStatus $status,
+        public ?string $assemblyOn,
+        public ?string $approvedOn,
+        public ?string $registeredOn,
+        public ?string $repealedOn,
+    ) {}
+
+    /**
+     * @return array{id: string, name: string, status: string, assemblyOn: string|null, approvedOn: string|null, registeredOn: string|null, repealedOn: string|null}
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'status' => $this->status->value,
+            'assemblyOn' => $this->assemblyOn,
+            'approvedOn' => $this->approvedOn,
+            'registeredOn' => $this->registeredOn,
+            'repealedOn' => $this->repealedOn,
+        ];
+    }
+}

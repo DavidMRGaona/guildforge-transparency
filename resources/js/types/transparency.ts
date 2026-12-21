@@ -66,3 +66,52 @@ export interface DocumentRequestLimits {
     document: number;
     purpose: number;
 }
+
+/** The association's rules: statutes and internal rules («normas de régimen interno») */
+export type RuleKind = 'statutes' | 'internal_rules';
+
+/** Only published versions reach the portal; drafts are the panel's */
+export type RuleVersionStatus = 'proposed' | 'in_force' | 'repealed';
+
+/** One kind of rules in the portal's first block. Dates are calendar days, `YYYY-MM-DD` */
+export interface RuleBookSummary {
+    kind: RuleKind;
+    url: string;
+    inForce: { name: string; approvedOn: string | null; registeredOn: string | null } | null;
+    proposal: { assemblyOn: string | null } | null;
+}
+
+/** A published version, as the version list names it. Dates are calendar days, `YYYY-MM-DD` */
+export interface RuleVersionSummary {
+    id: string;
+    name: string;
+    status: RuleVersionStatus;
+    assemblyOn: string | null;
+    approvedOn: string | null;
+    registeredOn: string | null;
+    repealedOn: string | null;
+}
+
+/** A piece of an article's text: a paragraph, or a list whose items may keep their marker («a)», «1.») */
+export type ArticleBlock =
+    | { type: 'paragraph'; lines: TextLines }
+    | { type: 'list'; items: { marker: string | null; lines: TextLines }[] };
+
+export interface RuleArticle {
+    /** Fragment of its address, stable while the version's text does not change */
+    anchor: string;
+    label: string;
+    title: string | null;
+    /** Titles, chapters and sections it belongs to, outermost first */
+    headings: string[];
+    blocks: ArticleBlock[];
+}
+
+export interface RuleBook {
+    kind: RuleKind;
+    versions: RuleVersionSummary[];
+    current: RuleVersionSummary | null;
+    /** The version shown is the one the page opens with: a link to it needs no version */
+    isDefault: boolean;
+    articles: RuleArticle[];
+}

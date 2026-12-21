@@ -1,0 +1,340 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
+import { useNotifications } from '@/composables/useNotifications';
+import ArticleText from '../../components/ArticleText.vue';
+import { formatCalendarDay } from '../../utils/calendarDay';
+import type { RuleArticle, RuleBook, RuleVersionSummary } from '../../types/transparency';
+
+/**
+ * `/transparencia/estatutos` and `/transparencia/normas-de-regimen-interno`, for association
+ * members only (the server decides on every request): one published version of the rules with the
+ * index of its articles, an anchor per article with a button to copy its address, and the other
+ * published versions (the proposal, repealed ones) to read.
+ */
+const props = defineProps<{
+    book: RuleBook;
+    pageUrl: string;
+    portalUrl: string;
+}>();
+
+const { t, locale } = useI18n();
+const notifications = useNotifications();
+
+type Entry =
+    | { type: 'heading'; id: string; level: number; text: string }
+    | { type: 'article'; level: number; article: RuleArticle };
+
+/** Headings where they change, each before the articles under it, then the articles */
+const entries = computed<Entry[]>(() => {
+    const result: Entry[] = [];
+    let previous: string[] = [];
+
+    props.book.articles.forEach((article) => {
+        article.headings.forEach((heading, level) => {
+            const path = article.headings.slice(0, level + 1);
+            if (path.join('\n') !== previous.slice(0, level + 1).join('\n')) {
+                result.push({
+                    type: 'heading',
+                    id: `apartado-${result.length}`,
+                    level,
+                    text: heading,
+                });
+            }
+        });
+        previous = article.headings;
+        result.push({ type: 'article', level: article.headings.length, article });
+    });
+
+    return result;
+});
+
+function day(value: string | null): string {
+    return value === null ? '' : formatCalendarDay(value, locale.value);
+}
+
+/** «Artículo 3. Fines» */
+function articleName(article: RuleArticle): string {
+    return article.title === null ? article.label : `${article.label}. ${article.title}`;
+}
+
+/** h2 for titles, h3 for chapters…; an article one level under its innermost heading */
+function headingTag(level: number): string {
+    return `h${Math.min(2 + level, 6)}`;
+}
+
+function versionUrl(version: RuleVersionSummary): string {
+    return `${props.pageUrl}?version=${encodeURIComponent(version.id)}`;
+}
+
+function versionDescription(version: RuleVersionSummary): string {
+    switch (version.status) {
+        case 'proposed':
+            return version.assemblyOn
+                ? t('transparency.rules.proposedFor', { date: day(version.assemblyOn) })
+                : t('transparency.rules.statuses.proposed');
+        case 'in_force':
+            return t('transparency.rules.page.inForceSince', { date: day(version.approvedOn) });
+        case 'repealed':
+            return version.repealedOn
+                ? t('transparency.rules.page.repealedOn', { date: day(version.repealedOn) })
+                : t('transparency.rules.statuses.repealed');
+    }
+
+    return '';
+}
+
+/** The article's address: with the version only when it is not the one the page opens with */
+function articleUrl(article: RuleArticle): string {
+    const version =
+        props.book.isDefault || props.book.current === null
+            ? ''
+            : `?version=${encodeURIComponent(props.book.current.id)}`;
+
+    return `${window.location.origin}${props.pageUrl}${version}#${article.anchor}`;
+}
+
+async function copyLink(article: RuleArticle): Promise<void> {
+    try {
+        await navigator.clipboard.writeText(articleUrl(article));
+        notifications.success(t('transparency.rules.page.copied'));
+    } catch {
+        notifications.error(t('transparency.rules.page.copyFailed'));
+    }
+}
+
+/** Index entries step in with each level of heading */
+const indentClasses = ['ps-0', 'ps-3', 'ps-6', 'ps-9'];
+
+const statusClasses: Record<RuleVersionSummary['status'], string> = {
+    in_force: 'bg-success-bg',
+    proposed: 'bg-warning-bg',
+    repealed: 'bg-muted',
+};
+</script>
+
+<template>
+    <div>
+        <div class="bg-surface shadow dark:shadow-depth">
+            <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+                <Link
+                    :href="portalUrl"
+                    class="rounded-sm text-sm font-medium text-[var(--color-primary-link)] hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                    ← {{ t('transparency.title') }}
+                </Link>
+                <h1 class="mt-2 text-3xl font-bold tracking-tight text-base-primary">
+                    {{ t(`transparency.rules.kinds.${book.kind}`) }}
+                </h1>
+                <div
+                    v-if="book.current"
+                    :class="[
+                        'mt-3 max-w-3xl rounded-md px-3 py-2 text-sm text-base-primary',
+                        statusClasses[book.current.status],
+                    ]"
+                    data-testid="transparency-rules-status"
+                >
+                    <p class="font-medium">
+                        {{ book.current.name }} ·
+                        {{ t(`transparency.rules.statuses.${book.current.status}`) }}
+                    </p>
+                    <p v-if="book.current.status === 'proposed' && book.current.assemblyOn">
+                        {{
+                            t('transparency.rules.page.proposalNotice', {
+                                date: day(book.current.assemblyOn),
+                            })
+                        }}
+                    </p>
+                    <p v-if="book.current.approvedOn">
+                        {{
+                            t(`transparency.rules.block.approvedOn.${book.kind}`, {
+                                date: day(book.current.approvedOn),
+                            })
+                        }}
+                        <template v-if="book.current.registeredOn">
+                            {{
+                                t(`transparency.rules.block.registeredOn.${book.kind}`, {
+                                    date: day(book.current.registeredOn),
+                                })
+                            }}
+                        </template>
+                    </p>
+                    <p v-if="book.current.status === 'repealed' && book.current.repealedOn">
+                        {{
+                            t('transparency.rules.page.repealedOn', {
+                                date: day(book.current.repealedOn),
+                            })
+                        }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-4 lg:px-8">
+            <aside class="space-y-4 lg:col-span-1">
+                <div
+                    class="lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:space-y-4 lg:overflow-y-auto"
+                >
+                    <details
+                        v-if="book.articles.length > 0"
+                        class="group rounded-lg bg-surface p-4 shadow-sm dark:shadow-depth"
+                        open
+                    >
+                        <summary class="cursor-pointer font-semibold text-base-primary">
+                            {{ t('transparency.rules.page.index') }}
+                        </summary>
+                        <nav
+                            :aria-label="t('transparency.rules.page.index')"
+                            data-testid="transparency-rules-index"
+                        >
+                            <ol class="mt-3 space-y-1 text-sm">
+                                <li
+                                    v-for="entry in entries"
+                                    :key="
+                                        entry.type === 'heading' ? entry.id : entry.article.anchor
+                                    "
+                                >
+                                    <a
+                                        :href="
+                                            entry.type === 'heading'
+                                                ? `#${entry.id}`
+                                                : `#${entry.article.anchor}`
+                                        "
+                                        :class="[
+                                            'block rounded-sm py-0.5 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+                                            entry.type === 'heading'
+                                                ? 'pt-2 font-semibold text-base-primary'
+                                                : 'text-base-secondary',
+                                            indentClasses[
+                                                Math.min(entry.level, indentClasses.length - 1)
+                                            ],
+                                        ]"
+                                    >
+                                        {{
+                                            entry.type === 'heading'
+                                                ? entry.text
+                                                : articleName(entry.article)
+                                        }}
+                                    </a>
+                                </li>
+                            </ol>
+                        </nav>
+                    </details>
+
+                    <div
+                        v-if="book.versions.length > 0"
+                        class="rounded-lg bg-surface p-4 shadow-sm dark:shadow-depth"
+                    >
+                        <h2 class="font-semibold text-base-primary">
+                            {{ t('transparency.rules.page.versions') }}
+                        </h2>
+                        <ul
+                            class="mt-3 space-y-2 text-sm"
+                            data-testid="transparency-rules-versions"
+                        >
+                            <li v-for="version in book.versions" :key="version.id">
+                                <Link
+                                    :href="versionUrl(version)"
+                                    :aria-current="
+                                        book.current?.id === version.id ? 'page' : undefined
+                                    "
+                                    :class="[
+                                        'block rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+                                        book.current?.id === version.id
+                                            ? 'bg-primary-500/10 text-base-primary'
+                                            : 'text-base-secondary hover:bg-muted',
+                                    ]"
+                                >
+                                    <span class="block font-medium">{{ version.name }}</span>
+                                    <span class="block text-base-muted">{{
+                                        versionDescription(version)
+                                    }}</span>
+                                </Link>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="min-w-0 lg:col-span-3">
+                <p
+                    v-if="book.current === null"
+                    class="rounded-lg bg-surface p-6 text-center text-base-secondary shadow-sm dark:shadow-depth"
+                    data-testid="transparency-rules-empty"
+                >
+                    {{ t(`transparency.rules.page.empty.${book.kind}`) }}
+                </p>
+
+                <div v-else class="space-y-4">
+                    <template
+                        v-for="entry in entries"
+                        :key="entry.type === 'heading' ? entry.id : entry.article.anchor"
+                    >
+                        <component
+                            :is="headingTag(entry.level)"
+                            v-if="entry.type === 'heading'"
+                            :id="entry.id"
+                            :class="[
+                                'scroll-mt-24 font-semibold text-base-primary',
+                                entry.level === 0 ? 'pt-4 text-xl' : 'pt-2 text-lg',
+                            ]"
+                        >
+                            {{ entry.text }}
+                        </component>
+                        <article
+                            v-else
+                            :id="entry.article.anchor"
+                            class="scroll-mt-24 rounded-lg bg-surface p-4 shadow-sm target:ring-2 target:ring-primary-500 sm:p-6 dark:shadow-depth"
+                        >
+                            <div class="mb-2 flex items-start justify-between gap-3">
+                                <component
+                                    :is="headingTag(entry.level)"
+                                    class="text-lg font-semibold text-base-primary"
+                                >
+                                    {{ articleName(entry.article) }}
+                                </component>
+                                <button
+                                    type="button"
+                                    class="shrink-0 rounded-md p-1.5 text-base-muted hover:bg-muted hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                    :aria-label="
+                                        t('transparency.rules.page.copyLink', {
+                                            article: entry.article.label,
+                                        })
+                                    "
+                                    :title="
+                                        t('transparency.rules.page.copyLink', {
+                                            article: entry.article.label,
+                                        })
+                                    "
+                                    :data-testid="`copy-${entry.article.anchor}`"
+                                    @click="copyLink(entry.article)"
+                                >
+                                    <svg
+                                        class="h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"
+                                        />
+                                        <path
+                                            d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"
+                                        />
+                                    </svg>
+                                </button>
+                            </div>
+                            <ArticleText :blocks="entry.article.blocks" />
+                        </article>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
