@@ -7,7 +7,7 @@ return [
 
     'permissions' => [
         'manage' => 'Gestionar el portal de transparencia',
-        'manage_description' => 'Gestionar desde el panel los documentos, la junta directiva y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
+        'manage_description' => 'Gestionar desde el panel los documentos, la junta directiva, las solicitudes de documentación y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
     ],
 
     'portal' => [
@@ -143,6 +143,87 @@ return [
         'delete_confirmation' => 'Entiendo que se borra del histórico y no se puede deshacer',
         'validation' => [
             'account' => 'Esa cuenta no se puede vincular.',
+        ],
+    ],
+    'requests' => [
+        'too_many' => 'Hay demasiadas solicitudes seguidas. Inténtalo de nuevo más tarde.',
+        'subject_type' => 'Solicitud de documentación',
+        'sent' => 'Solicitud enviada. La junta te responderá por escrito.',
+        'fields' => [
+            'document' => 'Documento que pides',
+            'purpose' => 'Para qué lo necesitas',
+        ],
+        'mail_category' => [
+            'section' => 'Transparencia',
+            'label' => 'Solicitudes de documentación',
+            'description' => 'Aviso a la junta cuando un socio pide un documento, y al socio cuando la junta cierra su solicitud.',
+        ],
+        'notices' => [
+            'a_member' => 'Un socio',
+            'requested' => [
+                'notice' => ':member pide el documento «:document»',
+                'mail' => [
+                    'subject' => 'Un socio pide documentación',
+                    'greeting' => 'Hola, :name',
+                    'body' => ':member pide el documento «:document».',
+                    'hint' => 'Puedes ver para qué lo pide y responder por escrito desde el panel.',
+                    'action' => 'Ver la solicitud',
+                ],
+            ],
+            'closed' => [
+                'notice_granted' => 'La junta ha atendido tu solicitud del documento «:document»',
+                'notice_rejected' => 'La junta ha rechazado tu solicitud del documento «:document»',
+                'mail' => [
+                    'subject' => 'La junta ha respondido a tu solicitud',
+                    'greeting' => 'Hola, :name',
+                    'body_granted' => 'La junta ha atendido tu solicitud del documento «:document».',
+                    'body_rejected' => 'La junta ha rechazado tu solicitud del documento «:document».',
+                    'hint' => 'Puedes leer su respuesta por escrito en el portal de transparencia. El correo no lleva ficheros.',
+                    'action' => 'Abrir el portal',
+                ],
+            ],
+        ],
+        'panel' => [
+            'navigation' => 'Solicitudes de documentación',
+            'model' => [
+                'singular' => 'solicitud de documentación',
+                'plural' => 'solicitudes de documentación',
+            ],
+            'pending_badge' => 'Solicitudes pendientes',
+            'unknown_member' => 'Socio sin nombre público',
+            'fields' => [
+                'document' => 'Documento',
+                'requester' => 'Quién lo pide',
+                'purpose' => 'Para qué',
+                'status' => 'Estado',
+                'response' => 'Respuesta',
+                'created_at' => 'Fecha',
+                'closed_by' => 'Respondida por',
+                'closed_at' => 'Respondida el',
+            ],
+            'statuses' => [
+                'pending' => 'Pendiente',
+                'granted' => 'Atendida',
+                'rejected' => 'Rechazada',
+            ],
+            'actions' => [
+                'close_description' => 'La respuesta se guarda y el socio la lee en el portal; se le avisa de que la has cerrado. El portal no envía ficheros: si procede, publica el documento o entrégalo por otra vía.',
+                'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza.',
+                'closed' => 'Solicitud cerrada',
+                'response_empty' => 'Escribe una respuesta con texto.',
+                'gone' => 'Esta solicitud ya no existe: la cuenta que la hizo se ha anonimizado.',
+                'already_closed' => 'Otra persona ya había cerrado esta solicitud',
+                'granted' => [
+                    'label' => 'Atender',
+                    'heading' => 'Atender la solicitud',
+                    'submit' => 'Atender',
+                ],
+                'rejected' => [
+                    'label' => 'Rechazar',
+                    'heading' => 'Rechazar la solicitud',
+                    'submit' => 'Rechazar',
+                ],
+            ],
         ],
     ],
 ];

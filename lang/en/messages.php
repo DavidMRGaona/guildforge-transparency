@@ -7,7 +7,7 @@ return [
 
     'permissions' => [
         'manage' => 'Manage the transparency portal',
-        'manage_description' => 'Manage the documents, the board of directors and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
+        'manage_description' => 'Manage the documents, the board of directors, the requests for documentation and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
     ],
 
     'portal' => [
@@ -143,6 +143,87 @@ return [
         'delete_confirmation' => 'I understand it is removed from the history and cannot be undone',
         'validation' => [
             'account' => 'That account cannot be linked.',
+        ],
+    ],
+    'requests' => [
+        'too_many' => 'Too many requests in a row. Try again later.',
+        'subject_type' => 'Request for documentation',
+        'sent' => 'Request sent. The board will answer you in writing.',
+        'fields' => [
+            'document' => 'Document you are asking for',
+            'purpose' => 'What you need it for',
+        ],
+        'mail_category' => [
+            'section' => 'Transparency',
+            'label' => 'Requests for documentation',
+            'description' => 'A notice to the board when a member asks for a document, and to the member when the board closes their request.',
+        ],
+        'notices' => [
+            'a_member' => 'A member',
+            'requested' => [
+                'notice' => ':member asks for the document «:document»',
+                'mail' => [
+                    'subject' => 'A member asks for documentation',
+                    'greeting' => 'Hello, :name',
+                    'body' => ':member asks for the document «:document».',
+                    'hint' => 'You can see what it is for and answer in writing from the panel.',
+                    'action' => 'See the request',
+                ],
+            ],
+            'closed' => [
+                'notice_granted' => 'The board granted your request for the document «:document»',
+                'notice_rejected' => 'The board rejected your request for the document «:document»',
+                'mail' => [
+                    'subject' => 'The board answered your request',
+                    'greeting' => 'Hello, :name',
+                    'body_granted' => 'The board granted your request for the document «:document».',
+                    'body_rejected' => 'The board rejected your request for the document «:document».',
+                    'hint' => 'You can read their written answer in the transparency portal. The email carries no files.',
+                    'action' => 'Open the portal',
+                ],
+            ],
+        ],
+        'panel' => [
+            'navigation' => 'Requests for documentation',
+            'model' => [
+                'singular' => 'request for documentation',
+                'plural' => 'requests for documentation',
+            ],
+            'pending_badge' => 'Pending requests',
+            'unknown_member' => 'Member without a public name',
+            'fields' => [
+                'document' => 'Document',
+                'requester' => 'Asked by',
+                'purpose' => 'What for',
+                'status' => 'Status',
+                'response' => 'Answer',
+                'created_at' => 'Date',
+                'closed_by' => 'Answered by',
+                'closed_at' => 'Answered on',
+            ],
+            'statuses' => [
+                'pending' => 'Pending',
+                'granted' => 'Granted',
+                'rejected' => 'Rejected',
+            ],
+            'actions' => [
+                'close_description' => 'The answer is saved and the member reads it in the portal; they are told you closed it. The portal sends no files: publish the document or hand it over some other way.',
+                'response_helper' => 'Plain text. Say what is handed over, where, or why it is rejected.',
+                'closed' => 'Request closed',
+                'response_empty' => 'Write an answer with some text.',
+                'gone' => 'This request no longer exists: the account that made it was anonymized.',
+                'already_closed' => 'Somebody else had already closed this request',
+                'granted' => [
+                    'label' => 'Grant',
+                    'heading' => 'Grant the request',
+                    'submit' => 'Grant',
+                ],
+                'rejected' => [
+                    'label' => 'Reject',
+                    'heading' => 'Reject the request',
+                    'submit' => 'Reject',
+                ],
+            ],
         ],
     ],
 ];

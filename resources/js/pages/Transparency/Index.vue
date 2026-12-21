@@ -2,8 +2,15 @@
 import { useI18n } from 'vue-i18n';
 import BoardSection from '../../components/BoardSection.vue';
 import DocumentsBlock from '../../components/DocumentsBlock.vue';
+import DocumentRequests from '../../components/DocumentRequests.vue';
 import LinkedText from '../../components/LinkedText.vue';
-import type { BoardEntry, PortalDocumentGroup, TextLines } from '../../types/transparency';
+import type {
+    BoardEntry,
+    DocumentRequest,
+    DocumentRequestLimits,
+    PortalDocumentGroup,
+    TextLines,
+} from '../../types/transparency';
 
 /**
  * `/transparencia`: the portal, for association members only (the server decides on every
@@ -15,8 +22,11 @@ withDefaults(
         introduction: TextLines;
         documents: PortalDocumentGroup[];
         board?: BoardEntry[];
+        documentRequests?: DocumentRequest[];
+        requestLimits?: DocumentRequestLimits;
+        requestUrl?: string;
     }>(),
-    { board: () => [] }
+    { board: () => [], documentRequests: () => [], requestLimits: undefined, requestUrl: undefined }
 );
 
 const { t } = useI18n();
@@ -51,6 +61,13 @@ const { t } = useI18n();
             <BoardSection v-if="board.length > 0" :entries="board" />
 
             <DocumentsBlock :groups="documents" />
+
+            <DocumentRequests
+                v-if="requestLimits && requestUrl"
+                :requests="documentRequests ?? []"
+                :limits="requestLimits"
+                :url="requestUrl"
+            />
         </div>
     </div>
 </template>

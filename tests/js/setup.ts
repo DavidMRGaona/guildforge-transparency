@@ -7,9 +7,42 @@ import moduleLocales from '../../resources/js/locales';
 
 // Inertia is the core's: its link is replaced by a plain anchor
 vi.mock('@inertiajs/vue3', async () => {
-    const { defineComponent, h } = await import('vue');
+    const { defineComponent, h, reactive } = await import('vue');
+
+    // What the pages ask of Inertia is recorded here, for the tests to read and drive
+    const page = reactive<{ props: { flash: Record<string, string | undefined> } }>({
+        props: { flash: {} },
+    });
+    const posts: { url: string; options: Record<string, unknown> }[] = [];
+    const forms: Record<string, unknown>[] = [];
 
     return {
+        __page: page,
+        __posts: posts,
+        __forms: forms,
+        usePage: (): typeof page => page,
+        // The form helper, as far as the pages use it: reactive fields, errors and a recording post()
+        useForm: <T extends Record<string, unknown>>(data: T): T & Record<string, unknown> => {
+            const fields = reactive({ ...data }) as T & Record<string, unknown>;
+            const form = Object.assign(fields, {
+                errors: reactive<Record<string, string>>({}),
+                processing: false,
+                reset: (): void => {
+                    Object.assign(fields, data);
+                },
+                clearErrors: (): void => {
+                    for (const key of Object.keys(form.errors)) {
+                        delete form.errors[key];
+                    }
+                },
+                post: (url: string, options: Record<string, unknown> = {}): void => {
+                    posts.push({ url, options });
+                },
+            });
+            forms.push(form);
+
+            return form;
+        },
         Link: defineComponent({
             // Inertia's own name, which the stand-in keeps
             // eslint-disable-next-line vue/multi-word-component-names, vue/no-reserved-component-names

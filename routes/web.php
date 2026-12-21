@@ -6,6 +6,7 @@ use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Http\Middleware\ThrottleWhereListed;
 use Illuminate\Support\Facades\Route;
 use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController;
+use Modules\Transparency\Http\Controllers\DocumentRequestController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
 use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
 use Modules\Transparency\TransparencyServiceProvider;
@@ -36,3 +37,14 @@ Route::get('transparencia/documentos/{document}', TransparencyDocumentDownloadCo
         ThrottleWhereListed::class.':'.TransparencyServiceProvider::DOWNLOAD_LIMITER,
     ])
     ->name('transparency.documents.download');
+
+// «Pedir documentación» (LO 1/2002, art. 14.2): a member asks the board for a document. The limit
+// is per account and runs where it is listed, so it counts for an impersonated account too.
+Route::post('transparencia/solicitudes', [DocumentRequestController::class, 'store'])
+    ->middleware([
+        'auth',
+        KeepOutOfSearchEngines::class,
+        EnsureAssociationMember::class,
+        ThrottleWhereListed::class.':'.TransparencyServiceProvider::REQUESTS_LIMITER,
+    ])
+    ->name('transparency.requests.store');

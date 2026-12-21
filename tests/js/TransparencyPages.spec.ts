@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import DocumentUnavailable from '../../resources/js/pages/Transparency/DocumentUnavailable.vue';
+import { nextTick } from 'vue';
+import * as inertia from '@inertiajs/vue3';
+import { useNotifications } from '@/composables/useNotifications';
 import Index from '../../resources/js/pages/Transparency/Index.vue';
 import MembersOnly from '../../resources/js/pages/Transparency/MembersOnly.vue';
 import type { TextLines } from '../../resources/js/types/transparency';
@@ -70,5 +73,169 @@ describe('Transparency/DocumentUnavailable', () => {
         const back = wrapper.get('a');
         expect(back.attributes('href')).toBe('/transparencia');
         expect(back.text()).toBe('Volver al portal de transparencia');
+    });
+});
+
+describe('Transparency/Index requests for documentation', () => {
+    const limits = { document: 200, purpose: 1000 };
+    const URL = '/transparencia/solicitudes';
+
+    it('offers the button at the end and shows the own requests with their state and answer, as text', async () => {
+        const wrapper = mount(Index, {
+            props: {
+                introduction: [],
+                documents: [],
+                requestLimits: limits,
+                requestUrl: URL,
+                documentRequests: [
+                    {
+                        id: 'a',
+                        document: '<b>Acta de 2024</b>',
+                        purpose: 'Leerla',
+                        status: 'granted',
+                        response: 'Publicada en <i>documentos</i>.',
+                        createdAt: '2026-12-01T10:00:00+00:00',
+                        createdOn: '01/12/2026',
+                        closedAt: '2026-12-02T10:00:00+00:00',
+                    },
+                    {
+                        id: 'b',
+                        document: 'Cuentas',
+                        purpose: 'Revisarlas',
+                        status: 'pending',
+                        response: null,
+                        createdAt: '2026-12-03T10:00:00+00:00',
+                        createdOn: '03/12/2026',
+                        closedAt: null,
+                    },
+                ],
+            },
+        });
+
+        expect(wrapper.find('[data-testid="transparency-request-open"]').exists()).toBe(true);
+        const items = wrapper.findAll('[data-testid="transparency-request"]');
+        expect(items).toHaveLength(2);
+        expect(items[0]?.text()).toContain('<b>Acta de 2024</b>');
+        expect(items[0]?.find('b').exists()).toBe(false);
+        expect(items[0]?.get('[data-testid="transparency-request-status"]').text()).toBe(
+            'Atendida'
+        );
+        expect(items[0]?.get('[data-testid="transparency-request-response"]').text()).toContain(
+            '<i>documentos</i>'
+        );
+        expect(items[1]?.get('[data-testid="transparency-request-status"]').text()).toBe(
+            'Pendiente'
+        );
+        expect(items[1]?.find('[data-testid="transparency-request-response"]').exists()).toBe(
+            false
+        );
+    });
+
+    it('says so when nothing was asked yet and opens the form with its limits', async () => {
+        const wrapper = mount(Index, {
+            props: {
+                introduction: [],
+                documents: [],
+                requestLimits: limits,
+                requestUrl: URL,
+                documentRequests: [],
+            },
+        });
+
+        expect(wrapper.find('[data-testid="transparency-requests-empty"]').exists()).toBe(true);
+        expect(wrapper.find('form').exists()).toBe(false);
+
+        await wrapper.get('[data-testid="transparency-request-open"]').trigger('click');
+
+        expect(wrapper.text()).toContain('Te quedan 1000 caracteres');
+    });
+});
+
+describe('Transparency/Index sending a request', () => {
+    const limits = { document: 200, purpose: 1000 };
+    const URL = '/transparencia/solicitudes';
+    // What the Inertia stand-in records (tests/js/setup.ts)
+    const recorded = inertia as unknown as {
+        __posts: { url: string; options: { onSuccess?: () => void } }[];
+        __forms: { errors: Record<string, string>; document: string; purpose: string }[];
+        __page: { props: { flash: Record<string, string | undefined> } };
+    };
+
+    async function openForm(): Promise<ReturnType<typeof mount>> {
+        recorded.__posts.length = 0;
+        recorded.__forms.length = 0;
+        const wrapper = mount(Index, {
+            props: {
+                introduction: [],
+                documents: [],
+                requestLimits: limits,
+                requestUrl: URL,
+                documentRequests: [],
+            },
+        });
+        await wrapper.get('[data-testid="transparency-request-open"]').trigger('click');
+
+        return wrapper;
+    }
+
+    it('posts what was written to the named route and closes the form when it was saved', async () => {
+        const wrapper = await openForm();
+        await wrapper.get('input[name="document"]').setValue('Acta de 2024');
+        await wrapper.get('textarea[name="purpose"]').setValue('Leerla');
+
+        await wrapper.get('form').trigger('submit');
+
+        expect(recorded.__posts).toHaveLength(1);
+        expect(recorded.__posts[0]?.url).toBe(URL);
+        recorded.__posts[0]?.options.onSuccess?.();
+        await nextTick();
+        expect(wrapper.find('form').exists()).toBe(false);
+        expect(recorded.__forms[0]?.document).toBe('');
+    });
+
+    it('shows the server errors next to their fields and keeps the counter described', async () => {
+        const wrapper = await openForm();
+        const form = recorded.__forms[0];
+        form!.errors.document = 'Hay demasiadas solicitudes seguidas.';
+        await nextTick();
+
+        expect(wrapper.get('#request-document-error').text()).toContain('demasiadas');
+        expect(wrapper.get('input[name="document"]').attributes('aria-describedby')).toBe(
+            'request-document-count request-document-error'
+        );
+    });
+
+    it('counts in code points, says when a text is too long and does not send it', async () => {
+        const wrapper = await openForm();
+        await wrapper.get('input[name="document"]').setValue('😀'.repeat(201));
+        await wrapper.get('textarea[name="purpose"]').setValue('x'.repeat(999));
+
+        expect(wrapper.text()).toContain('Te sobra 1 carácter');
+        expect(wrapper.text()).toContain('Te queda 1 carácter');
+
+        await wrapper.get('form').trigger('submit');
+        expect(recorded.__posts).toHaveLength(0);
+    });
+
+    it('shows the confirmation the server flashes', async () => {
+        recorded.__page.props.flash = {};
+        useNotifications().clearAll();
+        mount(Index, {
+            props: {
+                introduction: [],
+                documents: [],
+                requestLimits: limits,
+                requestUrl: URL,
+                documentRequests: [],
+            },
+        });
+
+        recorded.__page.props.flash = { success: 'Solicitud enviada.' };
+        await nextTick();
+
+        expect(useNotifications().notifications.value.map((notice) => notice.message)).toContain(
+            'Solicitud enviada.'
+        );
+        recorded.__page.props.flash = {};
     });
 });
