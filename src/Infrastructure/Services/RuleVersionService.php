@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Services;
 
+use App\Application\PrivateFiles\Services\PrivateFileStoreInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use Closure;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\RuleVersionChangesDTO;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
@@ -18,10 +20,12 @@ use Modules\Transparency\Domain\Enums\RuleVersionRefusal;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Exceptions\RuleVersionNotFoundException;
 use Modules\Transparency\Domain\Exceptions\RuleVersionRefusedException;
+use Modules\Transparency\Domain\RuleCopyRules;
 use Modules\Transparency\Domain\Rules\ParsedRuleText;
 use Modules\Transparency\Domain\Rules\RuleTextParser;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleArticleModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
+use Throwable;
 
 /**
  * Writes the versions of the rules in transactions. Status changes that touch another version of
@@ -35,7 +39,10 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
 
     private const int INSERT_CHUNK = 100;
 
-    public function __construct(private TimezoneServiceInterface $timezone) {}
+    public function __construct(
+        private TimezoneServiceInterface $timezone,
+        private PrivateFileStoreInterface $store,
+    ) {}
 
     public function preview(string $text, RuleKind $kind): ParsedRuleText
     {
@@ -187,9 +194,82 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
                 throw new RuleVersionRefusedException(RuleVersionRefusal::NotDeletable);
             }
 
+            $copy = $version->copy_path;
             RuleArticleModel::query()->where('version_id', $version->id)->delete();
             $version->delete();
+
+            // Inside the transaction: when the store refuses, nothing is deleted
+            if ($copy !== null) {
+                $this->store->release($copy);
+            }
         });
+    }
+
+    public function attachCopy(string $id, string $localFile): void
+    {
+        // Read without a lock, only to spare storing a file that would be refused: the transaction
+        // below reads it again, locked, and decides
+        $this->assertTakesACopy($this->found($id));
+        $stored = $this->store->store($localFile, RuleCopyRules::FOLDER, RuleCopyRules::acceptedKinds(), RuleCopyRules::MAX_BYTES);
+
+        try {
+            DB::transaction(function () use ($id, $stored): void {
+                $version = $this->locked($id);
+                $this->assertTakesACopy($version);
+                $previous = $version->copy_path;
+                $version->forceFill(['copy_path' => $stored->path, 'copy_bytes' => $stored->bytes])->save();
+
+                if ($previous !== null && $previous !== $stored->path) {
+                    $this->store->release($previous);
+                }
+            });
+        } catch (Throwable $exception) {
+            $this->releaseOrphan($stored->path);
+
+            throw $exception;
+        }
+    }
+
+    public function removeCopy(string $id): void
+    {
+        DB::transaction(function () use ($id): void {
+            $version = $this->locked($id);
+            $copy = $version->copy_path;
+
+            if ($copy === null) {
+                return;
+            }
+
+            $version->forceFill(['copy_path' => null, 'copy_bytes' => null])->save();
+            $this->store->release($copy);
+        });
+    }
+
+    /**
+     * Drafts, versions in force and repealed ones may keep the certified copy; a proposal is not
+     * approved yet.
+     */
+    private function assertTakesACopy(RuleVersionModel $version): void
+    {
+        if ($version->status === RuleVersionStatus::Proposed) {
+            throw new RuleVersionRefusedException(RuleVersionRefusal::CopyNotForProposals);
+        }
+    }
+
+    /**
+     * A file stored for a save that did not happen: let go of it so the library does not keep it
+     * for ever. Never hides the save's own failure.
+     */
+    private function releaseOrphan(string $path): void
+    {
+        try {
+            $this->store->release($path);
+        } catch (Throwable $exception) {
+            Log::warning('Transparency rules copy left unused after a failed save', [
+                'path' => $path,
+                'exception' => $exception::class,
+            ]);
+        }
     }
 
     /**
@@ -317,6 +397,15 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
         if (! in_array($version->status, $allowed, true)) {
             throw new RuleVersionRefusedException(RuleVersionRefusal::WrongStatus);
         }
+    }
+
+    private function found(string $id): RuleVersionModel
+    {
+        if (! Str::isUuid($id)) {
+            throw new RuleVersionNotFoundException;
+        }
+
+        return RuleVersionModel::query()->find($id) ?? throw new RuleVersionNotFoundException;
     }
 
     private function locked(string $id): RuleVersionModel

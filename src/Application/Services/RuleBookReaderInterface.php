@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Application\Services;
 
+use Modules\Transparency\Application\DTOs\DownloadableDocumentDTO;
 use Modules\Transparency\Application\DTOs\RuleBookDTO;
 use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Domain\Enums\RuleKind;
@@ -30,4 +31,10 @@ interface RuleBookReaderInterface
      * @throws RuleVersionNotFoundException a version that is not a published one of this kind
      */
     public function book(RuleKind $kind, ?string $versionId = null): RuleBookDTO;
+
+    /**
+     * The certified copy of a published version, ready to hand over; null for a draft, a version
+     * without a copy, one that does not exist or a malformed id alike.
+     */
+    public function copy(string $versionId): ?DownloadableDocumentDTO;
 }

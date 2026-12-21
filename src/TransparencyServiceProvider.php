@@ -28,6 +28,7 @@ use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
+use Modules\Transparency\Filament\Media\RuleVersionCopyMediaSource;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
@@ -162,13 +163,14 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * «Documentos de transparencia»: the private files of the archive, under transparency/documents/
+     * «Documentos de transparencia»: the private files of the archive, under transparency/documents/;
+     * «Copias de los estatutos y las normas»: the PDF copies of the rules, under transparency/rules/
      *
      * @return array<class-string<MediaUsageSourceInterface>>
      */
     public function registerMediaSources(): array
     {
-        return [TransparencyDocumentMediaSource::class];
+        return [TransparencyDocumentMediaSource::class, RuleVersionCopyMediaSource::class];
     }
 
     /**
@@ -302,5 +304,17 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         TransparencyDocumentModel::created($always->saved(...));
         TransparencyDocumentModel::updated($whenShownChanges->saved(...));
         TransparencyDocumentModel::deleted($always->deleted(...));
+
+        $copies = new RefreshMediaUsagesObserver(
+            RuleVersionCopyMediaSource::TYPE,
+            static fn (Model $model): array => [(string) $model->getKey()],
+        );
+        $whenCopyShownChanges = new RefreshMediaUsagesObserver(
+            RuleVersionCopyMediaSource::TYPE,
+            static fn (Model $model): array => $model->wasChanged(['copy_path', 'approved_on', 'assembly_on']) ? [(string) $model->getKey()] : [],
+        );
+
+        RuleVersionModel::updated($whenCopyShownChanges->saved(...));
+        RuleVersionModel::deleted($copies->deleted(...));
     }
 }

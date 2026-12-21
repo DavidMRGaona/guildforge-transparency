@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Services;
 
+use App\Domain\PrivateFiles\PrivateFileKind;
 use Illuminate\Support\Str;
+use Modules\Transparency\Application\DTOs\DownloadableDocumentDTO;
 use Modules\Transparency\Application\DTOs\RuleBookDTO;
 use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Application\DTOs\RuleVersionSummaryDTO;
@@ -12,6 +14,7 @@ use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Exceptions\RuleVersionNotFoundException;
+use Modules\Transparency\Domain\RuleCopyRules;
 use Modules\Transparency\Domain\Rules\ArticleBody;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleArticleModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
@@ -29,7 +32,7 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
     {
         $versions = RuleVersionModel::query()
             ->whereIn('status', [RuleVersionStatus::InForce->value, RuleVersionStatus::Proposed->value])
-            ->get(['id', 'kind', 'status', 'name', 'assembly_on', 'approved_on', 'registered_on']);
+            ->get(['id', 'kind', 'status', 'name', 'assembly_on', 'approved_on', 'registered_on', 'copy_path']);
 
         return array_map(static function (RuleKind $kind) use ($versions): RuleBookSummaryDTO {
             $inForce = $versions->first(static fn (RuleVersionModel $version): bool => $version->kind === $kind && $version->status === RuleVersionStatus::InForce);
@@ -42,6 +45,7 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
                 approvedOn: $inForce?->approved_on?->format('Y-m-d'),
                 registeredOn: $inForce?->registered_on?->format('Y-m-d'),
                 proposedForAssemblyOn: $proposal?->assembly_on?->format('Y-m-d'),
+                copyUrl: $inForce instanceof RuleVersionModel ? self::copyUrl($inForce) : null,
             );
         }, RuleKind::cases());
     }
@@ -55,7 +59,7 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
         $versions = RuleVersionModel::query()
             ->published()
             ->where('kind', $kind->value)
-            ->get(['id', 'kind', 'status', 'name', 'assembly_on', 'approved_on', 'registered_on', 'repealed_on'])
+            ->get(['id', 'kind', 'status', 'name', 'assembly_on', 'approved_on', 'registered_on', 'repealed_on', 'copy_path'])
             ->sortBy(static fn (RuleVersionModel $version): string => (self::STATUS_ORDER[$version->status->value] ?? 3)
                 .'|'.(99_999_999 - (int) ($version->approved_on?->format('Ymd') ?? 0)))
             ->values();
@@ -99,6 +103,39 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
             approvedOn: $version->approved_on?->format('Y-m-d'),
             registeredOn: $version->registered_on?->format('Y-m-d'),
             repealedOn: $version->repealed_on?->format('Y-m-d'),
+            copyUrl: self::copyUrl($version),
         );
+    }
+
+    public function copy(string $versionId): ?DownloadableDocumentDTO
+    {
+        // PostgreSQL refuses a malformed uuid instead of finding nothing
+        if (! Str::isUuid($versionId)) {
+            return null;
+        }
+
+        // A proposal is not approved yet: whatever file it kept from when it was a draft stays out
+        $version = RuleVersionModel::query()
+            ->published()
+            ->whereKey(strtolower($versionId))
+            ->where('status', '!=', RuleVersionStatus::Proposed->value)
+            ->whereNotNull('copy_path')
+            ->first(['id', 'kind', 'name', 'copy_path']);
+
+        if ($version === null || $version->copy_path === null) {
+            return null;
+        }
+
+        return new DownloadableDocumentDTO(
+            id: $version->id,
+            title: RuleCopyRules::downloadName($version->kind, $version->name),
+            filePath: $version->copy_path,
+            kind: PrivateFileKind::Pdf,
+        );
+    }
+
+    private static function copyUrl(RuleVersionModel $version): ?string
+    {
+        return $version->copy_path === null || $version->status === RuleVersionStatus::Proposed ? null : route('transparency.rules.copy', ['version' => $version->id], false);
     }
 }

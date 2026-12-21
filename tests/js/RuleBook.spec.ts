@@ -17,6 +17,7 @@ const inForce: RuleVersionSummary = {
     approvedOn: '2026-05-01',
     registeredOn: '2026-07-15',
     repealedOn: null,
+    copyUrl: '/transparencia/normas/0193f1a0-0000-7000-8000-000000000001/copia',
 };
 
 const proposal: RuleVersionSummary = {
@@ -27,6 +28,7 @@ const proposal: RuleVersionSummary = {
     approvedOn: null,
     registeredOn: null,
     repealedOn: null,
+    copyUrl: null,
 };
 
 function book(overrides: Partial<RuleBookData> = {}): RuleBookData {
@@ -143,6 +145,15 @@ describe('Transparency/RuleBook', () => {
         expect(versions[1]?.attributes('aria-current')).toBeUndefined();
     });
 
+    it('links the certified copy of the version shown, when it has one', () => {
+        const link = mountPage().get('[data-testid="transparency-rules-copy"]');
+        expect(link.attributes('href')).toBe(inForce.copyUrl);
+        expect(link.text()).toBe('Copia diligenciada (PDF)');
+
+        const withoutCopy = mountPage(book({ current: proposal, isDefault: false }));
+        expect(withoutCopy.find('[data-testid="transparency-rules-copy"]').exists()).toBe(false);
+    });
+
     it('says a proposal is not in force yet', () => {
         const wrapper = mountPage(book({ current: proposal, isDefault: false }));
 
@@ -212,7 +223,12 @@ describe('Transparency/Index rules block', () => {
         {
             kind: 'statutes',
             url: '/transparencia/estatutos',
-            inForce: { name: 'Estatutos de 2026', approvedOn: '2026-05-01', registeredOn: null },
+            inForce: {
+                name: 'Estatutos de 2026',
+                approvedOn: '2026-05-01',
+                registeredOn: null,
+                copyUrl: '/transparencia/normas/x/copia',
+            },
             proposal: null,
         },
         {
@@ -236,8 +252,11 @@ describe('Transparency/Index rules block', () => {
         const statutes = wrapper.get('[data-testid="transparency-rules-statutes"]');
         expect(statutes.text()).toContain('Aprobados en asamblea el 1 de mayo de 2026.');
         expect(statutes.text()).not.toContain('Inscritos');
-        expect(statutes.get('a').attributes('href')).toBe('/transparencia/estatutos');
-        expect(statutes.get('a').text()).toBe('Leer los estatutos');
+        expect(
+            statutes.get('[data-testid="transparency-rules-copy-statutes"]').attributes('href')
+        ).toBe('/transparencia/normas/x/copia');
+        expect(statutes.get('a:last-of-type').attributes('href')).toBe('/transparencia/estatutos');
+        expect(statutes.get('a:last-of-type').text()).toBe('Leer los estatutos');
 
         const internal = wrapper.get('[data-testid="transparency-rules-internal_rules"]');
         expect(internal.text()).toContain('No hay una versión vigente publicada.');

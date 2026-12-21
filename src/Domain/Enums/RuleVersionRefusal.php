@@ -56,6 +56,9 @@ enum RuleVersionRefusal: string
     /** Only drafts and proposals are deleted: what was in force is the association's history */
     case NotDeletable = 'not_deletable';
 
+    /** A proposal is not approved yet: there is no certified copy of it */
+    case CopyNotForProposals = 'copy_not_for_proposals';
+
     public function message(): string
     {
         return (string) __('transparency::messages.rules.version_refusals.'.$this->value);

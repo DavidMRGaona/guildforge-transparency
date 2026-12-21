@@ -53,6 +53,7 @@ export default {
                 repealed: 'Derogada',
             },
             proposedFor: 'Propuesta para la asamblea del {date}',
+            copy: 'Copia diligenciada (PDF)',
             block: {
                 title: 'Normas de la asociación',
                 subtitle: 'Los estatutos y las normas de régimen interno que rigen la asociación.',

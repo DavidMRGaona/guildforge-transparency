@@ -8,7 +8,7 @@ use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 
 /**
  * A published version of the rules, as the portal names it in its version selector. Dates are
- * calendar days, `Y-m-d`.
+ * calendar days, `Y-m-d`; `copyUrl` opens the PDF of its certified copy, when it has one.
  */
 final readonly class RuleVersionSummaryDTO
 {
@@ -20,10 +20,11 @@ final readonly class RuleVersionSummaryDTO
         public ?string $approvedOn,
         public ?string $registeredOn,
         public ?string $repealedOn,
+        public ?string $copyUrl = null,
     ) {}
 
     /**
-     * @return array{id: string, name: string, status: string, assemblyOn: string|null, approvedOn: string|null, registeredOn: string|null, repealedOn: string|null}
+     * @return array{id: string, name: string, status: string, assemblyOn: string|null, approvedOn: string|null, registeredOn: string|null, repealedOn: string|null, copyUrl: string|null}
      */
     public function toArray(): array
     {
@@ -35,6 +36,7 @@ final readonly class RuleVersionSummaryDTO
             'approvedOn' => $this->approvedOn,
             'registeredOn' => $this->registeredOn,
             'repealedOn' => $this->repealedOn,
+            'copyUrl' => $this->copyUrl,
         ];
     }
 }

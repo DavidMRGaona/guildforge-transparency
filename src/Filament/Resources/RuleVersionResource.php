@@ -13,6 +13,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -29,6 +30,7 @@ use Modules\Transparency\Domain\Rules\RuleTextParser;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\CreateRuleVersion;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\EditRuleVersion;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\ListRuleVersions;
+use Modules\Transparency\Filament\Support\FileSize;
 use Modules\Transparency\Filament\Support\RuleTextPreview;
 use Modules\Transparency\Filament\Support\RuleVersionActions;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
@@ -118,6 +120,13 @@ final class RuleVersionResource extends BaseResource
                         ->required()
                         ->live()
                         ->disabledOn('edit'),
+
+                    TextEntry::make('copy')
+                        ->label((string) __('transparency::messages.rules.copy.field'))
+                        ->state(static fn (?RuleVersionModel $record): string => $record?->copy_bytes === null
+                            ? (string) __('transparency::messages.rules.copy.none')
+                            : (string) __('transparency::messages.rules.copy.present', ['size' => FileSize::format($record->copy_bytes)]))
+                        ->visibleOn('edit'),
                 ]),
 
             Section::make(self::text('sections.dates'))

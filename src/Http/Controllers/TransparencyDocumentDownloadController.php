@@ -4,17 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Http\Controllers;
 
-use App\Application\Seo\DTOs\SeoPageDTO;
-use App\Application\Seo\Services\SeoMetadataFactoryInterface;
-use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
-use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
-use App\Http\Responses\PrivateFileResponder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Log;
-use Inertia\Inertia;
 use Modules\Transparency\Application\DTOs\DownloadableDocumentDTO;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
+use Modules\Transparency\Http\Responses\PrivateDocumentDownload;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -30,8 +24,7 @@ final class TransparencyDocumentDownloadController extends Controller
         Request $request,
         string $document,
         PublishedDocumentsInterface $documents,
-        PrivateFileResponder $responder,
-        SeoMetadataFactoryInterface $seo,
+        PrivateDocumentDownload $download,
     ): Response {
         $found = $documents->find($document);
 
@@ -39,21 +32,6 @@ final class TransparencyDocumentDownloadController extends Controller
             abort(404);
         }
 
-        try {
-            return $responder->respond($found->filePath, $found->kind, $found->title);
-        } catch (PrivateFileRefusedException|PrivateFileUnavailableException $exception) {
-            // Never the message: it may name the store's address
-            Log::warning('Transparency document could not be read from the private store', [
-                'document_id' => $found->id,
-                'exception' => $exception::class,
-            ]);
-
-            return Inertia::render('Transparency/DocumentUnavailable', [
-                'seo' => $seo->forPage(new SeoPageDTO(
-                    title: __('transparency::messages.documents.unavailable.title'),
-                    noindex: true,
-                ))->toArray(),
-            ])->toResponse($request)->setStatusCode(503);
-        }
+        return $download->respond($request, $found, 'Transparency document could not be read from the private store', ['document_id' => $found->id]);
     }
 }

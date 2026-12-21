@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Application\Services;
 
+use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
+use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
 use DateTimeImmutable;
 use Modules\Transparency\Application\DTOs\RuleVersionChangesDTO;
 use Modules\Transparency\Domain\Enums\RuleKind;
@@ -85,7 +87,27 @@ interface RuleVersionServiceInterface
     public function recordAsRepealed(string $id, DateTimeImmutable $approvedOn, DateTimeImmutable $repealedOn, ?DateTimeImmutable $registeredOn = null): void;
 
     /**
-     * Only drafts and proposals.
+     * Keeps the PDF of the version's certified or registered copy in the core's private store (only
+     * PDF, at most 10 MB, read from its bytes), replacing the one it had, which is let go of.
+     *
+     * @param  string  $localFile  the uploaded file's local path; its name is never kept
+     *
+     * @throws RuleVersionNotFoundException
+     * @throws PrivateFileRefusedException
+     * @throws PrivateFileUnavailableException
+     */
+    public function attachCopy(string $id, string $localFile): void;
+
+    /**
+     * Lets go of the version's copy, if it has one. Nothing changes when the store refuses.
+     *
+     * @throws RuleVersionNotFoundException
+     * @throws PrivateFileRefusedException
+     */
+    public function removeCopy(string $id): void;
+
+    /**
+     * Only drafts and proposals; their copy is let go of with them.
      *
      * @throws RuleVersionNotFoundException
      * @throws RuleVersionRefusedException

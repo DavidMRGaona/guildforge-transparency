@@ -262,6 +262,7 @@ return [
             'repeal_before_approval' => 'The repeal cannot be earlier than the approval.',
             'repeal_in_the_future' => 'The repeal date cannot be later than today.',
             'not_deletable' => 'Only drafts and proposals can be deleted: what was in force is part of the association\'s history.',
+            'copy_not_for_proposals' => 'A proposal is not approved yet, so it has no certified copy.',
         ],
         'preview' => [
             'empty' => 'Paste the text to see what is recognised.',
@@ -316,6 +317,30 @@ return [
         ],
         'portal' => [
             'description' => ':rules of the association, for its members.',
+        ],
+        'copy' => [
+            'media' => [
+                'source' => 'Copies of the statutes and the rules',
+                'role' => 'Certified or registered copy',
+            ],
+            'field' => 'Certified or registered copy (PDF)',
+            'none' => 'No copy',
+            'present' => 'PDF of :size',
+            'download_name' => ':kind - :name',
+            'actions' => [
+                'attach' => 'Upload the certified copy (PDF)',
+                'replace' => 'Replace the certified copy (PDF)',
+                'attach_description' => 'The PDF of the certified or registered copy of this version. PDF only, :size at most. Members can open it as soon as the version is published.',
+                'replace_description' => 'The PDF this version has is replaced: the previous one is deleted and cannot be recovered. PDF only, :size at most.',
+                'file' => 'PDF file',
+                'not_a_file' => 'The file did not arrive. Upload it again.',
+                'attached' => 'Copy saved',
+                'remove' => 'Remove the certified copy',
+                'remove_description' => 'The PDF of this version is deleted. The version\'s text does not change.',
+                'removed' => 'Copy removed',
+                'download' => 'Download the copy',
+                'download_failed' => 'The copy could not be opened right now.',
+            ],
         ],
         'actions' => [
             'confirmation' => 'I understand this change cannot be undone',

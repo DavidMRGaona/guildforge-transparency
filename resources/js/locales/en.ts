@@ -53,6 +53,7 @@ export default {
                 repealed: 'Repealed',
             },
             proposedFor: 'Proposal for the assembly of {date}',
+            copy: 'Certified copy (PDF)',
             block: {
                 title: 'Association rules',
                 subtitle: 'The statutes and the internal rules the association is governed by.',
