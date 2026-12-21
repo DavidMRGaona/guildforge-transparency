@@ -173,7 +173,7 @@ final class TransparencyDocumentResource extends BaseResource
                         ->label(self::text('fields.status'))
                         ->helperText(self::text('helpers.status'))
                         ->options(DocumentStatus::options())
-                        ->colors([DocumentStatus::Draft->value => 'gray', DocumentStatus::Published->value => 'success'])
+                        ->colors([DocumentStatus::Draft->value => 'warning', DocumentStatus::Published->value => 'success'])
                         ->default(DocumentStatus::Draft->value)
                         ->inline()
                         ->required()
