@@ -143,3 +143,21 @@ export interface RuleSearchAnswer {
     more: boolean;
     failed: boolean;
 }
+
+/**
+ * The next assembly still called, as the portal sends it. `startsAt` is ISO 8601 with the display
+ * zone's offset; texts are plain and drawn as text; the notice comes only when it is published.
+ */
+export interface UpcomingAssembly {
+    id: string;
+    kind: 'ordinary' | 'extraordinary';
+    /** «Asamblea general ordinaria» */
+    title: string;
+    startsAt: string;
+    place: string | null;
+    /** An https address only */
+    onlineUrl: string | null;
+    agenda: string[];
+    notice: { title: string; url: string } | null;
+    calendarLinks: { google: string; outlook: string; ics: string };
+}

@@ -5,6 +5,7 @@ import DocumentsBlock from '../../components/DocumentsBlock.vue';
 import DocumentRequests from '../../components/DocumentRequests.vue';
 import LinkedText from '../../components/LinkedText.vue';
 import RulesBlock from '../../components/RulesBlock.vue';
+import UpcomingAssembly from '../../components/UpcomingAssembly.vue';
 import type {
     BoardEntry,
     DocumentRequest,
@@ -12,18 +13,21 @@ import type {
     PortalDocumentGroup,
     RuleBookSummary,
     TextLines,
+    UpcomingAssembly as UpcomingAssemblyData,
 } from '../../types/transparency';
 
 /**
  * `/transparencia`: the portal, for association members only (the server decides on every
  * request): the introduction the board writes in the settings (nothing when it is empty), then
- * the association's rules, always the first block after it, the board and the published documents.
+ * the association's rules, always the first block after it, the assemblies of the next day
+ * with one still called (nothing without one), the board and the published documents.
  */
 withDefaults(
     defineProps<{
         introduction: TextLines;
         documents: PortalDocumentGroup[];
         rules?: RuleBookSummary[];
+        assemblies?: UpcomingAssemblyData[];
         board?: BoardEntry[];
         documentRequests?: DocumentRequest[];
         requestLimits?: DocumentRequestLimits;
@@ -32,6 +36,7 @@ withDefaults(
     }>(),
     {
         rules: () => [],
+        assemblies: () => [],
         board: () => [],
         documentRequests: () => [],
         requestLimits: undefined,
@@ -70,6 +75,8 @@ const { t } = useI18n();
             </section>
 
             <RulesBlock :rules="rules" :search-url="rulesSearchUrl" />
+
+            <UpcomingAssembly v-if="assemblies.length > 0" :assemblies="assemblies" />
 
             <BoardSection v-if="board.length > 0" :entries="board" />
 

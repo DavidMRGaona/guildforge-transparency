@@ -16,6 +16,16 @@ export default {
             body: 'No hemos podido abrir el documento. Inténtalo más tarde.',
             back: 'Volver al portal de transparencia',
         },
+        assembly: {
+            title: 'Próxima asamblea | Próximas asambleas',
+            when: 'Fecha y hora',
+            place: 'Lugar',
+            online: 'En línea',
+            join: 'Enlace para asistir',
+            opensInNewTab: 'se abre en una pestaña nueva',
+            agenda: 'Orden del día',
+            notice: 'Leer la convocatoria: {title}',
+        },
         board: {
             title: 'Junta directiva',
             since: 'Desde el {date}',

@@ -7,7 +7,7 @@ return [
 
     'permissions' => [
         'manage' => 'Gestionar el portal de transparencia',
-        'manage_description' => 'Gestionar desde el panel los documentos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las solicitudes de documentación y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
+        'manage_description' => 'Gestionar desde el panel los documentos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de documentación y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
     ],
 
     'portal' => [
@@ -143,6 +143,79 @@ return [
         'delete_confirmation' => 'Entiendo que se borra del histórico y no se puede deshacer',
         'validation' => [
             'account' => 'Esa cuenta no se puede vincular.',
+        ],
+    ],
+    'assemblies' => [
+        'navigation' => 'Asambleas',
+        'model' => [
+            'singular' => 'asamblea',
+            'plural' => 'asambleas',
+        ],
+        'record_title' => ':title del :date',
+        'kinds' => [
+            'ordinary' => 'Ordinaria',
+            'extraordinary' => 'Extraordinaria',
+        ],
+        'titles' => [
+            'ordinary' => 'Asamblea general ordinaria',
+            'extraordinary' => 'Asamblea general extraordinaria',
+        ],
+        'statuses' => [
+            'called' => 'Convocada',
+            'held' => 'Celebrada',
+            'cancelled' => 'Desconvocada',
+        ],
+        'fields' => [
+            'kind' => 'Tipo',
+            'held_at' => 'Fecha y hora',
+            'place' => 'Lugar',
+            'online_url' => 'Enlace para asistir en línea',
+            'agenda' => 'Orden del día',
+            'agenda_item' => 'Punto',
+            'notice' => 'Convocatoria',
+            'status' => 'Estado',
+        ],
+        'helpers' => [
+            'held_at' => 'En la hora del sitio.',
+            'place' => 'Dirección o sala. Si es solo en línea, déjalo vacío y escribe el enlace.',
+            'online_url' => 'Opcional si hay lugar. Solo direcciones https://.',
+            'agenda' => 'Un punto en cada campo, en orden y sin formato. Hasta :max puntos.',
+            'notice' => 'Opcional. Un documento de tipo convocatoria del archivo; los socios solo lo ven si está publicado.',
+            'status' => 'El portal muestra la próxima asamblea convocada. Para desconvocarla, usa la acción «Desconvocar».',
+        ],
+        'status_changed_meanwhile' => 'Alguien cambió el estado de la asamblea mientras la editabas: se han guardado los demás cambios, pero el estado se queda como está ahora. Revísalo.',
+        'notice_option' => ':title (:date)',
+        'notice_option_draft' => ':title (:date, borrador)',
+        'online' => 'En línea',
+        'filters' => [
+            'when' => 'Fecha',
+            'upcoming' => 'Por celebrar',
+            'past' => 'Pasadas',
+        ],
+        'actions' => [
+            'add_item' => 'Añadir un punto',
+        ],
+        'calendar' => [
+            'agenda' => 'Orden del día:',
+            'online' => 'Enlace para asistir en línea: :url',
+            'file' => 'asamblea',
+        ],
+        'cancel' => [
+            'label' => 'Desconvocar',
+            'heading' => 'Desconvocar la asamblea',
+            'description' => 'La asamblea deja de aparecer en el portal y ya no se puede añadir al calendario. Si cambia la fecha, edítala en lugar de desconvocarla.',
+            'confirmation' => 'Entiendo que la asamblea queda desconvocada',
+            'submit' => 'Desconvocar',
+            'done' => 'Asamblea desconvocada',
+            'failed' => 'La asamblea ya no estaba convocada.',
+        ],
+        'delete' => [
+            'description' => 'La asamblea se borra y no se puede recuperar. Si no se va a celebrar, mejor desconvócala para que quede constancia.',
+            'confirmation' => 'Entiendo que la asamblea se borra para siempre',
+        ],
+        'validation' => [
+            'place_or_link' => 'Escribe el lugar, el enlace para asistir en línea o los dos.',
+            'online_url' => 'Escribe una dirección completa que empiece por https://.',
         ],
     ],
     'requests' => [

@@ -6,6 +6,7 @@ use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Http\Middleware\ThrottleWhereListed;
 use Illuminate\Support\Facades\Route;
 use Modules\Transparency\Domain\Enums\RuleKind;
+use Modules\Transparency\Http\Controllers\AssemblyCalendarController;
 use Modules\Transparency\Http\Controllers\DocumentRequestController;
 use Modules\Transparency\Http\Controllers\RuleBookController;
 use Modules\Transparency\Http\Controllers\RuleSearchController;
@@ -84,3 +85,9 @@ Route::get('transparencia/normas/buscar', RuleSearchController::class)
         ThrottleWhereListed::class.':'.TransparencyServiceProvider::RULES_SEARCH_LIMITER,
     ])
     ->name('transparency.rules.search');
+
+// A called assembly as an iCalendar file, for members only (never in the public calendar). No
+// pattern on the id: a malformed one gets the same 404 as a cancelled assembly
+Route::get('transparencia/asambleas/{assembly}/calendario.ics', AssemblyCalendarController::class)
+    ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
+    ->name('transparency.assemblies.calendar');

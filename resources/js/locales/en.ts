@@ -16,6 +16,16 @@ export default {
             body: 'The document could not be opened. Please try again later.',
             back: 'Back to the transparency portal',
         },
+        assembly: {
+            title: 'Next assembly | Next assemblies',
+            when: 'Date and time',
+            place: 'Place',
+            online: 'Online',
+            join: 'Link to attend',
+            opensInNewTab: 'opens in a new tab',
+            agenda: 'Agenda',
+            notice: 'Read the notice: {title}',
+        },
         board: {
             title: 'Board of directors',
             since: 'Since {date}',

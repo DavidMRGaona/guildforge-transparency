@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Infrastructure\Persistence\Eloquent\Models;
+
+use App\Infrastructure\Persistence\Eloquent\Concerns\StoresInstantsInStorageTimezone;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Modules\Transparency\Domain\Enums\AssemblyKind;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
+
+/**
+ * A general assembly of the association.
+ *
+ * @property string $id
+ * @property AssemblyKind $kind
+ * @property Carbon $held_at an instant, stored in the storage zone
+ * @property string|null $place
+ * @property string|null $online_url
+ * @property list<string> $agenda
+ * @property string|null $notice_document_id
+ * @property AssemblyStatus $status
+ * @property int $schedule_sequence changes of date, time or place so far (iCalendar's SEQUENCE)
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read TransparencyDocumentModel|null $noticeDocument
+ */
+final class AssemblyModel extends Model
+{
+    use HasUuids;
+    use StoresInstantsInStorageTimezone;
+
+    protected $table = 'transparency_assemblies';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = ['kind', 'held_at', 'place', 'online_url', 'agenda', 'notice_document_id', 'status'];
+
+    /**
+     * Written only by the model itself, never from a form
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['schedule_sequence' => 0];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'kind' => AssemblyKind::class,
+            'held_at' => 'datetime',
+            'agenda' => 'array',
+            'status' => AssemblyStatus::class,
+            'schedule_sequence' => 'integer',
+        ];
+    }
+
+    /**
+     * Every change of date, time or place raises the sequence in the same save (iCalendar's SEQUENCE,
+     * as the core's events do, core#1027), so a calendar importing the file again updates its copy.
+     */
+    protected static function booted(): void
+    {
+        self::updating(static function (self $assembly): void {
+            if ($assembly->isDirty(['held_at', 'place', 'online_url'])) {
+                $assembly->schedule_sequence += 1;
+            }
+        });
+    }
+
+    /**
+     * @return BelongsTo<TransparencyDocumentModel, $this>
+     */
+    public function noticeDocument(): BelongsTo
+    {
+        return $this->belongsTo(TransparencyDocumentModel::class, 'notice_document_id');
+    }
+
+    /**
+     * Held at or after an instant (a storage-zone bound).
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    #[Scope]
+    protected function heldFrom(Builder $query, DateTimeInterface $instant): Builder
+    {
+        return $query->where('held_at', '>=', $instant);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    #[Scope]
+    protected function heldBefore(Builder $query, DateTimeInterface $instant): Builder
+    {
+        return $query->where('held_at', '<', $instant);
+    }
+}

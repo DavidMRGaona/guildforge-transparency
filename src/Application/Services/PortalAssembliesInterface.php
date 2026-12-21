@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Application\Services;
+
+use App\Application\Calendar\DTOs\CalendarEntryDTO;
+use DateTimeImmutable;
+use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
+
+/**
+ * Assemblies as members read them: only called ones. Who may read is decided before asking
+ * (EnsureAssociationMember). Nothing of this reaches the public calendar: the entries are built for
+ * the «Añadir al calendario» links and the members' own calendar file only.
+ */
+interface PortalAssembliesInterface
+{
+    /**
+     * Where «still to come» starts, as a storage-zone instant: the start of today in the display
+     * zone, so an assembly already started stays until its day ends. The panel's filter uses it too.
+     */
+    public function stillToComeFrom(): DateTimeImmutable;
+
+    /**
+     * The called assemblies of the first day (in the display zone) that has one still to come, in
+     * the order they are held: usually one, sometimes an ordinary and an extraordinary one right
+     * after it. Empty when there is none.
+     *
+     * @return list<UpcomingAssemblyDTO>
+     */
+    public function nextDay(): array;
+
+    /**
+     * The called assembly with that id as a calendar entry; null when there is none, it is held or
+     * cancelled, or the id is malformed, all alike.
+     */
+    public function calendarEntry(string $id): ?CalendarEntryDTO;
+}

@@ -24,3 +24,13 @@ Los artículos de los estatutos y de las normas de régimen interno se pueden bu
 - Cada artículo es un documento del buscador de la plataforma, con audiencia de socios: los socios los encuentran también en `/buscar`, en la pestaña «Normas de la asociación». Al leer los resultados se comprueba otra vez que el artículo sigue en una versión vigente o propuesta.
 - El bloque «Normas de la asociación» del portal y las páginas de estatutos y normas tienen un buscador (`/transparencia/normas/buscar`, 30 búsquedas por minuto y 300 por hora por cuenta). Cada resultado abre la página en el artículo con las palabras buscadas resaltadas.
 - El índice se actualiza solo con cada cambio de una versión (proponerla, retirarla, ponerla en vigor, derogarla, editarla o borrarla) y se reconstruye al habilitar o actualizar el módulo.
+
+## Asambleas
+
+En *Asociación → Transparencia → Asambleas* se apuntan las asambleas generales: tipo (ordinaria o extraordinaria), fecha y hora, lugar o enlace para asistir en línea (al menos uno; el enlace, solo `https://`), orden del día (hasta 30 puntos de texto sin formato), la convocatoria (un documento de tipo convocatoria del archivo, opcional) y el estado: convocada, celebrada o desconvocada.
+
+- La fecha se escribe y se muestra en la zona horaria del sitio y se guarda como instante en la de almacenamiento.
+- Desconvocar es una acción aparte con confirmación y casilla obligatoria; el formulario no desconvoca. Una asamblea desconvocada se puede volver a convocar desde su formulario. Borrar también pide la casilla.
+- En `/transparencia`, tras las normas, el bloque «Próxima asamblea» muestra las asambleas convocadas del primer día que tenga alguna desde hoy (en la zona del sitio), ordenadas por hora: normalmente una, a veces una ordinaria y a continuación una extraordinaria. De cada una enseña fecha y hora, lugar o enlace, orden del día, la convocatoria solo si sigue siendo una convocatoria publicada y «Añadir al calendario» (Google, Outlook y un fichero `.ics`). Sin asamblea convocada, el bloque no aparece.
+- El fichero `.ics` (`/transparencia/asambleas/{id}/calendario.ics`) es solo para socios, solo de asambleas convocadas y nunca se guarda en caché. Las asambleas no aparecen en el calendario público.
+- El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora o lugar, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre; los avisos a los socios (#10) lo cubrirán.

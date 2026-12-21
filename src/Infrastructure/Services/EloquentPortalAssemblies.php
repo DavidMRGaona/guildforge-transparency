@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Infrastructure\Services;
+
+use App\Application\Calendar\DTOs\CalendarEntryDTO;
+use App\Application\Calendar\Services\AddToCalendarLinksFactoryInterface;
+use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\Calendar\Enums\CalendarSourceColor;
+use DateTimeImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
+use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
+use Modules\Transparency\Application\Services\PortalAssembliesInterface;
+use Modules\Transparency\Domain\AssemblyRules;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
+use Modules\Transparency\Domain\Enums\DocumentStatus;
+use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
+
+final readonly class EloquentPortalAssemblies implements PortalAssembliesInterface
+{
+    /** Calendar entries of the module: never registered as a source of the public calendar */
+    public const string SOURCE_TYPE = 'transparency.assembly';
+
+    public function __construct(
+        private TimezoneServiceInterface $timezone,
+        private AddToCalendarLinksFactoryInterface $calendarLinks,
+    ) {}
+
+    public function stillToComeFrom(): DateTimeImmutable
+    {
+        [$startOfToday] = $this->timezone->displayDayRange($this->timezone->today());
+
+        return $this->timezone->toStorage($startOfToday);
+    }
+
+    public function nextDay(): array
+    {
+        $first = $this->called()->heldFrom($this->stillToComeFrom())->orderBy('held_at')->orderBy('id')->first();
+
+        if (! $first instanceof AssemblyModel) {
+            return [];
+        }
+
+        // That whole display day: it starts today at the earliest, so nothing past comes back
+        [$start, $end] = $this->timezone->displayDayRange($this->timezone->toDisplay($first->held_at));
+
+        $assemblies = $this->called()
+            ->with('noticeDocument')
+            ->heldFrom($this->timezone->toStorage($start))
+            ->heldBefore($this->timezone->toStorage($end))
+            ->orderBy('held_at')
+            ->orderBy('id')
+            ->get();
+
+        return array_values($assemblies->map($this->toPortal(...))->all());
+    }
+
+    public function calendarEntry(string $id): ?CalendarEntryDTO
+    {
+        // PostgreSQL refuses a malformed uuid instead of finding nothing
+        if (! Str::isUuid($id)) {
+            return null;
+        }
+
+        $assembly = $this->called()->whereKey(strtolower($id))->first();
+
+        return $assembly instanceof AssemblyModel ? $this->entry($assembly) : null;
+    }
+
+    /**
+     * @return Builder<AssemblyModel>
+     */
+    private function called(): Builder
+    {
+        return AssemblyModel::query()->where('status', AssemblyStatus::Called->value);
+    }
+
+    private function toPortal(AssemblyModel $assembly): UpcomingAssemblyDTO
+    {
+        return new UpcomingAssemblyDTO(
+            id: $assembly->id,
+            kind: $assembly->kind->value,
+            title: $assembly->kind->title(),
+            startsAt: (string) $this->timezone->iso($assembly->held_at),
+            place: AssemblyRules::place($assembly->place),
+            onlineUrl: AssemblyRules::onlineUrl($assembly->online_url),
+            agenda: AssemblyRules::agenda($assembly->agenda),
+            notice: $this->notice($assembly->noticeDocument),
+            calendarLinks: [
+                ...$this->calendarLinks->for($this->entry($assembly))->toArray(),
+                // The members' own file: the core's would ask the public calendar, which never has it
+                'ics' => route('transparency.assemblies.calendar', ['assembly' => $assembly->id], absolute: false),
+            ],
+        );
+    }
+
+    /**
+     * Linked only while it is published, through the site's own download route
+     *
+     * @return array{title: string, url: string}|null
+     */
+    private function notice(?TransparencyDocumentModel $document): ?array
+    {
+        // Still a notice and published: a document changed to another kind since is not offered as one
+        if (! $document instanceof TransparencyDocumentModel
+            || $document->status !== DocumentStatus::Published
+            || $document->type !== DocumentType::Notices) {
+            return null;
+        }
+
+        return [
+            'title' => $document->title,
+            'url' => route('transparency.documents.download', ['document' => $document->id], absolute: false),
+        ];
+    }
+
+    /**
+     * The assembly as personal calendars get it: named by its kind, located at its place (its link
+     * when it is online only) and described by its agenda. The page it points to is the portal.
+     */
+    private function entry(AssemblyModel $assembly): CalendarEntryDTO
+    {
+        return new CalendarEntryDTO(
+            id: $assembly->id,
+            sourceType: self::SOURCE_TYPE,
+            sourceLabel: (string) __('transparency::messages.title'),
+            color: CalendarSourceColor::Info,
+            title: $assembly->kind->title(),
+            start: $assembly->held_at->toDateTimeImmutable(),
+            end: null,
+            url: route('transparency.index', absolute: false),
+            details: [
+                'location' => AssemblyRules::place($assembly->place) ?? AssemblyRules::onlineUrl($assembly->online_url),
+                'description' => $this->description($assembly),
+            ],
+            sequence: $assembly->schedule_sequence,
+            lastModified: $assembly->updated_at?->toDateTimeImmutable(),
+        );
+    }
+
+    /**
+     * Plain text written as the core's exporter reads a description (HTML it turns into text):
+     * escaped, so what the board wrote reaches the calendar exactly as written.
+     */
+    private function description(AssemblyModel $assembly): string
+    {
+        $lines = [(string) __('transparency::messages.assemblies.calendar.agenda')];
+
+        foreach (AssemblyRules::agenda($assembly->agenda) as $index => $item) {
+            $lines[] = ($index + 1).'. '.$item;
+        }
+
+        $place = AssemblyRules::place($assembly->place);
+        $link = AssemblyRules::onlineUrl($assembly->online_url);
+
+        if ($place !== null && $link !== null) {
+            $lines[] = '';
+            $lines[] = (string) __('transparency::messages.assemblies.calendar.online', ['url' => $link]);
+        }
+
+        return e(implode("\n", $lines));
+    }
+}

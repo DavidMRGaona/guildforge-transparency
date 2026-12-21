@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
@@ -34,6 +35,7 @@ use Modules\Transparency\Filament\Media\RuleVersionCopyMediaSource;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
@@ -46,10 +48,12 @@ use Modules\Transparency\Infrastructure\Services\AnonymizedAccountsSweep;
 use Modules\Transparency\Infrastructure\Services\DocumentRequestService;
 use Modules\Transparency\Infrastructure\Services\DocumentService;
 use Modules\Transparency\Infrastructure\Services\EloquentBoardRoster;
+use Modules\Transparency\Infrastructure\Services\EloquentPortalAssemblies;
 use Modules\Transparency\Infrastructure\Services\EloquentRuleBookReader;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
 use Modules\Transparency\Infrastructure\Services\RuleVersionService;
 use Modules\Transparency\Listeners\ReleaseAnonymizedAccount;
+use Modules\Transparency\Policies\AssemblyPolicy;
 use Modules\Transparency\Policies\BoardMemberPolicy;
 use Modules\Transparency\Policies\DocumentRequestPolicy;
 use Modules\Transparency\Policies\RuleVersionPolicy;
@@ -104,6 +108,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(DocumentServiceInterface::class, DocumentService::class);
         $this->app->bind(PublishedDocumentsInterface::class, EloquentPublishedDocuments::class);
         $this->app->bind(BoardRosterInterface::class, EloquentBoardRoster::class);
+        $this->app->bind(PortalAssembliesInterface::class, EloquentPortalAssemblies::class);
         $this->app->bind(DocumentRequestServiceInterface::class, DocumentRequestService::class);
         $this->app->bind(RuleVersionServiceInterface::class, RuleVersionService::class);
         $this->app->bind(RuleBookReaderInterface::class, EloquentRuleBookReader::class);
@@ -180,6 +185,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         return [
             TransparencyDocumentModel::class => TransparencyDocumentPolicy::class,
             BoardMemberModel::class => BoardMemberPolicy::class,
+            AssemblyModel::class => AssemblyPolicy::class,
             DocumentRequestModel::class => DocumentRequestPolicy::class,
             RuleVersionModel::class => RuleVersionPolicy::class,
         ];

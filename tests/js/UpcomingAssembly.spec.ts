@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { mount } from '@vue/test-utils';
+import UpcomingAssembly from '../../resources/js/components/UpcomingAssembly.vue';
+import Index from '../../resources/js/pages/Transparency/Index.vue';
+import type { UpcomingAssembly as Assembly } from '../../resources/js/types/transparency';
+
+const assembly: Assembly = {
+    id: '0193f5a0-0000-7000-8000-000000000001',
+    kind: 'ordinary',
+    title: 'Asamblea general ordinaria',
+    // 19:00 in Madrid, whatever zone the browser running the test is in
+    startsAt: '2027-03-01T19:00:00+01:00',
+    place: 'Local social',
+    onlineUrl: 'https://meet.example.org/asamblea',
+    agenda: ['Lectura del acta anterior', '<b>Cuentas</b> del ejercicio'],
+    notice: { title: 'Convocatoria de marzo', url: '/transparencia/documentos/abc' },
+    calendarLinks: {
+        google: 'https://calendar.google.com/calendar/render?action=TEMPLATE',
+        outlook: 'https://outlook.live.com/calendar/0/deeplink/compose?rru=addevent',
+        ics: '/transparencia/asambleas/abc/calendario.ics',
+    },
+};
+
+describe('UpcomingAssembly', () => {
+    it('shows the date and time in the site zone, the place and the agenda in order', () => {
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
+
+        expect(wrapper.get('h2').text()).toBe('Próxima asamblea');
+        expect(wrapper.text()).toContain('Asamblea general ordinaria');
+        const when = wrapper.get('[data-testid="transparency-assembly-when"]');
+        expect(when.attributes('datetime')).toBe('2027-03-01T19:00:00+01:00');
+        expect(when.text()).toContain('1 de marzo de 2027');
+        expect(when.text()).toContain('19:00');
+        expect(wrapper.get('[data-testid="transparency-assembly-place"]').text()).toBe(
+            'Local social'
+        );
+        const items = wrapper.findAll('[data-testid="transparency-assembly-agenda"] li');
+        expect(items.map((item) => item.text())).toEqual([
+            'Lectura del acta anterior',
+            '<b>Cuentas</b> del ejercicio',
+        ]);
+    });
+
+    it('draws what the board wrote as text, never as HTML', () => {
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
+
+        expect(wrapper.find('b').exists()).toBe(false);
+    });
+
+    it('opens the online link in a new tab without passing the page on', () => {
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
+        const link = wrapper.get('[data-testid="transparency-assembly-online"]');
+
+        expect(link.attributes('href')).toBe('https://meet.example.org/asamblea');
+        expect(link.attributes('target')).toBe('_blank');
+        expect(link.attributes('rel')).toBe('noopener noreferrer nofollow');
+    });
+
+    it('links the notice only when the server sent it', () => {
+        const withNotice = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
+        const notice = withNotice.get('[data-testid="transparency-assembly-notice"]');
+        expect(notice.attributes('href')).toBe('/transparencia/documentos/abc');
+        expect(notice.text()).toContain('Convocatoria de marzo');
+
+        const without = mount(UpcomingAssembly, {
+            props: { assemblies: [{ ...assembly, notice: null, onlineUrl: null }] },
+        });
+        expect(without.find('[data-testid="transparency-assembly-notice"]').exists()).toBe(false);
+        expect(without.find('[data-testid="transparency-assembly-online"]').exists()).toBe(false);
+    });
+
+    it('offers the members their own calendar file next to Google and Outlook', async () => {
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
+
+        await wrapper.get('button[aria-haspopup="menu"]').trigger('click');
+        const hrefs = wrapper.findAll('[role="menuitem"]').map((item) => item.attributes('href'));
+
+        expect(hrefs).toEqual([
+            assembly.calendarLinks.google,
+            assembly.calendarLinks.outlook,
+            assembly.calendarLinks.ics,
+        ]);
+    });
+
+    it('lists every assembly of that day in order, under a plural heading', () => {
+        const extraordinary: Assembly = {
+            ...assembly,
+            id: '0193f5a0-0000-7000-8000-000000000002',
+            kind: 'extraordinary',
+            title: 'Asamblea general extraordinaria',
+            startsAt: '2027-03-01T20:30:00+01:00',
+        };
+        const wrapper = mount(UpcomingAssembly, {
+            props: { assemblies: [assembly, extraordinary] },
+        });
+
+        expect(wrapper.get('h2').text()).toBe('Próximas asambleas');
+        const items = wrapper.findAll('[data-testid="transparency-assembly-item"]');
+        expect(items.map((item) => item.get('h3').text())).toEqual([
+            'Asamblea general ordinaria',
+            'Asamblea general extraordinaria',
+        ]);
+        expect(items[1]?.get('[data-testid="transparency-assembly-when"]').text()).toContain(
+            '20:30'
+        );
+    });
+
+    it('shows no place when the assembly is online only', () => {
+        const wrapper = mount(UpcomingAssembly, {
+            props: { assemblies: [{ ...assembly, place: null }] },
+        });
+
+        expect(wrapper.find('[data-testid="transparency-assembly-place"]').exists()).toBe(false);
+    });
+});
+
+describe('Transparency/Index assembly block', () => {
+    it('shows the block after the rules and before the board', () => {
+        const wrapper = mount(Index, {
+            props: {
+                introduction: [],
+                documents: [],
+                assemblies: [assembly],
+                board: [
+                    {
+                        position: 'Presidencia',
+                        name: 'Luis',
+                        startsOn: '2022-05-20',
+                        profileUrl: null,
+                    },
+                ],
+            },
+        });
+
+        const html = wrapper.html();
+        expect(wrapper.find('[data-testid="transparency-assembly"]').exists()).toBe(true);
+        expect(html.indexOf('data-testid="transparency-assembly"')).toBeLessThan(
+            html.indexOf('data-testid="transparency-board"')
+        );
+    });
+
+    it('shows no block without an assembly', () => {
+        const wrapper = mount(Index, {
+            props: { introduction: [], documents: [], assembly: null },
+        });
+
+        expect(wrapper.find('[data-testid="transparency-assembly"]').exists()).toBe(false);
+    });
+});
