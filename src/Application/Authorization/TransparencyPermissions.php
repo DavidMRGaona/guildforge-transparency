@@ -11,6 +11,6 @@ namespace Modules\Transparency\Application\Authorization;
  */
 final class TransparencyPermissions
 {
-    /** Manage everything of the portal from the panel: its documents (drafts included) and its settings */
+    /** Manage everything of the portal from the panel: its documents (drafts included), the board of directors and its settings */
     public const string MANAGE = 'transparency:transparency.manage';
 }

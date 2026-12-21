@@ -7,7 +7,7 @@ return [
 
     'permissions' => [
         'manage' => 'Gestionar el portal de transparencia',
-        'manage_description' => 'Gestionar desde el panel los documentos y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
+        'manage_description' => 'Gestionar desde el panel los documentos, la junta directiva y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
     ],
 
     'portal' => [
@@ -105,6 +105,44 @@ return [
         'media' => [
             'source' => 'Documentos de transparencia',
             'role' => 'Fichero',
+        ],
+    ],
+
+    'board' => [
+        'navigation' => 'Junta directiva',
+        'model' => [
+            'singular' => 'cargo de la junta',
+            'plural' => 'cargos de la junta',
+        ],
+        'fields' => [
+            'position' => 'Cargo',
+            'display_name' => 'Nombre para mostrar',
+            'account' => 'Cuenta del sitio',
+            'starts_on' => 'Inicio',
+            'ends_on' => 'Fin',
+            'sort' => 'Orden',
+        ],
+        'helpers' => [
+            'position' => 'Por ejemplo: Presidencia, Tesorería, Vocalía.',
+            'display_name' => 'El nombre que ven los socios. Se conserva aunque la cuenta vinculada desaparezca.',
+            'account' => 'Opcional. Si la persona tiene cuenta, el portal enlaza su perfil a quien pueda verlo. Se busca por nombre público.',
+            'ends_on' => 'Déjalo vacío mientras siga en el cargo. El último día cuenta como vigente.',
+            'sort' => 'Los cargos vigentes se muestran de menor a mayor.',
+        ],
+        'in_force' => 'Sin fecha de fin',
+        'linked' => 'Vinculada',
+        'not_linked' => 'Sin cuenta',
+        'account_unavailable' => 'Cuenta no disponible',
+        'filters' => [
+            'state' => 'Estado',
+            'current' => 'Vigentes',
+            'past' => 'Pasados',
+            'upcoming' => 'Futuros',
+        ],
+        'delete_description' => 'Se borra este cargo del histórico de la junta. Para dejar constancia de que terminó, mejor indica su fecha de fin.',
+        'delete_confirmation' => 'Entiendo que se borra del histórico y no se puede deshacer',
+        'validation' => [
+            'account' => 'Esa cuenta no se puede vincular.',
         ],
     ],
 ];

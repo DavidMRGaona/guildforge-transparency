@@ -16,6 +16,11 @@ export default {
             body: 'The document could not be opened. Please try again later.',
             back: 'Back to the transparency portal',
         },
+        board: {
+            title: 'Board of directors',
+            since: 'Since {date}',
+            profile: 'See the profile of {name}',
+        },
         membersOnly: {
             title: 'This section is for members only',
             body: 'The transparency portal is reserved for the members of the association.',

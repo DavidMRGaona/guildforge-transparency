@@ -33,3 +33,15 @@ export interface PortalDocumentGroup {
     byFiscalYear: boolean;
     documents: PortalDocument[];
 }
+
+/**
+ * A position of the board in force today, as the portal sends it: the name written in the panel
+ * (never the account's), the day it started (`YYYY-MM-DD`) and the profile address only when the
+ * person looking may see that profile.
+ */
+export interface BoardEntry {
+    position: string;
+    name: string;
+    startsOn: string;
+    profileUrl: string | null;
+}

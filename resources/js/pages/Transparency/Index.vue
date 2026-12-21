@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import BoardSection from '../../components/BoardSection.vue';
 import DocumentsBlock from '../../components/DocumentsBlock.vue';
 import LinkedText from '../../components/LinkedText.vue';
-import type { PortalDocumentGroup, TextLines } from '../../types/transparency';
+import type { BoardEntry, PortalDocumentGroup, TextLines } from '../../types/transparency';
 
 /**
  * `/transparencia`: the portal, for association members only (the server decides on every
  * request): the introduction the board writes in the settings (nothing when it is empty) and the
  * association's published documents.
  */
-defineProps<{
-    introduction: TextLines;
-    documents: PortalDocumentGroup[];
-}>();
+withDefaults(
+    defineProps<{
+        introduction: TextLines;
+        documents: PortalDocumentGroup[];
+        board?: BoardEntry[];
+    }>(),
+    { board: () => [] }
+);
 
 const { t } = useI18n();
 </script>
@@ -42,6 +47,8 @@ const { t } = useI18n();
                     class="break-words text-base leading-relaxed text-base-secondary"
                 />
             </section>
+
+            <BoardSection v-if="board.length > 0" :entries="board" />
 
             <DocumentsBlock :groups="documents" />
         </div>
