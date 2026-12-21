@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Application\Services;
+
+use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
+use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
+use Modules\Transparency\Application\DTOs\DocumentDataDTO;
+use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
+
+/**
+ * Every write of the document archive. The file goes to the core's private store under the module's
+ * folder (PDF, `.xlsx`, `.ods` or `.csv`, read from the bytes, at most 10 MB); only its path, kind and
+ * size are kept. A replaced or deleted file is let go of through the store, in the transaction that
+ * changes the record, without keeping any earlier version.
+ */
+interface DocumentServiceInterface
+{
+    /**
+     * @param  string  $localFile  the uploaded file's local path; its name is never kept
+     * @return string the new document's id
+     *
+     * @throws PrivateFileRefusedException|PrivateFileUnavailableException
+     */
+    public function create(DocumentDataDTO $data, string $localFile): string;
+
+    /**
+     * @param  string|null  $localFile  a new file that replaces the current one; null keeps it
+     *
+     * @throws DocumentNotFoundException|PrivateFileRefusedException|PrivateFileUnavailableException
+     */
+    public function update(string $id, DocumentDataDTO $data, ?string $localFile = null): void;
+
+    /**
+     * Deletes the document and lets go of its file. Nothing is deleted when the store refuses.
+     *
+     * @throws DocumentNotFoundException|PrivateFileRefusedException
+     */
+    public function delete(string $id): void;
+}

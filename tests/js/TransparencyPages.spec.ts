@@ -15,7 +15,7 @@ describe('Transparency/Index', () => {
                 { text: 'https://example.org/estatutos', href: 'https://example.org/estatutos' },
             ],
         ];
-        const wrapper = mount(Index, { props: { introduction } });
+        const wrapper = mount(Index, { props: { introduction, documents: [] } });
 
         const section = wrapper.get('[data-testid="transparency-introduction"]');
         const paragraphs = section.findAll('p');
@@ -31,7 +31,10 @@ describe('Transparency/Index', () => {
 
     it('never links an address that is not http or https', () => {
         const wrapper = mount(Index, {
-            props: { introduction: [[{ text: 'pulsa', href: 'javascript:alert(1)' }]] },
+            props: {
+                introduction: [[{ text: 'pulsa', href: 'javascript:alert(1)' }]],
+                documents: [],
+            },
         });
 
         expect(wrapper.find('a').exists()).toBe(false);
@@ -39,7 +42,7 @@ describe('Transparency/Index', () => {
     });
 
     it('shows no introduction when none was written', () => {
-        const wrapper = mount(Index, { props: { introduction: [] } });
+        const wrapper = mount(Index, { props: { introduction: [], documents: [] } });
 
         expect(wrapper.find('h1').text()).toBe('Transparencia');
         expect(wrapper.find('[data-testid="transparency-introduction"]').exists()).toBe(false);

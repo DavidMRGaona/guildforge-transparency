@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\KeepOutOfSearchEngines;
+use App\Http\Middleware\ThrottleWhereListed;
 use Illuminate\Support\Facades\Route;
+use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
 use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
+use Modules\Transparency\TransparencyServiceProvider;
 
 /*
 |--------------------------------------------------------------------------
@@ -21,3 +24,15 @@ use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
 Route::get('transparencia', TransparencyPortalController::class)
     ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
     ->name('transparency.index');
+
+// No pattern on the id: a malformed one must reach the controller, past `auth` and the membership
+// check, and get the same 404 as a draft. The limit counts members only and stays where it is listed
+// (ThrottleWhereListed), so its 429 keeps the group's headers
+Route::get('transparencia/documentos/{document}', TransparencyDocumentDownloadController::class)
+    ->middleware([
+        'auth',
+        KeepOutOfSearchEngines::class,
+        EnsureAssociationMember::class,
+        ThrottleWhereListed::class.':'.TransparencyServiceProvider::DOWNLOAD_LIMITER,
+    ])
+    ->name('transparency.documents.download');
