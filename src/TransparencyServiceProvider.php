@@ -14,6 +14,7 @@ use App\Infrastructure\Media\Observers\RefreshMediaUsagesObserver;
 use App\Modules\ModuleServiceProvider;
 use Filament\Pages\Page;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -27,7 +28,7 @@ use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
-use Modules\Transparency\Infrastructure\Listeners\UnlinkAnonymizedBoardAccount;
+use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
@@ -39,7 +40,7 @@ use Modules\Transparency\Infrastructure\Services\EloquentBoardRoster;
 use Modules\Transparency\Infrastructure\Services\EloquentRuleBookReader;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
 use Modules\Transparency\Infrastructure\Services\RuleVersionService;
-use Modules\Transparency\Listeners\ForgetAnonymizedAccountRequests;
+use Modules\Transparency\Listeners\ReleaseAnonymizedAccount;
 use Modules\Transparency\Policies\BoardMemberPolicy;
 use Modules\Transparency\Policies\DocumentRequestPolicy;
 use Modules\Transparency\Policies\RuleVersionPolicy;
@@ -119,10 +120,17 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
 
         $this->keepMediaUsagesUpToDate();
 
-        // The board is the association's record: an erased account only loses its link
-        Event::listen(UserAnonymized::class, UnlinkAnonymizedBoardAccount::class);
-        // An anonymized account keeps no requests for documentation
-        Event::listen(UserAnonymized::class, ForgetAnonymizedAccountRequests::class);
+        // The board is the association's record: an erased account only loses its link, and keeps
+        // no requests for documentation
+        Event::listen(UserAnonymized::class, ReleaseAnonymizedAccount::class);
+
+        // Enabling a module runs no hook of its own (onEnable() is never called), so what was
+        // anonymized while it was off is caught up daily
+        $this->commands([SweepAnonymizedAccountsCommand::class]);
+        $this->callAfterResolving(
+            Schedule::class,
+            static fn (Schedule $schedule) => $schedule->command('transparency:sweep-anonymized')->dailyAt('03:00'),
+        );
     }
 
     /**
