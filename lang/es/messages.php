@@ -317,6 +317,28 @@ return [
         'portal' => [
             'description' => ':rules de la asociación, para sus socios.',
         ],
+        'copy' => [
+            'media' => [
+                'source' => 'Copias de los estatutos y las normas',
+                'role' => 'Copia diligenciada o inscrita',
+            ],
+            'field' => 'Copia diligenciada o inscrita (PDF)',
+            'none' => 'Sin copia',
+            'present' => 'PDF de :size',
+            'download_name' => ':kind - :name',
+            'actions' => [
+                'attach' => 'Subir la copia diligenciada (PDF)',
+                'replace' => 'Sustituir la copia diligenciada (PDF)',
+                'attach_description' => 'El PDF de la copia diligenciada o inscrita de esta versión. Solo PDF, :size como máximo. Si ya tenía una, se sustituye. Los socios pueden abrirla en cuanto la versión se publica.',
+                'file' => 'Fichero PDF',
+                'attached' => 'Copia guardada',
+                'remove' => 'Quitar la copia diligenciada',
+                'remove_description' => 'Se borra el PDF de esta versión. El texto de la versión no cambia.',
+                'removed' => 'Copia quitada',
+                'download' => 'Descargar la copia',
+                'download_failed' => 'No se ha podido abrir la copia ahora mismo.',
+            ],
+        ],
         'actions' => [
             'confirmation' => 'Entiendo que este cambio no se puede deshacer',
             'not_found' => 'Esta versión ya no existe.',

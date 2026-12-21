@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Http\Controllers\DocumentRequestController;
 use Modules\Transparency\Http\Controllers\RuleBookController;
+use Modules\Transparency\Http\Controllers\RuleVersionCopyController;
 use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
 use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
@@ -61,3 +62,13 @@ Route::get('transparencia/normas-de-regimen-interno', RuleBookController::class)
     ->defaults('kind', RuleKind::InternalRules->value)
     ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
     ->name(RuleKind::InternalRules->routeName());
+
+// The PDF of a published version's certified copy: the same checks and limit as the documents
+Route::get('transparencia/normas/{version}/copia', RuleVersionCopyController::class)
+    ->middleware([
+        'auth',
+        KeepOutOfSearchEngines::class,
+        EnsureAssociationMember::class,
+        ThrottleWhereListed::class.':'.TransparencyServiceProvider::DOWNLOAD_LIMITER,
+    ])
+    ->name('transparency.rules.copy');

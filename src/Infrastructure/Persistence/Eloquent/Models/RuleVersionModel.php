@@ -28,6 +28,8 @@ use Modules\Transparency\Domain\Enums\RuleVersionStatus;
  * @property CarbonImmutable|null $approved_on
  * @property CarbonImmutable|null $registered_on
  * @property CarbonImmutable|null $repealed_on
+ * @property string|null $copy_path the PDF of the certified or registered copy in the core's private store
+ * @property int|null $copy_bytes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property int|null $articles_count
@@ -48,7 +50,7 @@ final class RuleVersionModel extends Model
      */
     protected $fillable = [
         'kind', 'status', 'name', 'source_text', 'in_force_kind', 'proposed_kind',
-        'assembly_on', 'approved_on', 'registered_on', 'repealed_on',
+        'assembly_on', 'approved_on', 'registered_on', 'repealed_on', 'copy_path', 'copy_bytes',
     ];
 
     /**
@@ -82,6 +84,7 @@ final class RuleVersionModel extends Model
             'approved_on' => 'immutable_date',
             'registered_on' => 'immutable_date',
             'repealed_on' => 'immutable_date',
+            'copy_bytes' => 'integer',
         ];
     }
 }

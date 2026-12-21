@@ -317,6 +317,28 @@ return [
         'portal' => [
             'description' => ':rules of the association, for its members.',
         ],
+        'copy' => [
+            'media' => [
+                'source' => 'Copies of the statutes and the rules',
+                'role' => 'Certified or registered copy',
+            ],
+            'field' => 'Certified or registered copy (PDF)',
+            'none' => 'No copy',
+            'present' => 'PDF of :size',
+            'download_name' => ':kind - :name',
+            'actions' => [
+                'attach' => 'Upload the certified copy (PDF)',
+                'replace' => 'Replace the certified copy (PDF)',
+                'attach_description' => 'The PDF of the certified or registered copy of this version. PDF only, :size at most. It replaces the one it had. Members can open it as soon as the version is published.',
+                'file' => 'PDF file',
+                'attached' => 'Copy saved',
+                'remove' => 'Remove the certified copy',
+                'remove_description' => 'The PDF of this version is deleted. The version\'s text does not change.',
+                'removed' => 'Copy removed',
+                'download' => 'Download the copy',
+                'download_failed' => 'The copy could not be opened right now.',
+            ],
+        ],
         'actions' => [
             'confirmation' => 'I understand this change cannot be undone',
             'not_found' => 'This version no longer exists.',
