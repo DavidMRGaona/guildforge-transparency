@@ -8,6 +8,7 @@ export default {
         membersOnly: {
             title: 'Esta sección es solo para socios',
             body: 'El portal de transparencia está reservado a los socios de la asociación.',
+            home: 'Volver a la portada',
         },
     },
 };

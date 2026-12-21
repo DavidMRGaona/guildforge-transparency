@@ -11,6 +11,7 @@ use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
@@ -110,6 +111,7 @@ final class PortalAccessTest extends ModuleTestCase
 
     public function test_a_membership_check_that_fails_keeps_the_portal_closed(): void
     {
+        $log = Log::spy();
         $member = $this->member();
         $this->app->instance(AssociationMembershipServiceInterface::class, new class implements AssociationMembershipServiceInterface
         {
@@ -127,6 +129,15 @@ final class PortalAccessTest extends ModuleTestCase
         $this->actingAs($member)->get('/transparencia')
             ->assertForbidden()
             ->assertInertia(fn (Assert $page): Assert => $page->component('Transparency/MembersOnly', false));
+
+        // Who asked and what failed, never the exception's message (the core's menu warns apart)
+        $log->shouldHaveReceived('warning')
+            ->with('Transparency portal closed: the membership check failed', [
+                'user_id' => $member->id,
+                'exception' => RuntimeException::class,
+            ])
+            ->once();
+        $log->shouldNotHaveReceived('warning', static fn (string $message, array $context = []): bool => str_contains($message.json_encode($context), 'roles unreadable'));
     }
 
     public function test_a_member_who_must_verify_the_email_is_sent_to_verify_it_first(): void

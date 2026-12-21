@@ -47,9 +47,12 @@ describe('Transparency/Index', () => {
 });
 
 describe('Transparency/MembersOnly', () => {
-    it('says the section is for members only', () => {
+    it('says the section is for members only and leads back to the home page', () => {
         const wrapper = mount(MembersOnly);
 
         expect(wrapper.find('h1').text()).toBe('Esta sección es solo para socios');
+        const home = wrapper.get('a');
+        expect(home.attributes('href')).toBe('/');
+        expect(home.text()).toBe('Volver a la portada');
     });
 });

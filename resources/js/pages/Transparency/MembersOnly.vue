@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import { buttonClasses } from '@/utils/buttonClasses';
 
 /**
  * `/transparencia` for a signed-in account that is not an association member (answered with a
- * 403): the portal exists and is for members; nothing of what it holds is shown.
+ * 403): the portal exists and is for members; nothing of what it holds is shown. A way back to
+ * the home page, and nothing about how to join: that is each association's own.
  */
 const { t } = useI18n();
 </script>
@@ -31,5 +34,8 @@ const { t } = useI18n();
             {{ t('transparency.membersOnly.title') }}
         </h1>
         <p class="mt-2 text-base text-base-secondary">{{ t('transparency.membersOnly.body') }}</p>
+        <Link href="/" :class="['mt-6', buttonClasses({ variant: 'outline' })]">
+            {{ t('transparency.membersOnly.home') }}
+        </Link>
     </div>
 </template>

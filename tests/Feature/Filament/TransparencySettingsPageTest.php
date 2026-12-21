@@ -6,7 +6,9 @@ namespace Modules\Transparency\Tests\Feature\Filament;
 
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Services\SettingsServiceInterface;
+use App\Domain\Impersonation\Enums\ImpersonationMode;
 use App\Filament\Clusters\SettingsCluster;
+use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -133,6 +135,26 @@ final class TransparencySettingsPageTest extends ModuleTestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('', app(PortalSettingsInterface::class)->introduction()->text);
+    }
+
+    /**
+     * An administrator only looking as somebody who manages the portal sees the page and saves
+     * nothing: the panel refuses the save (RefuseChangesWhileOnlyLooking).
+     */
+    public function test_saving_is_refused_while_impersonating_in_read_only_mode(): void
+    {
+        $manager = $this->panelAccountWith([TransparencyPermissions::MANAGE]);
+        $manager->forceFill(['display_name' => 'Marta'])->save();
+        $this->actingAs($manager);
+        app(ImpersonationContext::class)->activate(UserModel::factory()->admin()->create(), $manager, ImpersonationMode::ReadOnly, 'log-id');
+
+        Livewire::test(TransparencySettings::class)
+            ->fillForm(['introduction' => 'Solo miraba'])
+            ->call('save')
+            ->assertNotified(__('filament.impersonation_read_only.refused', ['name' => 'Marta']));
+
+        $this->assertSame('', app(PortalSettingsInterface::class)->introduction()->text);
+        $this->assertNull(app(SettingsServiceInterface::class)->get('module_settings:transparency'));
     }
 
     /**

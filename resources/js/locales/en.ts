@@ -8,6 +8,7 @@ export default {
         membersOnly: {
             title: 'This section is for members only',
             body: 'The transparency portal is reserved for the members of the association.',
+            home: 'Back to the home page',
         },
     },
 };
