@@ -1,19 +1,31 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import RulesSearch from './RulesSearch.vue';
 import { formatCalendarDay } from '../utils/calendarDay';
 import type { RuleBookSummary } from '../types/transparency';
 
 /**
  * «Normas de la asociación», always the portal's first block after the introduction: the statutes
  * and the internal rules in force with their approval date, whether a new version is proposed, and
- * the way to their full text.
+ * the way to their full text, with a search box over their articles.
  */
-defineProps<{
-    rules: RuleBookSummary[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        rules: RuleBookSummary[];
+        /** The search of the rules; without it, no search box */
+        searchUrl?: string;
+    }>(),
+    { searchUrl: undefined }
+);
 
 const { t, locale } = useI18n();
+
+/** Only something in force or proposed has articles to find */
+const searchable = computed(() =>
+    props.rules.some((rule) => rule.inForce !== null || rule.proposal !== null)
+);
 
 function day(value: string | null): string {
     return value === null ? '' : formatCalendarDay(value, locale.value);
@@ -30,6 +42,8 @@ function day(value: string | null): string {
             {{ t('transparency.rules.block.title') }}
         </h2>
         <p class="mt-1 text-sm text-base-secondary">{{ t('transparency.rules.block.subtitle') }}</p>
+
+        <RulesSearch v-if="searchUrl && searchable" :url="searchUrl" class="mt-4" />
 
         <ul class="mt-4 grid gap-4 md:grid-cols-2">
             <li

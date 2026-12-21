@@ -5,11 +5,16 @@ import type { ArticleBlock } from '../types/transparency';
 /**
  * An article's text as the server cut it: paragraphs and simple lists, every piece drawn as text
  * (links only for http/https, through LinkedText). A list item keeps its own marker («a)», «1.»),
- * since articles are quoted by it; items without one get a bullet.
+ * since articles are quoted by it; items without one get a bullet. The words of a search, when
+ * given, are marked.
  */
-defineProps<{
-    blocks: ArticleBlock[];
-}>();
+withDefaults(
+    defineProps<{
+        blocks: ArticleBlock[];
+        terms?: string[];
+    }>(),
+    { terms: () => [] }
+);
 </script>
 
 <template>
@@ -18,6 +23,7 @@ defineProps<{
             <LinkedText
                 v-if="block.type === 'paragraph'"
                 :lines="block.lines"
+                :terms="terms"
                 class="break-words"
             />
             <ul v-else class="space-y-1.5">
@@ -27,7 +33,7 @@ defineProps<{
                         :aria-hidden="item.marker === null ? 'true' : undefined"
                         >{{ item.marker ?? '•' }}</span
                     >
-                    <LinkedText :lines="item.lines" class="min-w-0 break-words" />
+                    <LinkedText :lines="item.lines" :terms="terms" class="min-w-0 break-words" />
                 </li>
             </ul>
         </template>

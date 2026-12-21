@@ -342,6 +342,14 @@ return [
                 'download_failed' => 'The copy could not be opened right now.',
             ],
         ],
+        'search' => [
+            'label' => 'Association rules',
+            'item' => 'Rules article',
+            'title' => ':rules · :article',
+            'title_proposed' => ':rules (proposed) · :article',
+            'proposed_for' => 'Proposed for the assembly of :date',
+            'field' => 'text to look for',
+        ],
         'actions' => [
             'confirmation' => 'I understand this change cannot be undone',
             'not_found' => 'This version no longer exists.',

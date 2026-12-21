@@ -25,6 +25,7 @@ use Modules\Transparency\Domain\Rules\ParsedRuleText;
 use Modules\Transparency\Domain\Rules\RuleTextParser;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleArticleModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
+use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
 use Throwable;
 
 /**
@@ -193,6 +194,9 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
             if (! $version->status->isDeletable()) {
                 throw new RuleVersionRefusedException(RuleVersionRefusal::NotDeletable);
             }
+
+            // Before anything goes: the search reads the anchors of the documents to forget
+            RefreshRuleSearchDocuments::forgetVersion($version);
 
             $copy = $version->copy_path;
             RuleArticleModel::query()->where('version_id', $version->id)->delete();

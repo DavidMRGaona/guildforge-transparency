@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Http\Controllers\DocumentRequestController;
 use Modules\Transparency\Http\Controllers\RuleBookController;
+use Modules\Transparency\Http\Controllers\RuleSearchController;
 use Modules\Transparency\Http\Controllers\RuleVersionCopyController;
 use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
@@ -72,3 +73,14 @@ Route::get('transparencia/normas/{version}/copia', RuleVersionCopyController::cl
         ThrottleWhereListed::class.':'.TransparencyServiceProvider::DOWNLOAD_LIMITER,
     ])
     ->name('transparency.rules.copy');
+
+// The search box of the portal and of the rules' pages: the site's search limited to the articles
+// of the rules, as JSON. Per account, where it is listed (ThrottleWhereListed)
+Route::get('transparencia/normas/buscar', RuleSearchController::class)
+    ->middleware([
+        'auth',
+        KeepOutOfSearchEngines::class,
+        EnsureAssociationMember::class,
+        ThrottleWhereListed::class.':'.TransparencyServiceProvider::RULES_SEARCH_LIMITER,
+    ])
+    ->name('transparency.rules.search');

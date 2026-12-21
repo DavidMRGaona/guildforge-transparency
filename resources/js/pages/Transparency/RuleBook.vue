@@ -1,26 +1,58 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useNotifications } from '@/composables/useNotifications';
 import ArticleText from '../../components/ArticleText.vue';
+import HighlightedText from '../../components/HighlightedText.vue';
+import RulesSearch from '../../components/RulesSearch.vue';
 import { formatCalendarDay } from '../../utils/calendarDay';
+import { highlightQueryFromUrl, highlightTerms, highlightWords } from '../../utils/highlight';
 import type { RuleArticle, RuleBook, RuleVersionSummary } from '../../types/transparency';
 
 /**
  * `/transparencia/estatutos` and `/transparencia/normas-de-regimen-interno`, for association
  * members only (the server decides on every request): one published version of the rules with the
  * index of its articles, an anchor per article with a button to copy its address, and the other
- * published versions (the proposal, repealed ones) to read.
+ * published versions (the proposal, repealed ones) to read. A search box looks in the articles
+ * of the rules; an address coming from it (`?resaltar=…`) marks the words searched for, in the
+ * browser, over the text.
  */
-const props = defineProps<{
-    book: RuleBook;
-    pageUrl: string;
-    portalUrl: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        book: RuleBook;
+        pageUrl: string;
+        portalUrl: string;
+        /** The search of the rules; without it, no search box */
+        searchUrl?: string;
+    }>(),
+    { searchUrl: undefined }
+);
 
 const { t, locale } = useI18n();
 const notifications = useNotifications();
+const page = usePage();
+
+/** What was searched for, from the address; «Quitar el resaltado» drops it until the next visit */
+const highlightQuery = computed<string>(() =>
+    highlightQueryFromUrl(typeof page.url === 'string' ? page.url : undefined)
+);
+const highlightCleared = ref(false);
+const highlighted = computed<string[]>(() =>
+    highlightCleared.value ? [] : highlightTerms(highlightQuery.value)
+);
+/** The words marked, as written: «cuotas», «socio» */
+const highlightedWords = computed<string>(() =>
+    highlightWords(highlightQuery.value)
+        .map((word) => `«${word}»`)
+        .join(', ')
+);
+watch(
+    () => page.url,
+    () => {
+        highlightCleared.value = false;
+    }
+);
 
 type Entry =
     | { type: 'heading'; id: string; level: number; text: string }
@@ -176,6 +208,25 @@ const statusClasses: Record<RuleVersionSummary['status'], string> = {
                         }}
                     </p>
                 </div>
+
+                <RulesSearch v-if="searchUrl" :url="searchUrl" class="mt-4 max-w-3xl" />
+
+                <p
+                    v-if="highlighted.length > 0"
+                    class="mt-3 flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 text-sm text-base-secondary"
+                    data-testid="transparency-rules-highlight"
+                >
+                    <span>{{
+                        t('transparency.rules.search.highlighted', { words: highlightedWords })
+                    }}</span>
+                    <button
+                        type="button"
+                        class="rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        @click="highlightCleared = true"
+                    >
+                        {{ t('transparency.rules.search.clear') }}
+                    </button>
+                </p>
             </div>
         </div>
 
@@ -300,7 +351,10 @@ const statusClasses: Record<RuleVersionSummary['status'], string> = {
                                     :is="headingTag(entry.level)"
                                     class="text-lg font-semibold text-base-primary"
                                 >
-                                    {{ articleName(entry.article) }}
+                                    <HighlightedText
+                                        :text="articleName(entry.article)"
+                                        :terms="highlighted"
+                                    />
                                 </component>
                                 <button
                                     type="button"
@@ -338,7 +392,7 @@ const statusClasses: Record<RuleVersionSummary['status'], string> = {
                                     </svg>
                                 </button>
                             </div>
-                            <ArticleText :blocks="entry.article.blocks" />
+                            <ArticleText :blocks="entry.article.blocks" :terms="highlighted" />
                         </article>
                     </template>
                 </div>

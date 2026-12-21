@@ -48,6 +48,7 @@ final class TransparencyPortalController extends Controller
                 $requests->ownRequests((string) $request->user()?->getAuthIdentifier()),
             ),
             'requestUrl' => route('transparency.requests.store', absolute: false),
+            'rulesSearchUrl' => route('transparency.rules.search', absolute: false),
             'requestLimits' => [
                 'document' => RequestText::DOCUMENT_MAX_LENGTH,
                 'purpose' => RequestText::PURPOSE_MAX_LENGTH,

@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import HighlightedText from './HighlightedText.vue';
 import type { TextLines, TextSegment } from '../types/transparency';
 
 /**
  * A plain text the board wrote, cut on the server into lines and pieces of text and links. Every
  * piece is drawn as text, never as HTML; a blank line starts a new paragraph, and links carry
  * `rel="nofollow ugc noopener"`. Only http/https addresses are linked, whatever the server sent.
+ * The words of a search, when given, are marked wherever they appear.
  */
-const props = defineProps<{
-    lines: TextLines;
-}>();
+const props = withDefaults(
+    defineProps<{
+        lines: TextLines;
+        terms?: string[];
+    }>(),
+    { terms: () => [] }
+);
 
 const WEB_ADDRESS = /^https?:\/\//i;
 
@@ -52,7 +58,8 @@ function linkOf(segment: TextSegment): string | null {
                         :href="linkOf(segment) ?? undefined"
                         rel="nofollow ugc noopener"
                         class="rounded-sm text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-                        >{{ segment.text }}</a><template v-else>{{ segment.text }}</template>
+                        ><HighlightedText :text="segment.text" :terms="terms" /></a
+                    ><HighlightedText v-else :text="segment.text" :terms="terms" />
                 </template>
             </template>
         </p>

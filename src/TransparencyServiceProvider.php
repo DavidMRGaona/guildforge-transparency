@@ -9,6 +9,7 @@ use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
+use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Media\Observers\RefreshMediaUsagesObserver;
@@ -27,6 +28,7 @@ use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
+use Modules\Transparency\Application\Services\RuleSearchInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
 use Modules\Transparency\Filament\Media\RuleVersionCopyMediaSource;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
@@ -37,6 +39,9 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequ
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
+use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
+use Modules\Transparency\Infrastructure\Search\RuleArticleSearchSource;
+use Modules\Transparency\Infrastructure\Search\SiteRuleSearch;
 use Modules\Transparency\Infrastructure\Services\AnonymizedAccountsSweep;
 use Modules\Transparency\Infrastructure\Services\DocumentRequestService;
 use Modules\Transparency\Infrastructure\Services\DocumentService;
@@ -79,6 +84,13 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
 
     public const int REQUESTS_PER_DAY = 20;
 
+    /** Searches in the rules, per account: a member typing one search after another stays inside it */
+    public const string RULES_SEARCH_LIMITER = 'transparency-rules-search';
+
+    public const int RULES_SEARCHES_PER_MINUTE = 30;
+
+    public const int RULES_SEARCHES_PER_HOUR = 300;
+
     public function moduleName(): string
     {
         return 'transparency';
@@ -95,6 +107,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(DocumentRequestServiceInterface::class, DocumentRequestService::class);
         $this->app->bind(RuleVersionServiceInterface::class, RuleVersionService::class);
         $this->app->bind(RuleBookReaderInterface::class, EloquentRuleBookReader::class);
+        $this->app->bind(RuleSearchInterface::class, SiteRuleSearch::class);
     }
 
     public function boot(): void
@@ -111,6 +124,15 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             ];
         });
 
+        RateLimiter::for(self::RULES_SEARCH_LIMITER, static function (Request $request): array {
+            $key = self::accountKey($request);
+
+            return [
+                Limit::perMinute(self::RULES_SEARCHES_PER_MINUTE)->by('transparency-rules-search:'.$key),
+                Limit::perHour(self::RULES_SEARCHES_PER_HOUR)->by('transparency-rules-search-hour:'.$key),
+            ];
+        });
+
         // Every request is counted before it runs (atomic, so parallel requests cannot go past the
         // limit); a form refused by validation gives its hit back (StoreDocumentRequestRequest), so
         // errors block nobody. Past the limit the person gets the message in the form
@@ -123,6 +145,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         );
 
         $this->keepMediaUsagesUpToDate();
+        RefreshRuleSearchDocuments::register();
 
         // The board is the association's record: an erased account only loses its link, and keeps
         // no requests for documentation
@@ -171,6 +194,16 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     public function registerMediaSources(): array
     {
         return [TransparencyDocumentMediaSource::class, RuleVersionCopyMediaSource::class];
+    }
+
+    /**
+     * The articles of the statutes and the internal rules in force and proposed, for members
+     *
+     * @return array<class-string<IndexedSearchSourceInterface>>
+     */
+    public function registerSearchSources(): array
+    {
+        return [RuleArticleSearchSource::class];
     }
 
     /**
