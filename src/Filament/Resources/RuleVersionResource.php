@@ -57,11 +57,11 @@ final class RuleVersionResource extends BaseResource
     }
 
     /**
-     * The exact label of the portal's entry, so this one is listed under it.
+     * The label of the portal's entry, read from it, so the two never drift apart.
      */
     public static function getNavigationParentItem(): string
     {
-        return (string) __('transparency::messages.navigation_parent');
+        return TransparencyDocumentResource::getNavigationLabel();
     }
 
     public static function getNavigationLabel(): string

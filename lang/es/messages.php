@@ -5,11 +5,9 @@ declare(strict_types=1);
 return [
     'title' => 'Transparencia',
 
-    'navigation_parent' => 'Transparencia',
-
     'permissions' => [
         'manage' => 'Gestionar el portal de transparencia',
-        'manage_description' => 'Gestionar desde el panel los documentos, la junta directiva, las solicitudes de documentación y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
+        'manage_description' => 'Gestionar desde el panel los documentos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las solicitudes de documentación y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
     ],
 
     'portal' => [

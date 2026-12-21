@@ -29,7 +29,13 @@ withDefaults(
         requestLimits?: DocumentRequestLimits;
         requestUrl?: string;
     }>(),
-    { rules: () => [], board: () => [], documentRequests: () => [], requestLimits: undefined, requestUrl: undefined }
+    {
+        rules: () => [],
+        board: () => [],
+        documentRequests: () => [],
+        requestLimits: undefined,
+        requestUrl: undefined,
+    }
 );
 
 const { t } = useI18n();

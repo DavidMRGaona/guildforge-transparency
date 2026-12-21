@@ -21,6 +21,7 @@ use Modules\Transparency\Filament\Resources\RuleVersionResource;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\CreateRuleVersion;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\EditRuleVersion;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\ListRuleVersions;
+use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyPermissions;
 use Modules\Transparency\Tests\Support\CreatesRuleVersions;
@@ -57,8 +58,11 @@ final class RuleVersionResourceTest extends ModuleTestCase
     public function test_the_resource_sits_under_the_portal_entry(): void
     {
         $this->assertSame(PanelNavigationGroup::Association->getLabel(), RuleVersionResource::getNavigationGroup());
-        // The parent «Transparencia» entry is the documents' resource, with this exact label
+        // Under the portal's entry, the documents' resource: same text and group, read from it
         $this->assertSame('Transparencia', RuleVersionResource::getNavigationParentItem());
+        $this->assertSame(TransparencyDocumentResource::getNavigationLabel(), RuleVersionResource::getNavigationParentItem());
+        $this->assertSame(TransparencyDocumentResource::getNavigationGroup(), RuleVersionResource::getNavigationGroup());
+        $this->assertSame(10, RuleVersionResource::getNavigationSort());
         $this->assertSame('Normas de la asociación', RuleVersionResource::getNavigationLabel());
         $this->assertSame('normas-de-la-asociacion', RuleVersionResource::getSlug());
     }

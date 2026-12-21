@@ -225,7 +225,7 @@ describe('Transparency/Index rules block', () => {
 
     it('comes first after the introduction, with both kinds of rules', () => {
         const wrapper = mount(Index, {
-            props: { introduction: [[{ text: 'Hola.', href: null }]], rules },
+            props: { introduction: [[{ text: 'Hola.', href: null }]], rules, documents: [] },
         });
 
         const sections = wrapper.findAll('section');

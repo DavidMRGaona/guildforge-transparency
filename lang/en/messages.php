@@ -5,11 +5,9 @@ declare(strict_types=1);
 return [
     'title' => 'Transparency',
 
-    'navigation_parent' => 'Transparency',
-
     'permissions' => [
         'manage' => 'Manage the transparency portal',
-        'manage_description' => 'Manage the documents, the board of directors, the requests for documentation and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
+        'manage_description' => 'Manage the documents, the association rules (statutes and internal rules), the board of directors, the requests for documentation and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
     ],
 
     'portal' => [

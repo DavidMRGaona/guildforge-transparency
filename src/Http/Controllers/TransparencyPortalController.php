@@ -12,13 +12,13 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Transparency\Application\DTOs\BoardEntryDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
+use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
-use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
-use Modules\Transparency\Domain\ValueObjects\RequestText;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
+use Modules\Transparency\Domain\ValueObjects\RequestText;
 
 /**
  * `/transparencia`, for association members only (EnsureAssociationMember decides before this runs):
