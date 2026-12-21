@@ -9,8 +9,10 @@ use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
+use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Media\Observers\RefreshMediaUsagesObserver;
+use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Modules\ModuleServiceProvider;
 use Filament\Pages\Page;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -34,6 +36,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequ
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
+use Modules\Transparency\Infrastructure\Services\AnonymizedAccountsSweep;
 use Modules\Transparency\Infrastructure\Services\DocumentRequestService;
 use Modules\Transparency\Infrastructure\Services\DocumentService;
 use Modules\Transparency\Infrastructure\Services\EloquentBoardRoster;
@@ -126,10 +129,22 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
 
         // Enabling a module runs no hook of its own (onEnable() is never called), so what was
         // anonymized while it was off is caught up daily
-        $this->commands([SweepAnonymizedAccountsCommand::class]);
+        if ($this->app->runningInConsole()) {
+            $this->commands([SweepAnonymizedAccountsCommand::class]);
+        }
+
         $this->callAfterResolving(
             Schedule::class,
-            static fn (Schedule $schedule) => $schedule->command('transparency:sweep-anonymized')->dailyAt('03:00'),
+            fn (Schedule $schedule) => $schedule->command('transparency:sweep-anonymized')
+                ->dailyAt('03:00')
+                ->timezone($this->app->make(TimezoneServiceInterface::class)->displayTimezone())
+                ->withoutOverlapping(),
+        );
+
+        // A permanent deletion drops the requests with the foreign key, without telling their
+        // notices and mutes: they are forgotten first
+        UserModel::forceDeleting(
+            fn (UserModel $user) => $this->app->make(AnonymizedAccountsSweep::class)->forAccountQuietly((string) $user->getKey()),
         );
     }
 

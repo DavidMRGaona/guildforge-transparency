@@ -8,6 +8,7 @@ use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\SiteNotifications\Services\SiteNotificationServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
 use Modules\Transparency\TransparencyServiceProvider;
@@ -35,6 +36,22 @@ final readonly class AnonymizedAccountsSweep
         $this->release(static fn (Builder $query): Builder => $query->where('user_id', $userId), $userId);
     }
 
+    /**
+     * For the moments nothing may fail because of this (the event of an account being anonymized or
+     * deleted): a failure is logged, never thrown, and the daily sweep tries again.
+     */
+    public function forAccountQuietly(string $userId): void
+    {
+        try {
+            $this->forAccount($userId);
+        } catch (\Throwable $exception) {
+            Log::warning('Transparency: the traces of an erased account could not be removed, the daily sweep will retry', [
+                'user_id' => $userId,
+                'exception' => $exception::class,
+            ]);
+        }
+    }
+
     public function forAllAnonymized(): void
     {
         $this->release(
@@ -50,16 +67,18 @@ final readonly class AnonymizedAccountsSweep
     {
         $ofAccounts(BoardMemberModel::query())->update(['user_id' => null]);
 
-        // Deleted in chunks, so the sweep stays cheap on a site with many requests
+        // In chunks, so the sweep stays cheap on a site with many requests. Each chunk forgets its
+        // notices and mutes first and deletes after: a failure in between leaves the requests, and
+        // the next run finds them again, instead of leaving notices nobody can point to
         do {
             $ids = $ofAccounts(DocumentRequestModel::query())->limit(self::CHUNK)->pluck('id');
-
-            DocumentRequestModel::query()->whereIn('id', $ids)->delete();
 
             foreach ($ids as $id) {
                 $this->notices->forgetSubject(TransparencyServiceProvider::SUBJECT_REQUEST, (string) $id);
                 $this->mutes->forgetSubject(TransparencyServiceProvider::SUBJECT_REQUEST, (string) $id);
             }
+
+            DocumentRequestModel::query()->whereIn('id', $ids)->delete();
         } while ($ids->count() === self::CHUNK);
 
         $closers = $closedBy === null
@@ -69,7 +88,8 @@ final readonly class AnonymizedAccountsSweep
     }
 
     /**
-     * Accounts that were anonymized, deactivated or not (anonymizing soft-deletes them too).
+     * Accounts that were anonymized, deactivated or not: anonymizing does not deactivate, but an
+     * account deactivated earlier can be anonymized afterwards, and it is still soft-deleted.
      *
      * @return Builder<UserModel>
      */

@@ -22,7 +22,7 @@ final class SweepAnonymizedAccountsCommand extends Command
         try {
             $sweep->forAllAnonymized();
         } catch (\Throwable $exception) {
-            // Only the class: the message may carry values of the rows
+            // report() leaves the message in the log; the console shows only the class
             report($exception);
             $this->components->error('The sweep failed: '.$exception::class);
 
