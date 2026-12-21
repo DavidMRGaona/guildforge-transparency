@@ -36,7 +36,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Number;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Domain\DocumentRules;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
@@ -45,6 +44,7 @@ use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\EditTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\ListTransparencyDocuments;
+use Modules\Transparency\Filament\Support\FileSize;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -296,19 +296,7 @@ final class TransparencyDocumentResource extends BaseResource
     /** «PDF · 1,2 MB» */
     public static function fileSummary(TransparencyDocumentModel $record): string
     {
-        return $record->file_kind->label().' · '.self::size($record->file_bytes);
-    }
-
-    /** «15 B», «12,5 kB», «1,2 MB», in the panel's language */
-    private static function size(int $bytes): string
-    {
-        $locale = app()->getLocale();
-
-        return match (true) {
-            $bytes < 1024 => Number::format($bytes, locale: $locale).' B',
-            $bytes < 1024 * 1024 => Number::format($bytes / 1024, maxPrecision: 1, locale: $locale).' kB',
-            default => Number::format($bytes / (1024 * 1024), maxPrecision: 1, locale: $locale).' MB',
-        };
+        return $record->file_kind->label().' · '.FileSize::format($record->file_bytes);
     }
 
     private static function needsFiscalYear(mixed $type): bool

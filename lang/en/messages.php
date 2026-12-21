@@ -262,6 +262,7 @@ return [
             'repeal_before_approval' => 'The repeal cannot be earlier than the approval.',
             'repeal_in_the_future' => 'The repeal date cannot be later than today.',
             'not_deletable' => 'Only drafts and proposals can be deleted: what was in force is part of the association\'s history.',
+            'copy_not_for_proposals' => 'A proposal is not approved yet, so it has no certified copy.',
         ],
         'preview' => [
             'empty' => 'Paste the text to see what is recognised.',
@@ -329,8 +330,10 @@ return [
             'actions' => [
                 'attach' => 'Upload the certified copy (PDF)',
                 'replace' => 'Replace the certified copy (PDF)',
-                'attach_description' => 'The PDF of the certified or registered copy of this version. PDF only, :size at most. It replaces the one it had. Members can open it as soon as the version is published.',
+                'attach_description' => 'The PDF of the certified or registered copy of this version. PDF only, :size at most. Members can open it as soon as the version is published.',
+                'replace_description' => 'The PDF this version has is replaced: the previous one is deleted and cannot be recovered. PDF only, :size at most.',
                 'file' => 'PDF file',
+                'not_a_file' => 'The file did not arrive. Upload it again.',
                 'attached' => 'Copy saved',
                 'remove' => 'Remove the certified copy',
                 'remove_description' => 'The PDF of this version is deleted. The version\'s text does not change.',

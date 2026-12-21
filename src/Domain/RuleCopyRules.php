@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Domain;
 
 use App\Domain\PrivateFiles\PrivateFileKind;
+use Modules\Transparency\Domain\Enums\RuleKind;
 
 /**
  * The PDF of the certified or registered copy («copia diligenciada o inscrita») a version of the
@@ -24,5 +25,14 @@ final class RuleCopyRules
     public static function acceptedKinds(): array
     {
         return [PrivateFileKind::Pdf];
+    }
+
+    /**
+     * The name the downloaded file gets, the same from the panel and from the portal: the kind
+     * and the version («Estatutos - Reforma de 2024»).
+     */
+    public static function downloadName(RuleKind $kind, string $name): string
+    {
+        return (string) __('transparency::messages.rules.copy.download_name', ['kind' => $kind->label(), 'name' => $name]);
     }
 }

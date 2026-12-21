@@ -207,13 +207,15 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
 
     public function attachCopy(string $id, string $localFile): void
     {
-        // Before storing anything: a version deleted meanwhile must not leave a file behind
-        $this->locked($id);
+        // Read without a lock, only to spare storing a file that would be refused: the transaction
+        // below reads it again, locked, and decides
+        $this->assertTakesACopy($this->found($id));
         $stored = $this->store->store($localFile, RuleCopyRules::FOLDER, RuleCopyRules::acceptedKinds(), RuleCopyRules::MAX_BYTES);
 
         try {
             DB::transaction(function () use ($id, $stored): void {
                 $version = $this->locked($id);
+                $this->assertTakesACopy($version);
                 $previous = $version->copy_path;
                 $version->forceFill(['copy_path' => $stored->path, 'copy_bytes' => $stored->bytes])->save();
 
@@ -241,6 +243,17 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
             $version->forceFill(['copy_path' => null, 'copy_bytes' => null])->save();
             $this->store->release($copy);
         });
+    }
+
+    /**
+     * Drafts, versions in force and repealed ones may keep the certified copy; a proposal is not
+     * approved yet.
+     */
+    private function assertTakesACopy(RuleVersionModel $version): void
+    {
+        if ($version->status === RuleVersionStatus::Proposed) {
+            throw new RuleVersionRefusedException(RuleVersionRefusal::CopyNotForProposals);
+        }
     }
 
     /**
@@ -384,6 +397,15 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
         if (! in_array($version->status, $allowed, true)) {
             throw new RuleVersionRefusedException(RuleVersionRefusal::WrongStatus);
         }
+    }
+
+    private function found(string $id): RuleVersionModel
+    {
+        if (! Str::isUuid($id)) {
+            throw new RuleVersionNotFoundException;
+        }
+
+        return RuleVersionModel::query()->find($id) ?? throw new RuleVersionNotFoundException;
     }
 
     private function locked(string $id): RuleVersionModel

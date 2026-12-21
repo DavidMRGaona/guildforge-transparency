@@ -50,7 +50,7 @@ final class RuleVersionModel extends Model
      */
     protected $fillable = [
         'kind', 'status', 'name', 'source_text', 'in_force_kind', 'proposed_kind',
-        'assembly_on', 'approved_on', 'registered_on', 'repealed_on', 'copy_path', 'copy_bytes',
+        'assembly_on', 'approved_on', 'registered_on', 'repealed_on',
     ];
 
     /**

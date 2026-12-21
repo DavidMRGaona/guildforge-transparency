@@ -15,15 +15,18 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
+use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Exceptions\RuleVersionNotFoundException;
+use Modules\Transparency\Domain\Exceptions\RuleVersionRefusedException;
 use Modules\Transparency\Domain\RuleCopyRules;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The PDF of a version's certified or registered copy, from the panel: upload (it replaces the one
- * there was), download and remove (a dialog with a box to tick: the file goes). Every write goes
- * through RuleVersionServiceInterface; the store's refusals are said in a notice.
+ * The PDF of a version's certified or registered copy, from the panel: upload (not for proposals,
+ * which are not approved yet; replacing the one there was asks for the box to tick, since that file
+ * goes), download and remove (a dialog with the box). Every write goes through
+ * RuleVersionServiceInterface; its refusals and the store's are said in a notice.
  */
 final class RuleVersionCopyActions
 {
@@ -41,20 +44,28 @@ final class RuleVersionCopyActions
             ->label(static fn (RuleVersionModel $record): string => self::text($record->copy_path === null ? 'attach' : 'replace'))
             ->icon('heroicon-o-arrow-up-tray')
             ->authorize('update')
-            ->modalDescription(self::text('attach_description', ['size' => self::maxSize()]))
+            ->visible(static fn (RuleVersionModel $record): bool => $record->status !== RuleVersionStatus::Proposed)
+            ->modalDescription(static fn (RuleVersionModel $record): string => self::text(
+                $record->copy_path === null ? 'attach_description' : 'replace_description',
+                ['size' => self::maxSize()],
+            ))
             ->schema([
                 FileUpload::make('copy')
                     ->label(self::text('file'))
                     ->required()
                     // The temporary file is handed to the private store, never to a public disk
                     ->storeFiles(false)
+                    ->acceptedFileTypes(['application/pdf'])
                     ->maxSize(intdiv(RuleCopyRules::MAX_BYTES, 1024))
                     ->rules([new AcceptedPrivateFile(RuleCopyRules::acceptedKinds(), RuleCopyRules::MAX_BYTES)]),
+                self::confirmation()
+                    ->visible(static fn (?RuleVersionModel $record): bool => $record?->copy_path !== null),
             ])
             ->action(static function (RuleVersionModel $record, array $data, Action $action): void {
                 $path = DocumentFormData::uploadedPath($data['copy'] ?? null);
 
                 if ($path === null) {
+                    Notification::make()->danger()->title(self::text('not_a_file'))->send();
                     $action->halt();
                 }
 
@@ -75,7 +86,11 @@ final class RuleVersionCopyActions
             ->visible(static fn (RuleVersionModel $record): bool => $record->copy_path !== null)
             ->action(static function (RuleVersionModel $record): ?StreamedResponse {
                 try {
-                    return app(PrivateFileResponder::class)->respond((string) $record->copy_path, RuleCopyRules::acceptedKinds()[0], $record->name);
+                    return app(PrivateFileResponder::class)->respond(
+                        (string) $record->copy_path,
+                        RuleCopyRules::acceptedKinds()[0],
+                        RuleCopyRules::downloadName($record->kind, $record->name),
+                    );
                 } catch (PrivateFileRefusedException|PrivateFileUnavailableException $exception) {
                     Log::warning('Transparency rules copy could not be read from the private store', [
                         'rule_version_id' => $record->id,
@@ -97,12 +112,7 @@ final class RuleVersionCopyActions
             ->authorize('update')
             ->visible(static fn (RuleVersionModel $record): bool => $record->copy_path !== null)
             ->modalDescription(self::text('remove_description'))
-            ->schema([
-                Checkbox::make('confirmation')
-                    ->label((string) __('transparency::messages.rules.actions.confirmation'))
-                    ->accepted()
-                    ->required(),
-            ])
+            ->schema([self::confirmation()])
             ->action(static function (RuleVersionModel $record, Action $action): void {
                 self::run($action, static function (RuleVersionServiceInterface $service) use ($record): void {
                     $service->removeCopy($record->id);
@@ -125,10 +135,22 @@ final class RuleVersionCopyActions
         } catch (PrivateFileUnavailableException) {
             Notification::make()->danger()->title((string) __('validation.private_file_unavailable'))->send();
             $action->halt();
+        } catch (RuleVersionRefusedException $exception) {
+            Notification::make()->danger()->title($exception->reason->message())->send();
+            $action->halt();
         } catch (RuleVersionNotFoundException) {
             Notification::make()->danger()->title((string) __('transparency::messages.rules.actions.not_found'))->send();
             $action->halt();
         }
+    }
+
+    /** The box to tick before a file goes for good */
+    private static function confirmation(): Checkbox
+    {
+        return Checkbox::make('confirmation')
+            ->label((string) __('transparency::messages.rules.actions.confirmation'))
+            ->accepted()
+            ->required();
     }
 
     private static function maxSize(): string

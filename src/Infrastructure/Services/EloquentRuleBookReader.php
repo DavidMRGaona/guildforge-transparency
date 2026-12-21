@@ -14,6 +14,7 @@ use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Exceptions\RuleVersionNotFoundException;
+use Modules\Transparency\Domain\RuleCopyRules;
 use Modules\Transparency\Domain\Rules\ArticleBody;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleArticleModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
@@ -108,14 +109,16 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
 
     public function copy(string $versionId): ?DownloadableDocumentDTO
     {
-        // PostgreSQL refuses a malformed uuid instead of finding nothing; ids are kept in lower case
-        if (! Str::isUuid($versionId) || $versionId !== strtolower($versionId)) {
+        // PostgreSQL refuses a malformed uuid instead of finding nothing
+        if (! Str::isUuid($versionId)) {
             return null;
         }
 
+        // A proposal is not approved yet: whatever file it kept from when it was a draft stays out
         $version = RuleVersionModel::query()
             ->published()
-            ->whereKey($versionId)
+            ->whereKey(strtolower($versionId))
+            ->where('status', '!=', RuleVersionStatus::Proposed->value)
             ->whereNotNull('copy_path')
             ->first(['id', 'kind', 'name', 'copy_path']);
 
@@ -125,7 +128,7 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
 
         return new DownloadableDocumentDTO(
             id: $version->id,
-            title: (string) __('transparency::messages.rules.copy.download_name', ['kind' => $version->kind->label(), 'name' => $version->name]),
+            title: RuleCopyRules::downloadName($version->kind, $version->name),
             filePath: $version->copy_path,
             kind: PrivateFileKind::Pdf,
         );
@@ -133,6 +136,6 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
 
     private static function copyUrl(RuleVersionModel $version): ?string
     {
-        return $version->copy_path === null ? null : route('transparency.rules.copy', ['version' => $version->id], false);
+        return $version->copy_path === null || $version->status === RuleVersionStatus::Proposed ? null : route('transparency.rules.copy', ['version' => $version->id], false);
     }
 }

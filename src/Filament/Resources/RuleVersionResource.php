@@ -24,13 +24,13 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Number;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Rules\RuleTextParser;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\CreateRuleVersion;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\EditRuleVersion;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\ListRuleVersions;
+use Modules\Transparency\Filament\Support\FileSize;
 use Modules\Transparency\Filament\Support\RuleTextPreview;
 use Modules\Transparency\Filament\Support\RuleVersionActions;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
@@ -125,7 +125,7 @@ final class RuleVersionResource extends BaseResource
                         ->label((string) __('transparency::messages.rules.copy.field'))
                         ->state(static fn (?RuleVersionModel $record): string => $record?->copy_bytes === null
                             ? (string) __('transparency::messages.rules.copy.none')
-                            : (string) __('transparency::messages.rules.copy.present', ['size' => (string) Number::fileSize($record->copy_bytes, 1)]))
+                            : (string) __('transparency::messages.rules.copy.present', ['size' => FileSize::format($record->copy_bytes)]))
                         ->visibleOn('edit'),
                 ]),
 

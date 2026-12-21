@@ -262,6 +262,7 @@ return [
             'repeal_before_approval' => 'La derogación no puede ser anterior a la aprobación.',
             'repeal_in_the_future' => 'La fecha de derogación no puede ser posterior a hoy.',
             'not_deletable' => 'Solo se pueden borrar los borradores y las propuestas: lo que estuvo vigente forma parte de la historia de la asociación.',
+            'copy_not_for_proposals' => 'Una propuesta aún no está aprobada, así que no tiene copia diligenciada.',
         ],
         'preview' => [
             'empty' => 'Pega el texto para ver lo que se reconoce.',
@@ -329,8 +330,10 @@ return [
             'actions' => [
                 'attach' => 'Subir la copia diligenciada (PDF)',
                 'replace' => 'Sustituir la copia diligenciada (PDF)',
-                'attach_description' => 'El PDF de la copia diligenciada o inscrita de esta versión. Solo PDF, :size como máximo. Si ya tenía una, se sustituye. Los socios pueden abrirla en cuanto la versión se publica.',
+                'attach_description' => 'El PDF de la copia diligenciada o inscrita de esta versión. Solo PDF, :size como máximo. Los socios pueden abrirla en cuanto la versión se publica.',
+                'replace_description' => 'Se sustituye el PDF que tiene esta versión: el anterior se borra y no se puede recuperar. Solo PDF, :size como máximo.',
                 'file' => 'Fichero PDF',
+                'not_a_file' => 'No ha llegado el fichero. Vuelve a subirlo.',
                 'attached' => 'Copia guardada',
                 'remove' => 'Quitar la copia diligenciada',
                 'remove_description' => 'Se borra el PDF de esta versión. El texto de la versión no cambia.',
