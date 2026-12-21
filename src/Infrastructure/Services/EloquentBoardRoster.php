@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Services;
 
+use Modules\Transparency\Domain\LatestDay;
 use App\Application\Profiles\Services\ProfileCardServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -18,6 +19,7 @@ final readonly class EloquentBoardRoster implements BoardRosterInterface
     public function __construct(
         private TimezoneServiceInterface $timezone,
         private ProfileCardServiceInterface $cards,
+        private UpdateDay $updateDay,
     ) {}
 
     public function current(?Authenticatable $viewer): array
@@ -36,6 +38,8 @@ final readonly class EloquentBoardRoster implements BoardRosterInterface
                 name: $entry->display_name,
                 startsOn: $entry->starts_on->format('Y-m-d'),
                 profileUrl: $entry->user_id === null ? null : $this->profileUrl($entry->user_id, $viewer),
+                // Written ahead of time, it changes what members see the day it starts
+                updatedOn: LatestDay::of($this->updateDay->of($entry->visible_changed_at), $entry->starts_on->format('Y-m-d')),
             ))
             ->all();
 

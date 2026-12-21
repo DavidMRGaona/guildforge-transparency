@@ -20,6 +20,8 @@ final readonly class RuleBookSummaryDTO
         public ?string $registeredOn,
         public ?string $proposedForAssemblyOn,
         public ?string $copyUrl = null,
+        /** Display-zone day of the last change to what members see of either version, `Y-m-d`; never sent with them */
+        public ?string $updatedOn = null,
     ) {}
 
     /**

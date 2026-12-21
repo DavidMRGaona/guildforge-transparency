@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVisibleChanges;
 
 /**
  * @property string $id
@@ -19,12 +20,14 @@ use Illuminate\Support\Carbon;
  * @property Carbon $starts_on
  * @property Carbon|null $ends_on
  * @property int $sort
+ * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 final class BoardMemberModel extends Model
 {
     use HasUuids;
+    use RecordsVisibleChanges;
     use StoresInstantsInStorageTimezone;
 
     protected $table = 'transparency_board_members';
@@ -85,5 +88,11 @@ final class BoardMemberModel extends Model
     protected function startingAfter(Builder $query, string $day): Builder
     {
         return $query->where('starts_on', '>', $day);
+    }
+
+    protected function changesWhatMembersRead(): bool
+    {
+        // When it will end and which account it is linked to are the panel's
+        return $this->isDirty(['position', 'display_name', 'starts_on']);
     }
 }

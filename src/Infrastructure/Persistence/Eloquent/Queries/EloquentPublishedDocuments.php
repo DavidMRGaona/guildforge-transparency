@@ -13,9 +13,12 @@ use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\MinutesApproval;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
+use Modules\Transparency\Infrastructure\Services\UpdateDay;
 
-final class EloquentPublishedDocuments implements PublishedDocumentsInterface
+final readonly class EloquentPublishedDocuments implements PublishedDocumentsInterface
 {
+    public function __construct(private UpdateDay $updateDay) {}
+
     public function groups(): array
     {
         $documents = TransparencyDocumentModel::query()
@@ -74,6 +77,7 @@ final class EloquentPublishedDocuments implements PublishedDocumentsInterface
             bytes: $document->file_bytes,
             url: route('transparency.documents.download', ['document' => $document->id], absolute: false),
             approval: $this->approval($document),
+            updatedOn: $this->updateDay->of($document->visible_changed_at),
         );
     }
 

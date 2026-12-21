@@ -14,6 +14,7 @@ use Modules\Transparency\Http\Controllers\RuleVersionCopyController;
 use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
 use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
+use Modules\Transparency\Http\Middleware\EnsureRequestsAreTaken;
 use Modules\Transparency\TransparencyServiceProvider;
 
 /*
@@ -45,11 +46,13 @@ Route::get('transparencia/documentos/{document}', TransparencyDocumentDownloadCo
 
 // «Pedir documentación» (LO 1/2002, art. 14.2): a member asks the board for a document. The limit
 // is per account and runs where it is listed, so it counts for an impersonated account too.
+// With the block hidden in the settings nothing is taken, ahead of the limit.
 Route::post('transparencia/solicitudes', [DocumentRequestController::class, 'store'])
     ->middleware([
         'auth',
         KeepOutOfSearchEngines::class,
         EnsureAssociationMember::class,
+        EnsureRequestsAreTaken::class,
         ThrottleWhereListed::class.':'.TransparencyServiceProvider::REQUESTS_LIMITER,
     ])
     ->name('transparency.requests.store');

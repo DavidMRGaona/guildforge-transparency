@@ -9,9 +9,12 @@ use Modules\Transparency\Application\DTOs\PortalGrantYearDTO;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
+use Modules\Transparency\Infrastructure\Services\UpdateDay;
 
-final class EloquentPublishedGrants implements PublishedGrantsInterface
+final readonly class EloquentPublishedGrants implements PublishedGrantsInterface
 {
+    public function __construct(private UpdateDay $updateDay) {}
+
     public function years(): array
     {
         $grants = GrantModel::query()
@@ -51,6 +54,7 @@ final class EloquentPublishedGrants implements PublishedGrantsInterface
             awardedCents: $grant->awarded_cents,
             receivedCents: $grant->received_cents,
             resolutionUrl: $published ? route('transparency.documents.download', ['document' => $resolution->id], absolute: false) : null,
+            updatedOn: $this->updateDay->of($grant->visible_changed_at, $published ? $resolution->visible_changed_at : null),
         );
     }
 }

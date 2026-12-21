@@ -28,6 +28,7 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
     public function __construct(
         private TimezoneServiceInterface $timezone,
         private AddToCalendarLinksFactoryInterface $calendarLinks,
+        private UpdateDay $updateDay,
     ) {}
 
     public function stillToComeFrom(): DateTimeImmutable
@@ -81,6 +82,8 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
 
     private function toPortal(AssemblyModel $assembly): UpcomingAssemblyDTO
     {
+        $notice = $this->notice($assembly->noticeDocument);
+
         return new UpcomingAssemblyDTO(
             id: $assembly->id,
             kind: $assembly->kind->value,
@@ -89,12 +92,13 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
             place: AssemblyRules::place($assembly->place),
             onlineUrl: AssemblyRules::onlineUrl($assembly->online_url),
             agenda: AssemblyRules::agenda($assembly->agenda),
-            notice: $this->notice($assembly->noticeDocument),
+            notice: $notice,
             calendarLinks: [
                 ...$this->calendarLinks->for($this->entry($assembly))->toArray(),
                 // The members' own file: the core's would ask the public calendar, which never has it
                 'ics' => route('transparency.assemblies.calendar', ['assembly' => $assembly->id], absolute: false),
             ],
+            updatedOn: $this->updateDay->of($assembly->visible_changed_at, $notice === null ? null : $assembly->noticeDocument?->visible_changed_at),
         );
     }
 

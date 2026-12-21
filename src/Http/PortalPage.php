@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Http;
+
+use Modules\Transparency\Domain\LatestDay;
+use App\Application\Services\TimezoneServiceInterface;
+use DateTimeImmutable;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Modules\Transparency\Application\DTOs\AssociationFactsDTO;
+use Modules\Transparency\Application\DTOs\BoardEntryDTO;
+use Modules\Transparency\Application\DTOs\MembershipFiguresDTO;
+use Modules\Transparency\Application\DTOs\OwnDocumentRequestDTO;
+use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
+use Modules\Transparency\Application\DTOs\PortalGrantYearDTO;
+use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
+use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
+use Modules\Transparency\Application\Services\AssociationFactsInterface;
+use Modules\Transparency\Application\Services\BoardRosterInterface;
+use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
+use Modules\Transparency\Application\Services\MembershipFiguresInterface;
+use Modules\Transparency\Application\Services\PortalAssembliesInterface;
+use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
+use Modules\Transparency\Application\Services\PublishedGrantsInterface;
+use Modules\Transparency\Application\Services\RuleBookReaderInterface;
+use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\ValueObjects\RequestText;
+
+/**
+ * The blocks of `/transparencia` as the page gets them. A block hidden in the settings is neither
+ * worked out nor sent; the rules always are. `updates` holds, by block, the day of the last change
+ * to what this member sees in it; the figures have none, since they are today's.
+ */
+final readonly class PortalPage
+{
+    private const string RULES = 'rules';
+
+    public function __construct(
+        private PortalSettingsInterface $settings,
+        private RuleBookReaderInterface $rules,
+        private PortalAssembliesInterface $assemblies,
+        private AssociationFactsInterface $association,
+        private BoardRosterInterface $board,
+        private MembershipFiguresInterface $figures,
+        private PublishedGrantsInterface $grants,
+        private PublishedDocumentsInterface $documents,
+        private DocumentRequestServiceInterface $requests,
+        private TimezoneServiceInterface $timezone,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function props(?Authenticatable $member): array
+    {
+        $props = [];
+        $updates = [];
+
+        foreach ([self::RULES => $this->rules(), ...$this->shownBlocks($member)] as $name => [$ofBlock, $updatedOn]) {
+            $props = [...$props, ...$ofBlock];
+
+            if ($updatedOn !== null) {
+                $updates[$name] = $updatedOn;
+            }
+        }
+
+        return [...$props, 'updates' => $updates];
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string|null}> props and day of the last change, by block
+     */
+    private function shownBlocks(?Authenticatable $member): array
+    {
+        $blocks = [];
+
+        foreach (PortalBlock::cases() as $block) {
+            $blocks[$block->value] = match (true) {
+                $block === PortalBlock::Requests => $this->requests($member, $this->settings->shows($block)),
+                ! $this->settings->shows($block) => [[], null],
+                $block === PortalBlock::Introduction => $this->introduction(),
+                $block === PortalBlock::Assembly => $this->assemblies(),
+                $block === PortalBlock::Association => $this->association(),
+                $block === PortalBlock::Board => $this->board($member),
+                $block === PortalBlock::Figures => $this->figures(),
+                $block === PortalBlock::Grants => $this->grants(),
+                $block === PortalBlock::Documents => $this->documents(),
+            };
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function rules(): array
+    {
+        $summaries = $this->rules->summaries();
+
+        return [
+            [
+                'rules' => array_map(static fn (RuleBookSummaryDTO $summary): array => $summary->toArray(), $summaries),
+                'rulesSearchUrl' => route('transparency.rules.search', absolute: false),
+            ],
+            LatestDay::of(...array_map(static fn (RuleBookSummaryDTO $summary): ?string => $summary->updatedOn, $summaries)),
+        ];
+    }
+
+    /**
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function introduction(): array
+    {
+        $introduction = $this->settings->introduction();
+        $changedAt = $introduction->isEmpty() ? null : $this->settings->introductionChangedAt();
+
+        return [
+            // Cut on the server into lines of text and links
+            ['introduction' => $introduction->lines()],
+            $changedAt instanceof DateTimeImmutable ? $this->timezone->toDisplay($changedAt)->format('Y-m-d') : null,
+        ];
+    }
+
+    /**
+     * «Próxima asamblea»: those of the next day with one still called, or none
+     *
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function assemblies(): array
+    {
+        $next = $this->assemblies->nextDay();
+
+        return [
+            ['assemblies' => array_map(static fn (UpcomingAssemblyDTO $assembly): array => $assembly->toArray(), $next)],
+            LatestDay::of(...array_map(static fn (UpcomingAssemblyDTO $assembly): ?string => $assembly->updatedOn, $next)),
+        ];
+    }
+
+    /**
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function association(): array
+    {
+        $facts = $this->association->forMembers();
+
+        return $facts instanceof AssociationFactsDTO ? [['association' => $facts->toArray()], $facts->updatedOn] : [[], null];
+    }
+
+    /**
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function board(?Authenticatable $member): array
+    {
+        $entries = $this->board->current($member);
+
+        return [
+            ['board' => array_map(static fn (BoardEntryDTO $entry): array => $entry->toArray(), $entries)],
+            LatestDay::of(...array_map(static fn (BoardEntryDTO $entry): ?string => $entry->updatedOn, $entries)),
+        ];
+    }
+
+    /**
+     * @return array{array<string, mixed>, null}
+     */
+    private function figures(): array
+    {
+        $figures = $this->figures->today();
+
+        return [$figures instanceof MembershipFiguresDTO ? ['figures' => $figures->toArray()] : [], null];
+    }
+
+    /**
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function grants(): array
+    {
+        $years = $this->grants->years();
+
+        return [
+            ['grants' => array_map(static fn (PortalGrantYearDTO $year): array => $year->toArray(), $years)],
+            LatestDay::of(...array_map(static fn (PortalGrantYearDTO $year): ?string => $year->updatedOn(), $years)),
+        ];
+    }
+
+    /**
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function documents(): array
+    {
+        $groups = $this->documents->groups();
+
+        return [
+            ['documents' => array_map(static fn (PortalDocumentGroupDTO $group): array => $group->toArray(), $groups)],
+            LatestDay::of(...array_map(static fn (PortalDocumentGroupDTO $group): ?string => $group->updatedOn(), $groups)),
+        ];
+    }
+
+    /**
+     * «Pedir documentación»: only the signed-in member's own requests, never anybody else's. Hidden,
+     * nothing new can be asked, but a member who already asked still reads the board's answers.
+     *
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function requests(?Authenticatable $member, bool $taken): array
+    {
+        $own = $this->requests->ownRequests((string) $member?->getAuthIdentifier());
+
+        if (! $taken && $own === []) {
+            return [[], null];
+        }
+
+        return [
+            [
+                'documentRequests' => array_map(static fn (OwnDocumentRequestDTO $request): array => $request->toArray(), $own),
+                ...($taken ? [
+                    'requestUrl' => route('transparency.requests.store', absolute: false),
+                    'requestLimits' => [
+                        'document' => RequestText::DOCUMENT_MAX_LENGTH,
+                        'purpose' => RequestText::PURPOSE_MAX_LENGTH,
+                    ],
+                ] : []),
+            ],
+            LatestDay::of(...array_map(static fn (OwnDocumentRequestDTO $request): ?string => $request->updatedOn, $own)),
+        ];
+    }
+}

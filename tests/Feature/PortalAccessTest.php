@@ -14,6 +14,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
@@ -70,7 +71,7 @@ final class PortalAccessTest extends ModuleTestCase
 
     public function test_a_member_reads_the_portal_with_its_introduction(): void
     {
-        app(PortalSettingsInterface::class)->saveIntroduction("Cuentas claras.\n\nMás en https://example.org/estatutos.");
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: "Cuentas claras.\n\nMás en https://example.org/estatutos."));
 
         $response = $this->actingAs($this->member())->get('/transparencia');
 

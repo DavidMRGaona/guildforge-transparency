@@ -4,25 +4,39 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Pages;
 
+use App\Application\Services\TimezoneServiceInterface;
 use App\Filament\Clusters\SettingsCluster;
 use App\Filament\Concerns\ChecksPermissions;
 use App\Filament\Concerns\SafeModuleNavigation;
+use App\Filament\Pages\Settings\LegalPagesSettings;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Application\DTOs\LegalFactDTO;
+use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
+use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\BoardPay;
+use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 
 /**
  * «Sistema → Configuración → Transparencia»: the portal's settings, behind the module's own
- * permission (never `modules.configure`). In this release, the introduction shown at the top of
- * `/transparencia`, written as plain text: paragraphs and links, never HTML.
+ * permission (never `modules.configure`): which blocks of `/transparencia` are shown, its
+ * introduction and what is written about the association. Texts are plain, never HTML. What the
+ * site's legal texts already say about the association is shown read-only, with where to change it.
  *
  * @property Schema $form
  */
@@ -68,13 +82,22 @@ final class TransparencySettings extends Page implements HasForms
     {
         abort_unless(self::canAccess(), 403);
 
-        $this->form->fill(['introduction' => $settings->introduction()->text]);
+        $this->form->fill($this->stored($settings));
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
+                Section::make(__('transparency::messages.settings.sections.blocks'))
+                    ->description(__('transparency::messages.settings.sections.blocks_description'))
+                    ->schema([
+                        ...array_map(static fn (PortalBlock $block): Toggle => Toggle::make($block->settingKey())
+                            ->label($block->label())
+                            ->helperText($block === PortalBlock::Requests ? __('transparency::messages.settings.helpers.requests') : null), PortalBlock::cases()),
+                    ])
+                    ->columns(['sm' => 2]),
+
                 Section::make(__('transparency::messages.settings.sections.portal'))
                     ->description(__('transparency::messages.settings.sections.portal_description'))
                     ->schema([
@@ -84,6 +107,48 @@ final class TransparencySettings extends Page implements HasForms
                             ->rows(8)
                             ->maxLength(Introduction::MAX_LENGTH),
                     ]),
+
+                Section::make(__('transparency::messages.settings.sections.association'))
+                    ->description(__('transparency::messages.settings.sections.association_description'))
+                    ->schema([
+                        Section::make(__('transparency::messages.settings.legal.title'))
+                            ->description(__('transparency::messages.settings.legal.where'))
+                            ->secondary()
+                            ->schema(array_map(self::legalFact(...), app(AssociationFactsInterface::class)->legalFacts()))
+                            ->footerActions([
+                                Action::make('legalTexts')
+                                    ->label(__('transparency::messages.settings.legal.open'))
+                                    ->icon('heroicon-o-arrow-top-right-on-square')
+                                    ->color('gray')
+                                    ->url(static fn (): string => LegalPagesSettings::getUrl())
+                                    ->visible(static fn (): bool => LegalPagesSettings::canAccess()),
+                            ])
+                            ->columns(['md' => 2])
+                            ->columnSpanFull(),
+
+                        DatePicker::make(AssociationDetails::FOUNDED_ON)
+                            ->label(__('transparency::messages.settings.fields.founded_on'))
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->maxDate(static fn (): string => app(TimezoneServiceInterface::class)->today()->format('Y-m-d')),
+                        TextInput::make(AssociationDetails::SCOPE)
+                            ->label(__('transparency::messages.settings.fields.scope'))
+                            ->helperText(__('transparency::messages.settings.helpers.scope'))
+                            ->maxLength(AssociationDetails::SCOPE_MAX_LENGTH),
+                        Textarea::make(AssociationDetails::PURPOSES)
+                            ->label(__('transparency::messages.settings.fields.purposes'))
+                            ->helperText(__('transparency::messages.settings.helpers.purposes'))
+                            ->rows(5)
+                            ->maxLength(AssociationDetails::PURPOSES_MAX_LENGTH)
+                            ->columnSpanFull(),
+                        Select::make(AssociationDetails::BOARD_PAY)
+                            ->label(__('transparency::messages.settings.fields.board_pay'))
+                            ->helperText(__('transparency::messages.settings.helpers.board_pay'))
+                            ->options(BoardPay::options())
+                            ->placeholder(__('transparency::messages.settings.board_pay.unsaid'))
+                            ->native(false),
+                    ])
+                    ->columns(['md' => 2]),
             ])
             ->statePath('data');
     }
@@ -94,16 +159,58 @@ final class TransparencySettings extends Page implements HasForms
         abort_unless(self::canAccess(), 403);
 
         $state = $this->form->getState();
-        $introduction = $state['introduction'] ?? null;
-        $settings->saveIntroduction(is_string($introduction) ? $introduction : null);
+        $text = static function (string $key) use ($state): ?string {
+            $value = $state[$key] ?? null;
 
-        // What was kept, so the form shows the text as the portal will
-        $this->form->fill(['introduction' => $settings->introduction()->text]);
+            return is_string($value) ? $value : null;
+        };
+
+        $settings->save(new PortalSettingsDTO(
+            introduction: $text('introduction'),
+            foundedOn: $text(AssociationDetails::FOUNDED_ON),
+            scope: $text(AssociationDetails::SCOPE),
+            purposes: $text(AssociationDetails::PURPOSES),
+            boardPay: BoardPay::tryFrom($text(AssociationDetails::BOARD_PAY) ?? ''),
+            hidden: array_values(array_filter(
+                PortalBlock::cases(),
+                static fn (PortalBlock $block): bool => ($state[$block->settingKey()] ?? true) === false,
+            )),
+        ));
+
+        // What was kept, so the form shows the texts as the portal will
+        $this->form->fill($this->stored($settings));
 
         Notification::make()
             ->title(__('transparency::messages.settings.saved'))
             ->success()
             ->send();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stored(PortalSettingsInterface $settings): array
+    {
+        $blocks = [];
+
+        foreach (PortalBlock::cases() as $block) {
+            $blocks[$block->settingKey()] = $settings->shows($block);
+        }
+
+        return [
+            ...$blocks,
+            ...$settings->association()->toSettings(),
+            'introduction' => $settings->introduction()->text,
+        ];
+    }
+
+    private static function legalFact(LegalFactDTO $legal): TextEntry
+    {
+        return TextEntry::make('legal_'.$legal->fact->value)
+            ->label($legal->fact->label())
+            ->state($legal->isEmpty() ? null : $legal->value)
+            ->placeholder(__('transparency::messages.settings.legal.empty'))
+            ->helperText($legal->isExample() ? __('transparency::messages.settings.legal.example') : null);
     }
 
     /**

@@ -17,6 +17,8 @@ final readonly class PortalGrantDTO
         public int $awardedCents,
         public ?int $receivedCents,
         public ?string $resolutionUrl,
+        /** Display-zone day of the last change to what members see of it, `Y-m-d`; never sent with it */
+        public ?string $updatedOn = null,
     ) {}
 
     /**

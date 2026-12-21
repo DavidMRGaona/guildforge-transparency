@@ -8,13 +8,18 @@ use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Domain\Impersonation\Enums\ImpersonationMode;
 use App\Filament\Clusters\SettingsCluster;
+use App\Filament\Pages\Settings\LegalPagesSettings;
 use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\BoardPay;
+use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\TransparencyServiceProvider;
@@ -23,7 +28,8 @@ use Tests\Support\Modules\ModuleTestCase;
 
 /**
  * «Sistema → Configuración → Transparencia»: the portal's settings, behind the module's own
- * permission (core#666). In this release only the introduction, written as plain text.
+ * permission (core#666): which blocks are shown, the introduction and what is written about the
+ * association, with the facts that come from the site's legal texts shown read-only.
  */
 final class TransparencySettingsPageTest extends ModuleTestCase
 {
@@ -127,7 +133,7 @@ final class TransparencySettingsPageTest extends ModuleTestCase
     public function test_an_empty_introduction_is_saved_as_empty(): void
     {
         $this->actingAsPanelAdmin();
-        app(PortalSettingsInterface::class)->saveIntroduction('Antes');
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Antes'));
 
         Livewire::test(TransparencySettings::class)
             ->fillForm(['introduction' => null])
@@ -135,6 +141,115 @@ final class TransparencySettingsPageTest extends ModuleTestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('', app(PortalSettingsInterface::class)->introduction()->text);
+    }
+
+    public function test_the_page_opens_with_every_block_shown_and_what_was_saved(): void
+    {
+        $this->actingAsPanelAdmin();
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(
+            introduction: 'Hola',
+            foundedOn: '1998-04-23',
+            scope: 'Nacional',
+            purposes: 'Jugar en compañía.',
+            boardPay: BoardPay::Paid,
+            hidden: [PortalBlock::Grants],
+        ));
+
+        Livewire::test(TransparencySettings::class)->assertSchemaStateSet([
+            'introduction' => 'Hola',
+            'association_founded_on' => '1998-04-23',
+            'association_scope' => 'Nacional',
+            'association_purposes' => 'Jugar en compañía.',
+            'association_board_pay' => 'paid',
+            'show_grants' => false,
+            'show_board' => true,
+            'show_requests' => true,
+        ]);
+    }
+
+    public function test_blocks_and_association_details_are_saved(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(TransparencySettings::class)
+            ->fillForm([
+                'association_founded_on' => '1998-04-23',
+                'association_scope' => 'Autonómico',
+                'association_purposes' => 'Jugar en compañía.',
+                'association_board_pay' => BoardPay::Unpaid->value,
+                'show_board' => false,
+                'show_requests' => false,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $settings = app(PortalSettingsInterface::class);
+        $this->assertSame('1998-04-23', $settings->association()->foundedOn);
+        $this->assertSame('Autonómico', $settings->association()->scope);
+        $this->assertSame('Jugar en compañía.', $settings->association()->purposes);
+        $this->assertSame(BoardPay::Unpaid, $settings->association()->boardPay);
+        $this->assertFalse($settings->shows(PortalBlock::Board));
+        $this->assertFalse($settings->shows(PortalBlock::Requests));
+        $this->assertTrue($settings->shows(PortalBlock::Documents));
+    }
+
+    public function test_the_foundation_day_is_not_after_today_and_the_texts_have_a_limit(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(TransparencySettings::class)
+            ->fillForm([
+                'association_founded_on' => now()->addDays(2)->format('Y-m-d'),
+                'association_scope' => str_repeat('a', AssociationDetails::SCOPE_MAX_LENGTH + 1),
+                'association_purposes' => str_repeat('a', AssociationDetails::PURPOSES_MAX_LENGTH + 1),
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['association_founded_on', 'association_scope', 'association_purposes']);
+    }
+
+    /**
+     * There is no switch for the rules, always shown, and the page says what hiding does not do.
+     */
+    public function test_there_is_a_switch_for_every_block_but_the_rules(): void
+    {
+        $this->actingAsPanelAdmin();
+        $page = Livewire::test(TransparencySettings::class);
+
+        foreach (PortalBlock::cases() as $block) {
+            $page->assertFormFieldExists($block->settingKey());
+        }
+
+        $page->assertFormFieldDoesNotExist('show_rules')->assertSee('despublícalo');
+    }
+
+    public function test_the_facts_of_the_legal_texts_are_shown_read_only_with_what_is_missing(): void
+    {
+        $this->actingAsPanelAdmin();
+        $core = app(SettingsServiceInterface::class);
+        $core->set('legal_entity_name', 'Asociación <b>Lúdica</b> de Ejemplo');
+        $core->set('legal_entity_cif', 'G00000000');
+
+        Livewire::test(TransparencySettings::class)
+            ->assertSee('Asociación <b>Lúdica</b> de Ejemplo')
+            ->assertSee('G00000000')
+            ->assertSee(__('transparency::messages.settings.legal.example'))
+            ->assertSee(__('transparency::messages.settings.legal.empty'))
+            ->assertFormFieldDoesNotExist('legal_entity_name');
+    }
+
+    public function test_the_link_to_the_legal_texts_is_only_for_who_can_open_them(): void
+    {
+        $this->registerOnAdminPanel([], [TransparencySettings::class]);
+        $url = LegalPagesSettings::getUrl();
+
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        Livewire::test(TransparencySettings::class)
+            ->assertSee(__('transparency::messages.settings.legal.where'))
+            ->assertDontSeeHtml('href="'.$url.'"');
+
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE, 'pages.manage']));
+        Livewire::test(TransparencySettings::class)->assertSeeHtml('href="'.$url.'"');
     }
 
     /**

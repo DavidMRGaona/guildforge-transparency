@@ -1,0 +1,245 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Tests\Feature;
+
+use App\Application\Services\SettingsServiceInterface;
+use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use DateTimeImmutable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
+use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
+use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
+use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
+use Modules\Transparency\Domain\Enums\DocumentStatus;
+use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Domain\Enums\RequestStatus;
+use Modules\Transparency\Domain\Enums\RuleKind;
+use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
+use Modules\Transparency\Tests\Support\CreatesAssemblies;
+use Modules\Transparency\Tests\Support\CreatesBoardMembers;
+use Modules\Transparency\Tests\Support\CreatesGrants;
+use Modules\Transparency\Tests\Support\CreatesRuleVersions;
+use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
+use Tests\Support\Modules\ModuleTestCase;
+
+/**
+ * «Actualizado el …» of each block of `/transparencia`: the display-zone day of the last change to
+ * what the member sees in it. Drafts, and what only the panel shows, never move it.
+ */
+final class BlockUpdatesTest extends ModuleTestCase
+{
+    use ActsWithTransparencyAccounts;
+    use CreatesAssemblies;
+    use CreatesBoardMembers;
+    use CreatesGrants;
+    use CreatesRuleVersions;
+    use CreatesTransparencyDocuments;
+
+    protected ?string $moduleName = 'transparency';
+
+    protected bool $autoEnableModule = true;
+
+    private UserModel $member;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->on('2027-01-10');
+        $this->member = $this->member();
+    }
+
+    public function test_an_empty_portal_has_no_dates(): void
+    {
+        $this->assertSame([], $this->updates());
+    }
+
+    public function test_the_day_is_the_display_zones(): void
+    {
+        // 23:30 UTC on the 10th is 00:30 on the 11th in Madrid
+        $this->travelTo(Carbon::parse('2027-01-10 23:30:00', 'UTC'));
+        $this->document();
+
+        $this->assertSame('2027-01-11', $this->updates()['documents']);
+    }
+
+    public function test_a_draft_document_never_moves_the_date_until_it_is_published(): void
+    {
+        $this->document();
+        $this->on('2027-02-01');
+        $draft = $this->document(['title' => 'Borrador', 'status' => DocumentStatus::Draft->value]);
+        $this->assertSame('2027-01-10', $this->updates()['documents']);
+
+        $this->on('2027-02-05');
+        $draft->update(['title' => 'Otro borrador']);
+        $this->assertSame('2027-01-10', $this->updates()['documents']);
+
+        $this->on('2027-02-10');
+        $draft->update(['status' => DocumentStatus::Published->value]);
+        $this->assertSame('2027-02-10', $this->updates()['documents']);
+    }
+
+    public function test_what_only_the_panel_shows_of_a_document_does_not_move_the_date(): void
+    {
+        $minutes = $this->document();
+        $assembly = $this->assembly(['status' => 'held', 'held_at' => '2026-03-15 18:00:00']);
+        $this->on('2027-02-01');
+
+        // The assembly whose session the minutes record is not in the portal, and saving as it was changes nothing
+        $minutes->update(['assembly_id' => $assembly->id]);
+        $minutes->update(['title' => $minutes->title, 'document_date' => '2026-03-15']);
+
+        $this->assertSame('2027-01-10', $this->updates()['documents']);
+    }
+
+    public function test_approving_minutes_and_withdrawing_the_approval_move_the_date(): void
+    {
+        $minutes = $this->document();
+
+        $this->on('2027-02-01');
+        app(DocumentServiceInterface::class)->approve($minutes->id, '2027-02-01', null);
+        $this->assertSame('2027-02-01', $this->updates()['documents']);
+
+        $this->on('2027-02-03');
+        app(DocumentServiceInterface::class)->withdrawApproval($minutes->id);
+        $this->assertSame('2027-02-03', $this->updates()['documents']);
+    }
+
+    public function test_the_rules_follow_the_versions_in_force_and_proposed_only(): void
+    {
+        $this->inForce(RuleKind::Statutes, '2020-05-01');
+        $this->on('2027-02-01');
+        $draft = $this->draft(RuleKind::InternalRules);
+        $this->repealed(RuleKind::InternalRules, '2010-01-01', '2015-01-01');
+        $this->assertSame('2027-01-10', $this->updates()['rules']);
+
+        $this->on('2027-02-05');
+        app(RuleVersionServiceInterface::class)->propose($draft, new DateTimeImmutable('2027-03-01'));
+        $this->assertSame('2027-02-05', $this->updates()['rules']);
+    }
+
+    public function test_the_board_follows_the_positions_in_force(): void
+    {
+        $president = $this->boardMember('Presidencia', 'Ana Ejemplo');
+        // Written now, shown from the 1st of March on
+        $this->boardMember('Tesorería', 'Luis Ejemplo', ['starts_on' => '2027-03-01']);
+        $this->boardMember('Vocalía', 'Eva Ejemplo', ['ends_on' => '2026-01-01']);
+        $this->assertSame('2027-01-10', $this->updates()['board']);
+
+        // Planning when a position ends and linking an account are the panel's
+        $this->on('2027-02-01');
+        $president->update(['ends_on' => '2027-12-31', 'user_id' => UserModel::factory()->create()->id]);
+        $this->assertSame('2027-01-10', $this->updates()['board']);
+
+        $this->on('2027-03-05');
+        $this->assertSame('2027-03-01', $this->updates()['board']);
+
+        $this->on('2027-03-08');
+        $president->update(['display_name' => 'Ana de Ejemplo']);
+        $this->assertSame('2027-03-08', $this->updates()['board']);
+    }
+
+    public function test_a_draft_resolution_does_not_move_the_grants_and_a_published_one_does(): void
+    {
+        $grant = $this->grant('Ayuntamiento', 2026, 100000);
+        $draft = $this->document(['type' => DocumentType::Other->value, 'status' => DocumentStatus::Draft->value]);
+        $published = $this->document(['type' => DocumentType::Other->value]);
+
+        $this->on('2027-02-01');
+        $grant->update(['resolution_document_id' => $draft->id]);
+        $this->assertSame('2027-01-10', $this->updates()['grants']);
+
+        $this->on('2027-02-05');
+        $draft->update(['status' => DocumentStatus::Published->value]);
+        $this->assertSame('2027-02-05', $this->updates()['grants']);
+
+        $this->on('2027-02-10');
+        $grant->refresh()->update(['resolution_document_id' => $published->id]);
+        $this->assertSame('2027-02-10', $this->updates()['grants']);
+    }
+
+    public function test_the_assembly_follows_what_is_shown_of_it(): void
+    {
+        $assembly = $this->assembly();
+        $draft = $this->document(['title' => 'Convocatoria', 'type' => DocumentType::Notices->value, 'status' => DocumentStatus::Draft->value]);
+
+        $this->on('2027-02-01');
+        // A later one, and a notice still in draft, are not in the block
+        $this->assembly(['held_at' => '2027-06-01 18:00:00']);
+        $assembly->update(['notice_document_id' => $draft->id]);
+        $this->assertSame('2027-01-10', $this->updates()['assembly']);
+
+        $this->on('2027-02-03');
+        $draft->update(['status' => DocumentStatus::Published->value]);
+        $this->assertSame('2027-02-03', $this->updates()['assembly']);
+
+        $this->on('2027-02-05');
+        $assembly->update(['place' => 'Casa de cultura']);
+        $this->assertSame('2027-02-05', $this->updates()['assembly']);
+    }
+
+    public function test_the_association_follows_the_facts_shown_wherever_they_are_written(): void
+    {
+        $settings = app(SettingsServiceInterface::class);
+        $settings->set('legal_entity_name', 'Asociación Lúdica de Ejemplo');
+        $this->assertSame('2027-01-10', $this->updates()['association']);
+
+        // Not one of the facts, and one that is still the core's example
+        $this->on('2027-02-01');
+        $settings->set('legal_entity_phone', '600 000 001');
+        $settings->set('legal_entity_cif', 'G00000000');
+        $this->assertSame('2027-01-10', $this->updates()['association']);
+
+        $this->on('2027-02-05');
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(scope: 'Nacional'));
+        $this->assertSame('2027-02-05', $this->updates()['association']);
+
+        $this->on('2027-02-10');
+        $settings->set('legal_entity_cif', 'G12345678');
+        $this->assertSame('2027-02-10', $this->updates()['association']);
+    }
+
+    public function test_the_introduction_follows_its_text(): void
+    {
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Hola'));
+        $this->on('2027-02-01');
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Hola', scope: 'Nacional'));
+
+        $this->assertSame('2027-01-10', $this->updates()['introduction']);
+    }
+
+    public function test_the_requests_follow_the_members_own_ones(): void
+    {
+        Notification::fake();
+        $requests = app(DocumentRequestServiceInterface::class);
+        $own = $requests->submit($this->member->id, 'Acta de 2024', 'Leerla');
+
+        $this->on('2027-02-01');
+        $requests->submit($this->member()->id, 'Cuentas', 'Revisarlas');
+        $this->assertSame('2027-01-10', $this->updates()['requests']);
+
+        $this->on('2027-02-05');
+        $requests->close($own, $this->member->id, RequestStatus::Granted, 'Publicada.');
+        $this->assertSame('2027-02-05', $this->updates()['requests']);
+    }
+
+    private function on(string $day): void
+    {
+        $this->travelTo(Carbon::parse($day.' 12:00:00', 'UTC'));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function updates(): array
+    {
+        $updates = $this->actingAs($this->member)->get('/transparencia')->assertOk()->inertiaProps('updates');
+        $this->assertIsArray($updates);
+
+        return $updates;
+    }
+}
