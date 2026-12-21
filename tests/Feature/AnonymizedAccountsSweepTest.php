@@ -52,7 +52,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         app(UserServiceInterface::class)->anonymize($account->id);
         $this->assertSame($account->id, BoardMemberModel::query()->findOrFail($entry->id)->user_id);
 
-        $this->artisan('transparency:sweep-anonymized')->assertSuccessful();
+        $this->sweep();
 
         $entry = BoardMemberModel::query()->findOrFail($entry->id);
         $this->assertNull($entry->user_id);
@@ -71,8 +71,8 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         Event::forget(UserAnonymized::class);
         app(UserServiceInterface::class)->anonymize($account->id);
 
-        $this->artisan('transparency:sweep-anonymized')->assertSuccessful();
-        $this->artisan('transparency:sweep-anonymized')->assertSuccessful();
+        $this->sweep();
+        $this->sweep();
 
         $this->assertSame(1, BoardMemberModel::query()->whereNull('user_id')->count());
         $this->assertSame(0, DocumentRequestModel::query()->count());
@@ -85,7 +85,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $request = $this->request($account);
         $account->delete();
 
-        $this->artisan('transparency:sweep-anonymized')->assertSuccessful();
+        $this->sweep();
 
         $this->assertSame($account->id, BoardMemberModel::query()->findOrFail($entry->id)->user_id);
         $this->assertNotNull(DocumentRequestModel::query()->find($request->id));
@@ -100,7 +100,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         Event::forget(UserAnonymized::class);
         app(UserServiceInterface::class)->anonymize($manager->id);
 
-        $this->artisan('transparency:sweep-anonymized')->assertSuccessful();
+        $this->sweep();
 
         $this->assertNull(DocumentRequestModel::query()->findOrFail($request->id)->closed_by);
     }
@@ -111,7 +111,14 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
             ->filter(static fn ($event): bool => str_contains((string) $event->command, 'transparency:sweep-anonymized'));
 
         $this->assertCount(1, $events);
-        $this->assertSame('0 3 * * *', $events->first()->expression);
+        $event = $events->first();
+        $this->assertNotNull($event);
+        $this->assertSame('0 3 * * *', $event->expression);
+    }
+
+    private function sweep(): void
+    {
+        $this->assertSame(0, Artisan::call('transparency:sweep-anonymized'));
     }
 
     private function request(UserModel $member): DocumentRequestModel
