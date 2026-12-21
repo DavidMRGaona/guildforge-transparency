@@ -278,7 +278,9 @@ final class DocumentResourceTest extends ModuleTestCase
     {
         $action = TransparencyDocumentResource::deleteAction(DeleteAction::make())->record($document);
 
-        return (string) $action->getModalDescription();
+        $description = $action->getModalDescription();
+
+        return $description instanceof Htmlable ? $description->toHtml() : (string) $description;
     }
 
     public function test_a_deletion_refused_while_impersonating_keeps_the_document_and_says_why(): void
