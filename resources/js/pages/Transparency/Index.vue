@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import BoardSection from '../../components/BoardSection.vue';
 import DocumentsBlock from '../../components/DocumentsBlock.vue';
 import DocumentRequests from '../../components/DocumentRequests.vue';
+import GrantsBlock from '../../components/GrantsBlock.vue';
 import LinkedText from '../../components/LinkedText.vue';
 import RulesBlock from '../../components/RulesBlock.vue';
 import UpcomingAssembly from '../../components/UpcomingAssembly.vue';
@@ -11,6 +12,7 @@ import type {
     DocumentRequest,
     DocumentRequestLimits,
     PortalDocumentGroup,
+    PortalGrantYear,
     RuleBookSummary,
     TextLines,
     UpcomingAssembly as UpcomingAssemblyData,
@@ -20,7 +22,7 @@ import type {
  * `/transparencia`: the portal, for association members only (the server decides on every
  * request): the introduction the board writes in the settings (nothing when it is empty), then
  * the association's rules, always the first block after it, the assemblies of the next day
- * with one still called (nothing without one), the board and the published documents.
+ * with one still called (nothing without one), the board, the grants received by year and the published documents.
  */
 withDefaults(
     defineProps<{
@@ -29,6 +31,7 @@ withDefaults(
         rules?: RuleBookSummary[];
         assemblies?: UpcomingAssemblyData[];
         board?: BoardEntry[];
+        grants?: PortalGrantYear[];
         documentRequests?: DocumentRequest[];
         requestLimits?: DocumentRequestLimits;
         requestUrl?: string;
@@ -38,6 +41,7 @@ withDefaults(
         rules: () => [],
         assemblies: () => [],
         board: () => [],
+        grants: () => [],
         documentRequests: () => [],
         requestLimits: undefined,
         requestUrl: undefined,
@@ -79,6 +83,8 @@ const { t } = useI18n();
             <UpcomingAssembly v-if="assemblies.length > 0" :assemblies="assemblies" />
 
             <BoardSection v-if="board.length > 0" :entries="board" />
+
+            <GrantsBlock v-if="grants.length > 0" :years="grants" />
 
             <DocumentsBlock :groups="documents" />
 

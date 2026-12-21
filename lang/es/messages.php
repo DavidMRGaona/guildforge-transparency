@@ -90,6 +90,7 @@ return [
             'description' => 'El documento y su fichero se borran y no se pueden recuperar. Si solo quieres que los socios dejen de verlo, despublícalo.',
             'confirmation' => 'Entiendo que el documento y su fichero se borran para siempre',
             'failed' => 'No se ha podido borrar el documento. Inténtalo de nuevo más tarde.',
+            'used_by_grants' => '{1} Una subvención usa este documento como resolución y perderá el vínculo.|[2,*] :count subvenciones usan este documento como resolución y perderán el vínculo.',
             'impersonating' => 'No se puede borrar un documento mientras impersonas a otra cuenta.',
         ],
         'unavailable' => [
@@ -105,6 +106,41 @@ return [
         'media' => [
             'source' => 'Documentos de transparencia',
             'role' => 'Fichero',
+        ],
+    ],
+
+    'grants' => [
+        'navigation' => 'Subvenciones',
+        'model' => [
+            'singular' => 'subvención',
+            'plural' => 'subvenciones',
+        ],
+        'fields' => [
+            'grantor' => 'Organismo que la concede',
+            'purpose' => 'Programa o finalidad',
+            'year' => 'Año',
+            'awarded' => 'Importe concedido',
+            'received' => 'Importe cobrado',
+            'resolution' => 'Resolución',
+        ],
+        'helpers' => [
+            'grantor' => 'Por ejemplo: ayuntamiento, diputación, ministerio.',
+            'purpose' => 'El programa de ayudas o para qué se concede.',
+            'amount' => 'En euros, con coma o punto para los céntimos y sin separador de miles: 1234,56.',
+            'received' => 'Opcional. Déjalo vacío si aún no se ha cobrado o no se sabe. No puede pasar del importe concedido.',
+            'resolution' => 'Opcional. Un documento del archivo. Los socios solo ven el enlace cuando ese documento está publicado.',
+        ],
+        'draft' => 'borrador',
+        'not_recorded' => 'Sin indicar',
+        'filters' => [
+            'year' => 'Año',
+        ],
+        'delete_description' => 'Se borra esta subvención de los registros de la asociación. El documento de la resolución no se borra.',
+        'delete_confirmation' => 'Entiendo que se borra y no se puede deshacer',
+        'validation' => [
+            'amount' => 'Escribe un importe en euros, con dos decimales como máximo y sin signo ni separador de miles: 1234,56.',
+            'awarded_positive' => 'El importe concedido tiene que ser mayor que cero.',
+            'received_above_awarded' => 'El importe cobrado no puede ser mayor que el concedido.',
         ],
     ],
 

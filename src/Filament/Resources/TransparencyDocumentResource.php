@@ -45,6 +45,7 @@ use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\C
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\EditTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\ListTransparencyDocuments;
 use Modules\Transparency\Filament\Support\FileSize;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -260,7 +261,11 @@ final class TransparencyDocumentResource extends BaseResource
     public static function deleteAction(DeleteAction $action): DeleteAction
     {
         return $action
-            ->modalDescription(self::text('delete.description'))
+            ->modalDescription(static function (Model $record): string {
+                $grants = GrantModel::query()->where('resolution_document_id', $record->getKey())->count();
+
+                return self::text('delete.description').($grants > 0 ? ' '.trans_choice('transparency::messages.documents.delete.used_by_grants', $grants, ['count' => $grants]) : '');
+            })
             ->schema([
                 Checkbox::make('confirmation')
                     ->label(self::text('delete.confirmation'))
