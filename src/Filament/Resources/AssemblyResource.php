@@ -1,0 +1,427 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Filament\Resources;
+
+use App\Application\Services\TimezoneServiceInterface;
+use App\Filament\Actions\RowDetailsAction;
+use App\Filament\Resources\BaseResource;
+use App\Filament\Support\PanelNavigationGroup;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+use Modules\Transparency\Domain\AssemblyRules;
+use Modules\Transparency\Domain\Enums\AssemblyKind;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
+use Modules\Transparency\Domain\Enums\DocumentStatus;
+use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\CreateAssembly;
+use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\EditAssembly;
+use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblies;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
+
+/**
+ * «Asociación → Transparencia → Asambleas»: the association's general assemblies, written with
+ * `transparency.manage` (AssemblyPolicy). The date is typed and shown in the display zone and kept
+ * as an instant in the storage zone (Filament's zone is the display one). The portal shows the next
+ * one still called. Cancelling («Desconvocar») and deleting ask for a ticked box; the form never
+ * cancels, so nobody cancels without it.
+ */
+final class AssemblyResource extends BaseResource
+{
+    protected static ?string $model = AssemblyModel::class;
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
+
+    // Under «Transparencia» (group «Asociación», slot 30); among its siblings: rules 10, board 20,
+    // assemblies 30, grants 40, requests 50
+    protected static ?int $navigationSort = 30;
+
+    protected static ?string $slug = 'asambleas';
+
+    public const string CANCEL_ACTION = 'cancelAssembly';
+
+    public static function getNavigationGroup(): string
+    {
+        return PanelNavigationGroup::Association->getLabel();
+    }
+
+    /**
+     * The exact label of the «Transparencia» entry (the documents resource), so both always agree:
+     * a child whose parent label matches nothing does not show.
+     */
+    public static function getNavigationParentItem(): string
+    {
+        return TransparencyDocumentResource::getNavigationLabel();
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return self::text('navigation');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return self::text('model.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return self::text('model.plural');
+    }
+
+    /**
+     * An assembly has no name of its own: «Asamblea general ordinaria del 01/03/2027 19:00»
+     */
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        if (! $record instanceof AssemblyModel) {
+            return parent::getRecordTitle($record);
+        }
+
+        return self::text('record_title', [
+            'title' => $record->kind->title(),
+            'date' => app(TimezoneServiceInterface::class)->format($record->held_at),
+        ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['place'];
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make()
+                ->columns(2)
+                ->schema([
+                    ToggleButtons::make('kind')
+                        ->label(self::text('fields.kind'))
+                        ->options(AssemblyKind::options())
+                        ->default(AssemblyKind::Ordinary->value)
+                        ->inline()
+                        ->required()
+                        ->in(array_keys(AssemblyKind::options())),
+
+                    DateTimePicker::make('held_at')
+                        ->label(self::text('fields.held_at'))
+                        ->helperText(self::text('helpers.held_at'))
+                        ->native(false)
+                        ->seconds(false)
+                        ->displayFormat('d/m/Y H:i')
+                        ->required(),
+
+                    TextInput::make('place')
+                        ->label(self::text('fields.place'))
+                        ->helperText(self::text('helpers.place'))
+                        ->maxLength(AssemblyRules::PLACE_MAX_LENGTH)
+                        ->regex(AssemblyRules::PLAIN_TEXT_PATTERN)
+                        ->requiredWithout('online_url')
+                        ->validationMessages(['required_without' => self::text('validation.place_or_link')]),
+
+                    TextInput::make('online_url')
+                        ->label(self::text('fields.online_url'))
+                        ->helperText(self::text('helpers.online_url'))
+                        ->maxLength(AssemblyRules::ONLINE_URL_MAX_LENGTH)
+                        ->requiredWithout('place')
+                        ->validationMessages(['required_without' => self::text('validation.place_or_link')])
+                        ->rules([self::onlineUrlRule(...)]),
+
+                    Repeater::make('agenda')
+                        ->label(self::text('fields.agenda'))
+                        ->helperText(self::text('helpers.agenda', ['max' => AssemblyRules::AGENDA_MAX_ITEMS]))
+                        ->simple(
+                            TextInput::make('item')
+                                ->label(self::text('fields.agenda_item'))
+                                ->required()
+                                ->maxLength(AssemblyRules::AGENDA_ITEM_MAX_LENGTH)
+                                ->regex(AssemblyRules::PLAIN_TEXT_PATTERN),
+                        )
+                        ->addActionLabel(self::text('actions.add_item'))
+                        ->required()
+                        ->minItems(1)
+                        ->maxItems(AssemblyRules::AGENDA_MAX_ITEMS)
+                        ->reorderable()
+                        ->defaultItems(1)
+                        ->columnSpanFull(),
+
+                    Select::make('notice_document_id')
+                        ->label(self::text('fields.notice'))
+                        ->helperText(self::text('helpers.notice'))
+                        ->options(static fn (?AssemblyModel $record): array => self::noticeOptions($record))
+                        ->native(false)
+                        ->searchable()
+                        ->nullable()
+                        ->in(static fn (?AssemblyModel $record): array => array_keys(self::noticeOptions($record))),
+
+                    ToggleButtons::make('status')
+                        ->label(self::text('fields.status'))
+                        ->helperText(self::text('helpers.status'))
+                        ->options(static fn (?AssemblyModel $record): array => self::statusOptions($record))
+                        ->colors([
+                            AssemblyStatus::Called->value => AssemblyStatus::Called->color(),
+                            AssemblyStatus::Held->value => AssemblyStatus::Held->color(),
+                            AssemblyStatus::Cancelled->value => AssemblyStatus::Cancelled->color(),
+                        ])
+                        ->default(AssemblyStatus::Called->value)
+                        ->inline()
+                        ->required()
+                        ->in(static fn (?AssemblyModel $record): array => array_keys(self::statusOptions($record))),
+                ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('held_at')
+                    ->label(self::text('fields.held_at'))
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable(),
+
+                TextColumn::make('status')
+                    ->label(self::text('fields.status'))
+                    ->badge()
+                    ->formatStateUsing(static fn (AssemblyStatus $state): string => $state->label())
+                    ->color(static fn (AssemblyStatus $state): string => $state->color()),
+
+                TextColumn::make('kind')
+                    ->label(self::text('fields.kind'))
+                    ->formatStateUsing(static fn (AssemblyKind $state): string => $state->label())
+                    ->visibleFrom('sm'),
+
+                TextColumn::make('place')
+                    ->label(self::text('fields.place'))
+                    ->placeholder(self::text('online'))
+                    ->searchable()
+                    ->wrap()
+                    ->visibleFrom('md'),
+
+                TextColumn::make('notice')
+                    ->label(self::text('fields.notice'))
+                    ->state(static fn (AssemblyModel $record): ?string => $record->noticeDocument?->title)
+                    ->placeholder('—')
+                    ->wrap()
+                    ->visibleFrom('xl'),
+            ])
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with('noticeDocument'))
+            ->filters([
+                SelectFilter::make('status')
+                    ->label(self::text('fields.status'))
+                    ->options(AssemblyStatus::options()),
+
+                SelectFilter::make('kind')
+                    ->label(self::text('fields.kind'))
+                    ->options(AssemblyKind::options()),
+
+                SelectFilter::make('when')
+                    ->label(self::text('filters.when'))
+                    ->options([
+                        'upcoming' => self::text('filters.upcoming'),
+                        'past' => self::text('filters.past'),
+                    ])
+                    ->query(self::filterByWhen(...)),
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    RowDetailsAction::make(),
+                    EditAction::make(),
+                    self::cancelAction(),
+                    self::deleteAction(DeleteAction::make()),
+                ]),
+            ])
+            ->defaultSort('held_at', 'desc');
+    }
+
+    /**
+     * @param  Builder<AssemblyModel>  $query
+     * @param  array<string, mixed>  $data
+     * @return Builder<AssemblyModel>
+     */
+    public static function filterByWhen(Builder $query, array $data): Builder
+    {
+        return match ($data['value'] ?? null) {
+            'upcoming' => $query->heldFrom(now()),
+            'past' => $query->heldBefore(now()),
+            default => $query,
+        };
+    }
+
+    /**
+     * «Desconvocar»: only a called assembly, with a dialog and a box to tick. The status changes
+     * only while it is still called, so two people cancelling at once change it once.
+     */
+    public static function cancelAction(): Action
+    {
+        return Action::make(self::CANCEL_ACTION)
+            ->label(self::text('cancel.label'))
+            ->icon('heroicon-o-x-circle')
+            ->color('danger')
+            ->visible(static fn (AssemblyModel $record): bool => $record->status === AssemblyStatus::Called)
+            ->authorize(static fn (AssemblyModel $record): bool => self::canEdit($record))
+            ->modalHeading(self::text('cancel.heading'))
+            ->modalDescription(self::text('cancel.description'))
+            ->modalSubmitActionLabel(self::text('cancel.submit'))
+            ->schema([
+                Checkbox::make('confirmation')
+                    ->label(self::text('cancel.confirmation'))
+                    ->accepted()
+                    ->required(),
+            ])
+            ->successNotificationTitle(self::text('cancel.done'))
+            ->failureNotificationTitle(self::text('cancel.failed'))
+            ->action(static function (AssemblyModel $record, Action $action): void {
+                $changed = AssemblyModel::query()
+                    ->whereKey($record->getKey())
+                    ->where('status', AssemblyStatus::Called->value)
+                    ->update(['status' => AssemblyStatus::Cancelled->value]);
+
+                $record->refresh();
+
+                $changed === 1 ? $action->success() : $action->failure();
+            });
+    }
+
+    /**
+     * Deleting cannot be undone: a dialog with a box to tick
+     */
+    public static function deleteAction(DeleteAction $action): DeleteAction
+    {
+        return $action
+            ->modalDescription(self::text('delete.description'))
+            ->schema([
+                Checkbox::make('confirmation')
+                    ->label(self::text('delete.confirmation'))
+                    ->accepted()
+                    ->required(),
+            ]);
+    }
+
+    /**
+     * The form's state as it is kept: trimmed texts, a blank one as nothing, the link as the rule
+     * keeps it and the agenda as a list of cleaned lines.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalise(array $data): array
+    {
+        $place = is_string($data['place'] ?? null) ? trim($data['place']) : '';
+        $notice = $data['notice_document_id'] ?? null;
+
+        return [
+            ...$data,
+            'place' => $place !== '' ? $place : null,
+            'online_url' => AssemblyRules::onlineUrl($data['online_url'] ?? null),
+            'agenda' => AssemblyRules::agenda($data['agenda'] ?? []),
+            'notice_document_id' => is_string($notice) && $notice !== '' ? Str::lower($notice) : null,
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListAssemblies::route('/'),
+            'create' => CreateAssembly::route('/create'),
+            'edit' => EditAssembly::route('/{record}/edit'),
+        ];
+    }
+
+    /**
+     * The notices of the archive, newest first, published or not (a notice is often published
+     * after the assembly is written down); the one the assembly already holds is kept even if it
+     * is no longer a notice, so the form can still be saved.
+     *
+     * @return array<string, string>
+     */
+    private static function noticeOptions(?AssemblyModel $record): array
+    {
+        $documents = TransparencyDocumentModel::query()
+            ->where(static function (Builder $query) use ($record): void {
+                $query->where('type', DocumentType::Notices->value);
+
+                if ($record?->notice_document_id !== null) {
+                    $query->orWhereKey($record->notice_document_id);
+                }
+            })
+            ->orderByDesc('document_date')
+            ->orderByDesc('created_at')
+            ->get(['id', 'title', 'document_date', 'status']);
+
+        $options = [];
+
+        foreach ($documents as $document) {
+            $options[$document->id] = self::text($document->status === DocumentStatus::Draft ? 'notice_option_draft' : 'notice_option', [
+                'title' => $document->title,
+                'date' => $document->document_date->format('d/m/Y'),
+            ]);
+        }
+
+        return $options;
+    }
+
+    /**
+     * Called and held; cancelled only for an assembly that already is, so it can be kept so or
+     * called again. Cancelling itself is the action with its box.
+     *
+     * @return array<string, string>
+     */
+    private static function statusOptions(?AssemblyModel $record): array
+    {
+        $options = [
+            AssemblyStatus::Called->value => AssemblyStatus::Called->label(),
+            AssemblyStatus::Held->value => AssemblyStatus::Held->label(),
+        ];
+
+        if ($record?->getOriginal('status') === AssemblyStatus::Cancelled) {
+            $options[AssemblyStatus::Cancelled->value] = AssemblyStatus::Cancelled->label();
+        }
+
+        return $options;
+    }
+
+    private static function onlineUrlRule(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                return;
+            }
+
+            if (AssemblyRules::onlineUrl($value) === null) {
+                $fail(self::text('validation.online_url'));
+            }
+        };
+    }
+
+    /**
+     * @param  array<string, string|int>  $replace
+     */
+    private static function text(string $key, array $replace = []): string
+    {
+        return (string) __('transparency::messages.assemblies.'.$key, $replace);
+    }
+}

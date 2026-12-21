@@ -15,6 +15,7 @@ use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
 use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
+use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
@@ -23,7 +24,8 @@ use Modules\Transparency\Domain\ValueObjects\RequestText;
 /**
  * `/transparencia`, for association members only (EnsureAssociationMember decides before this runs):
  * the portal: the introduction written in the settings, already cut on the server into lines of text
- * and links, the association's rules (statutes and internal rules) in force, the board's positions
+ * and links, the association's rules (statutes and internal rules) in force, the next assembly still
+ * called, the board's positions
  * in force today and the published documents grouped by kind.
  */
 final class TransparencyPortalController extends Controller
@@ -32,6 +34,7 @@ final class TransparencyPortalController extends Controller
         Request $request,
         PortalSettingsInterface $settings,
         RuleBookReaderInterface $rules,
+        PortalAssembliesInterface $assemblies,
         BoardRosterInterface $board,
         PublishedDocumentsInterface $documents,
         DocumentRequestServiceInterface $requests,
@@ -41,6 +44,8 @@ final class TransparencyPortalController extends Controller
             'introduction' => $settings->introduction()->lines(),
             'rules' => array_map(static fn (RuleBookSummaryDTO $summary): array => $summary->toArray(), $rules->summaries()),
             'documents' => array_map(static fn (PortalDocumentGroupDTO $group): array => $group->toArray(), $documents->groups()),
+            // «Próxima asamblea»: the next one still called, or nothing
+            'assembly' => $assemblies->next()?->toArray(),
             'board' => array_map(static fn (BoardEntryDTO $entry): array => $entry->toArray(), $board->current($request->user())),
             // «Pedir documentación»: only the signed-in member's own requests, never anybody else's
             'documentRequests' => array_map(

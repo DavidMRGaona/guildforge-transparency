@@ -7,7 +7,7 @@ return [
 
     'permissions' => [
         'manage' => 'Manage the transparency portal',
-        'manage_description' => 'Manage the documents, the association rules (statutes and internal rules), the board of directors, the requests for documentation and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
+        'manage_description' => 'Manage the documents, the association rules (statutes and internal rules), the board of directors, the assemblies, the requests for documentation and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
     ],
 
     'portal' => [
@@ -143,6 +143,78 @@ return [
         'delete_confirmation' => 'I understand it is removed from the history and cannot be undone',
         'validation' => [
             'account' => 'That account cannot be linked.',
+        ],
+    ],
+    'assemblies' => [
+        'navigation' => 'Assemblies',
+        'model' => [
+            'singular' => 'assembly',
+            'plural' => 'assemblies',
+        ],
+        'record_title' => ':title of :date',
+        'kinds' => [
+            'ordinary' => 'Ordinary',
+            'extraordinary' => 'Extraordinary',
+        ],
+        'titles' => [
+            'ordinary' => 'Ordinary general assembly',
+            'extraordinary' => 'Extraordinary general assembly',
+        ],
+        'statuses' => [
+            'called' => 'Called',
+            'held' => 'Held',
+            'cancelled' => 'Cancelled',
+        ],
+        'fields' => [
+            'kind' => 'Kind',
+            'held_at' => 'Date and time',
+            'place' => 'Place',
+            'online_url' => 'Link to attend online',
+            'agenda' => 'Agenda',
+            'agenda_item' => 'Item',
+            'notice' => 'Notice',
+            'status' => 'Status',
+        ],
+        'helpers' => [
+            'held_at' => 'In the site\'s time.',
+            'place' => 'Address or room. If it is online only, leave it empty and write the link.',
+            'online_url' => 'Optional when there is a place. https:// addresses only.',
+            'agenda' => 'One item per line, in order and without formatting. Up to :max items.',
+            'notice' => 'Optional. A notice from the archive; members only see it when it is published.',
+            'status' => 'The portal shows the next called assembly. To cancel it, use the «Cancel» action.',
+        ],
+        'notice_option' => ':title (:date)',
+        'notice_option_draft' => ':title (:date, draft)',
+        'online' => 'Online',
+        'filters' => [
+            'when' => 'Date',
+            'upcoming' => 'To be held',
+            'past' => 'Past',
+        ],
+        'actions' => [
+            'add_item' => 'Add an item',
+        ],
+        'calendar' => [
+            'agenda' => 'Agenda:',
+            'online' => 'Link to attend online: :url',
+            'file' => 'assembly',
+        ],
+        'cancel' => [
+            'label' => 'Cancel',
+            'heading' => 'Cancel the assembly',
+            'description' => 'The assembly is no longer shown in the portal and can no longer be added to a calendar. If the date changes, edit it instead of cancelling it.',
+            'confirmation' => 'I understand that the assembly is cancelled',
+            'submit' => 'Cancel the assembly',
+            'done' => 'Assembly cancelled',
+            'failed' => 'The assembly was no longer called.',
+        ],
+        'delete' => [
+            'description' => 'The assembly is deleted and cannot be recovered. If it will not be held, cancel it instead so there is a record of it.',
+            'confirmation' => 'I understand that the assembly is deleted for good',
+        ],
+        'validation' => [
+            'place_or_link' => 'Write the place, the link to attend online or both.',
+            'online_url' => 'Write a full address starting with https://.',
         ],
     ],
     'requests' => [
