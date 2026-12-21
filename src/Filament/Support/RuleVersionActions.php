@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Support;
 
+use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
 use Closure;
 use DateTimeImmutable;
 use Filament\Actions\Action;
@@ -33,7 +34,7 @@ final class RuleVersionActions
      */
     public static function all(): array
     {
-        return [self::propose(), self::withdraw(), self::bringIntoForce(), self::repeal(), self::recordAsRepealed(), self::delete()];
+        return [self::propose(), self::withdraw(), self::bringIntoForce(), self::repeal(), self::recordAsRepealed(), ...RuleVersionCopyActions::all(), self::delete()];
     }
 
     public static function propose(): Action
@@ -188,6 +189,10 @@ final class RuleVersionActions
                     app(RuleVersionServiceInterface::class)->delete((string) $record->getKey());
                 } catch (RuleVersionRefusedException $exception) {
                     Notification::make()->danger()->title($exception->reason->message())->send();
+                    $action->halt();
+                } catch (PrivateFileRefusedException $exception) {
+                    // The copy could not be let go of (while impersonating): nothing was deleted
+                    Notification::make()->danger()->title($exception->userMessage())->send();
                     $action->halt();
                 } catch (RuleVersionNotFoundException) {
                     // Already gone: nothing left to delete

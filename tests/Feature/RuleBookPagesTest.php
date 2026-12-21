@@ -167,7 +167,7 @@ final class RuleBookPagesTest extends ModuleTestCase
                     [
                         'kind' => 'statutes',
                         'url' => '/transparencia/estatutos',
-                        'inForce' => ['name' => 'Estatutos de 2026', 'approvedOn' => '2026-05-01', 'registeredOn' => '2026-07-01'],
+                        'inForce' => ['name' => 'Estatutos de 2026', 'approvedOn' => '2026-05-01', 'registeredOn' => '2026-07-01', 'copyUrl' => null],
                         'proposal' => null,
                     ],
                     [

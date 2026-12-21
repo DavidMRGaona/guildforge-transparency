@@ -160,6 +160,14 @@ const statusClasses: Record<RuleVersionSummary['status'], string> = {
                             }}
                         </template>
                     </p>
+                    <p v-if="book.current.copyUrl" class="mt-1">
+                        <a
+                            :href="book.current.copyUrl"
+                            class="rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                            data-testid="transparency-rules-copy"
+                            >{{ t('transparency.rules.copy') }}</a
+                        >
+                    </p>
                     <p v-if="book.current.status === 'repealed' && book.current.repealedOn">
                         {{
                             t('transparency.rules.page.repealedOn', {

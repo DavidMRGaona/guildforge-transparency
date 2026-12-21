@@ -57,6 +57,13 @@ function day(value: string | null): string {
                             })
                         }}
                     </p>
+                    <a
+                        v-if="rule.inForce.copyUrl"
+                        :href="rule.inForce.copyUrl"
+                        class="mt-1 self-start text-sm rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        :data-testid="`transparency-rules-copy-${rule.kind}`"
+                        >{{ t('transparency.rules.copy') }}</a
+                    >
                 </template>
                 <p v-else class="mt-1 text-sm text-base-muted">
                     {{ t('transparency.rules.block.noneInForce') }}

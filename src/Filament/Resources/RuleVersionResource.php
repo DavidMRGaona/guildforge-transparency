@@ -13,6 +13,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -23,6 +24,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Number;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Rules\RuleTextParser;
@@ -118,6 +120,13 @@ final class RuleVersionResource extends BaseResource
                         ->required()
                         ->live()
                         ->disabledOn('edit'),
+
+                    TextEntry::make('copy')
+                        ->label((string) __('transparency::messages.rules.copy.field'))
+                        ->state(static fn (?RuleVersionModel $record): string => $record?->copy_bytes === null
+                            ? (string) __('transparency::messages.rules.copy.none')
+                            : (string) __('transparency::messages.rules.copy.present', ['size' => (string) Number::fileSize($record->copy_bytes, 1)]))
+                        ->visibleOn('edit'),
                 ]),
 
             Section::make(self::text('sections.dates'))

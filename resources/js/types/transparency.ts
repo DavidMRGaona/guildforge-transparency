@@ -77,7 +77,13 @@ export type RuleVersionStatus = 'proposed' | 'in_force' | 'repealed';
 export interface RuleBookSummary {
     kind: RuleKind;
     url: string;
-    inForce: { name: string; approvedOn: string | null; registeredOn: string | null } | null;
+    inForce: {
+        name: string;
+        approvedOn: string | null;
+        registeredOn: string | null;
+        /** The PDF of its certified or registered copy, when it has one */
+        copyUrl: string | null;
+    } | null;
     proposal: { assemblyOn: string | null } | null;
 }
 
@@ -90,6 +96,8 @@ export interface RuleVersionSummary {
     approvedOn: string | null;
     registeredOn: string | null;
     repealedOn: string | null;
+    /** The PDF of its certified or registered copy, when it has one */
+    copyUrl: string | null;
 }
 
 /** A piece of an article's text: a paragraph, or a list whose items may keep their marker («a)», «1.») */
