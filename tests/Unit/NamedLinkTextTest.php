@@ -120,6 +120,8 @@ final class NamedLinkTextTest extends TestCase
         yield 'an address in numbers after a low line' => ['IP_[192.0.2.10](https://evil.example)'];
         yield 'an address in numbers with a mark on a dot' => ["[192.\u{0323}0.2.10](https://evil.example)"];
         yield 'an address in numbers with a mark on a number' => ["[192\u{0323}.0.2.10](https://evil.example)"];
+        yield 'an address in numbers with a mark between two digits' => ["[1\u{0323}92.0.2.10](https://evil.example)"];
+        yield 'an address in numbers with a mark in every group' => ["[19\u{0323}2.0\u{0323}.2.1\u{0323}0\u{0323}](https://evil.example)"];
         yield 'an address passing for a scheme' => ['[bank.example](https://evil.example)://evil.example'];
         yield 'an address passing for a scheme in the name' => ['[bank.example://evil.example](https://evil.example)'];
         yield 'the address of its attacker passing for a scheme' => ['[evil.example://bank.example](https://evil.example)'];
