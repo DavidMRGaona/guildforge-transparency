@@ -133,6 +133,22 @@ final class TitlePhrase
             && in_array(mb_strtolower($last), [...self::LINKS, ...self::ARTICLES], true);
     }
 
+    /**
+     * The line may go on with the mention of an article right below: «según el», «EN EL», «el 5 y».
+     * Only the words that come before one, since whoever forgot the end of a text may leave it at
+     * any other («como dice la letra a»), and then what comes next is a real article.
+     *
+     * @param  bool  $rightBelow  there is no blank line between them
+     */
+    public static function mayMentionBelow(string $line, bool $rightBelow): bool
+    {
+        $words = explode(' ', trim($line));
+        $last = end($words);
+
+        return in_array(mb_strtolower($last), ['el', 'del', 'al', 'los', 'la', 'las', 'según'], true)
+            || ($rightBelow && in_array($last, ['y', 'Y', 'o'], true));
+    }
+
     /** The first line of a title ends, or the second one starts, with a word that needs the other */
     public static function goesOn(string $first, string $second): bool
     {

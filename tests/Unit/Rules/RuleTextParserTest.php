@@ -587,6 +587,7 @@ final class RuleTextParserTest extends TestCase
         foreach ([
             "Pierden la condición según el\nArt 7. También por impago.",
             "El derecho lo reconoce el\nArt 22 CE\ny la ley.",
+            "Lo dicen el artículo 5 y\nArtículo 6. También la ley.",
             "Se aplican los\nArt 5-7 de la ley.",
             "SE RIGE POR LO DISPUESTO EN EL\nARTÍCULO 5 DE LA LEY ORGÁNICA 1/2002.",
             "Lo desarrolla el\nCAPÍTULO II. Fines, de la ley.",
@@ -605,6 +606,31 @@ final class RuleTextParserTest extends TestCase
         // «Grupo A» is not left hanging, nor is a title without a text
         $this->assertCount(2, RuleTextParser::parse("Artículo 1. Grupos.\nEl primero es el Grupo A\nArtículo 2. Fines.\nJugar.")->articles);
         $this->assertCount(2, RuleTextParser::parse("ART 1. USO DE\nART 2. FINES\nJugar.")->articles);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, list<string>}>
+     */
+    public static function unfinishedArticles(): iterable
+    {
+        yield 'a letter' => ["La expulsión se decide como dice la letra a\n\nArtículo 8. Cuotas.\nLas fija la asamblea.", ['Artículo 7', 'Artículo 8'], []];
+        yield 'a preposition' => ["El club tiene su sede en\nArtículo 8. Cuotas.\nLas fija la asamblea.", ['Artículo 7', 'Artículo 8'], []];
+        yield 'a conjunction and a blank line' => ["Se presta con fianza y\n\nDISPOSICIÓN FINAL\nRige desde hoy.", ['Artículo 7', 'Disposición final'], []];
+        yield 'a list' => ["- Cada mes, una\n- En agosto, una\nArtículo 8. Cuotas.\nLas fija la asamblea.", ['Artículo 7', 'Artículo 8'], []];
+        yield 'a chapter' => ["Los avisos se ponen en el tablón y por\nCAPÍTULO II. CUOTAS\nArtículo 8. Pago.\nCada mes.", ['Artículo 7', 'Artículo 8'], ['Capítulo II. CUOTAS']];
+    }
+
+    /**
+     * @param  list<string>  $labels
+     * @param  list<string>  $headings
+     */
+    #[DataProvider('unfinishedArticles')]
+    public function test_a_text_without_its_end_never_swallows_what_comes_next(string $text, array $labels, array $headings): void
+    {
+        $parsed = RuleTextParser::parse("Artículo 7. Varios.\n".$text);
+
+        $this->assertSame($labels, array_map(static fn (ParsedArticle $article): string => $article->label, $parsed->articles));
+        $this->assertSame($headings, $parsed->articles[1]->headings);
     }
 
     public function test_the_end_of_a_title_left_hanging_is_joined_even_with_no_text_below(): void
@@ -844,5 +870,21 @@ final class RuleTextParserTest extends TestCase
         $this->expectExceptionObject(new RuleTextNotRecognisedException(RuleTextRefusal::TooManyArticles));
 
         RuleTextParser::parse($text);
+    }
+
+    public function test_too_many_articles_are_refused_without_reading_them_all(): void
+    {
+        $text = str_repeat("Artículo 1.\n", 16_000);
+        $start = hrtime(true);
+
+        try {
+            RuleTextParser::parse($text);
+            $this->fail('Too many articles were accepted');
+        } catch (RuleTextNotRecognisedException $exception) {
+            $this->assertSame(RuleTextRefusal::TooManyArticles, $exception->reason);
+        }
+
+        // Looking for a free anchor for each one took many seconds
+        $this->assertLessThan(3.0, (hrtime(true) - $start) / 1e9);
     }
 }

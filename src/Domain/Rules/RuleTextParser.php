@@ -243,7 +243,7 @@ final class RuleTextParser
             }
 
             // «…según el» and, below, «Artículo 7…»: the sentence goes on, nothing starts there
-            $goesOn = $this->isLeftHanging($index);
+            $goesOn = $this->mayBeMentioned($index);
 
             $heading = $goesOn ? null : $this->heading($index);
             if ($heading !== null) {
@@ -282,10 +282,6 @@ final class RuleTextParser
             throw new RuleTextNotRecognisedException(RuleTextRefusal::NoArticles);
         }
 
-        if (count($this->articles) > self::MAX_ARTICLES) {
-            throw new RuleTextNotRecognisedException(RuleTextRefusal::TooManyArticles);
-        }
-
         $empty = [];
         foreach ($this->articles as $article) {
             if ($article->body === '') {
@@ -310,8 +306,8 @@ final class RuleTextParser
         );
     }
 
-    /** The text of the article being read stops above the line at a word that needs the next one */
-    private function isLeftHanging(int $index): bool
+    /** The text of the article being read stops above the line where the mention of an article would go */
+    private function mayBeMentioned(int $index): bool
     {
         if ($this->current === null || $this->current['lines'] === []) {
             return false;
@@ -323,7 +319,7 @@ final class RuleTextParser
         }
 
         // On the article's own line it may be a title cut short («ART 1. USO DE»), not a sentence
-        return TitlePhrase::isLeftHanging($this->lines[$above])
+        return TitlePhrase::mayMentionBelow($this->lines[$above], $above === $index - 1)
             && ($above > $this->openedAt || TitlePhrase::isSentence($this->current['lines'][0]));
     }
 
@@ -434,6 +430,10 @@ final class RuleTextParser
             anchor: $this->anchor($label),
         );
         $this->current = null;
+
+        if (count($this->articles) > self::MAX_ARTICLES) {
+            throw new RuleTextNotRecognisedException(RuleTextRefusal::TooManyArticles);
+        }
     }
 
     /**
