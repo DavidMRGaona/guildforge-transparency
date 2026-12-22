@@ -116,7 +116,9 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 
 ## Solicitudes de documentación
 
-En *Asociación → Transparencia → Solicitudes de documentación*, quien gestiona el portal responde a lo que piden los socios con «Atender» o «Rechazar», siempre con un texto que el socio lee en el portal. Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla.
+Con «Pedir documentación», un socio pide a la junta un documento que no está publicado y dice para qué lo necesita. Cada socio ve solo las suyas, con un límite de 5 por hora y 20 al día por cuenta.
+
+En *Asociación → Transparencia → Solicitudes de documentación*, quien gestiona el portal responde a lo que piden los socios con «Atender» o «Rechazar», siempre con un texto que el socio lee en el portal. Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
 
 ## Propuestas para el orden del día
 
@@ -195,14 +197,6 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
 - En `/transparencia` los socios ven el bloque «Subvenciones y ayudas públicas» por año, del más reciente al más antiguo, con el total concedido de cada año y el total cobrado si alguna ficha lo tiene. Sin fichas, el bloque no aparece.
 - La resolución solo se enlaza mientras ese documento está publicado; la descarga es la de los demás documentos.
 - Este bloque ordena la información para los socios; por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, porque no es público.
-
-## Solicitudes de documentación
-
-Con «Pedir documentación», un socio pide a la junta un documento que no está publicado y dice para qué lo necesita. Se gestionan en *Asociación → Transparencia → Solicitudes de documentación*, con el número de pendientes en el menú.
-
-- Atender o rechazar una solicitud pide una respuesta por escrito, que el socio lee en el portal. Una solicitud cerrada no se vuelve a abrir. El portal no envía ficheros.
-- Cada socio ve solo las suyas. Límite de 5 por hora y 20 al día por cuenta.
-- Quien gestiona el portal recibe un aviso con cada solicitud, y el socio cuando se cierra la suya: en la campana y por correo, activos por defecto y con su interruptor en «Solicitudes de documentación».
 
 ## Ayuda
 
