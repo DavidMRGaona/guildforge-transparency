@@ -95,8 +95,8 @@ final readonly class AssemblyPlan
     }
 
     /**
-     * Whether calling this one off is told by it, and not by the one members were told of: its last call
-     * is later. Not when its first call is another one while theirs is still to come: they look for the
+     * Whether calling this one off is told by it, and not by the one members were told of: the portal
+     * already showed it, and its last call is later. Not when its first call is another one while theirs is still to come: they look for the
      * date they know. Nor without a second call on either side: only the date they know counts then.
      */
     public function replacesWhenCalledOff(self $known, DateTimeImmutable $now): bool
@@ -112,8 +112,18 @@ final readonly class AssemblyPlan
         return array_any([$this->heldAt, $this->secondCallAt], static fn (?DateTimeImmutable $call): bool => $call instanceof DateTimeImmutable && $call > $now && $call <= $instant);
     }
 
+    public function called(): self
+    {
+        return $this->as(AssemblyStatus::Called);
+    }
+
     public function cancelled(): self
     {
-        return new self($this->kind, $this->heldAt, $this->secondCallAt, $this->place, $this->onlineUrl, AssemblyStatus::Cancelled);
+        return $this->as(AssemblyStatus::Cancelled);
+    }
+
+    private function as(AssemblyStatus $status): self
+    {
+        return new self($this->kind, $this->heldAt, $this->secondCallAt, $this->place, $this->onlineUrl, $status);
     }
 }

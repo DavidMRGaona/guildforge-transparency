@@ -50,6 +50,7 @@ use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblie
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Filament\Support\VisibleTextRule;
+use Modules\Transparency\Infrastructure\Notices\AssemblyNews;
 use Modules\Transparency\Infrastructure\Notices\Models\AssemblyNoticeModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
@@ -252,6 +253,8 @@ final class AssemblyResource extends BaseResource
             ->label(self::text('actions.clear_'.$field))
             ->icon('heroicon-m-x-mark')
             ->color('gray')
+            // The button goes with the date: whoever is on it goes to the field, not to the top of the page
+            ->extraAttributes(['x-on:click' => "\$el.closest('.fi-input-wrp')?.querySelector('.fi-fo-date-time-picker-trigger')?.focus()"])
             ->visible(static fn (Get $get): bool => filled($get($field)))
             ->action(static fn (Set $set): mixed => $set($field, null));
     }
@@ -498,19 +501,16 @@ final class AssemblyResource extends BaseResource
     }
 
     /**
-     * Called and its last call has not started, now or as members last heard of it (a change of it may
-     * still be waiting): they are told when it is cancelled or deleted.
+     * Cancelling or deleting it tells the members, or would if they had heard of it: the box to say
+     * nothing goes with it.
      */
     private static function isStillToCome(AssemblyModel $record): bool
     {
-        if ($record->status !== AssemblyStatus::Called) {
-            return false;
-        }
+        $plan = $record->plan();
+        $notice = AssemblyNoticeModel::query()->find($record->id);
 
-        $now = now()->toDateTimeImmutable();
-        $known = AssemblyNoticeModel::query()->find($record->id)?->announced();
-
-        return ! $record->plan()->isPast($now) || ($known?->status === AssemblyStatus::Called && ! $known->isPast($now));
+        return ($plan->status === AssemblyStatus::Called && ! $plan->isPast(now()->toDateTimeImmutable()))
+            || ($notice instanceof AssemblyNoticeModel && AssemblyNews::ofCallingOff($notice, $plan) instanceof AssemblyNews);
     }
 
     /**

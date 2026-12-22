@@ -70,21 +70,20 @@ final class AssemblyNotices implements AssemblyNoticesInterface
                 $notice->save();
             }
 
-            if ($assembly?->status !== AssemblyStatus::Called) {
-                $this->readBeforeItWasCalledOff($notice, $before);
-            }
-
             $now = AssemblyNews::planOf($assembly, $notice);
+            $isCalledOff = $now?->status === AssemblyStatus::Cancelled && $before instanceof AssemblyPlan;
             $news = null;
 
-            if ($before?->status === AssemblyStatus::Held && $now?->status === AssemblyStatus::Cancelled) {
-                // It took place: cancelling or deleting it afterwards calls nothing off
-                $notice->announce($now);
-                $notice->save();
-            } elseif ($this->silent > 0) {
+            if ($this->silent > 0) {
                 $this->takeAsTold($notice, $now);
+            } elseif ($isCalledOff) {
+                $news = AssemblyNews::ofCallingOff($notice, $before);
             } else {
                 $news = AssemblyNews::between($notice, $now);
+            }
+
+            if ($isCalledOff) {
+                $this->keepWhatIsCalledOff($notice, $assembly, $news);
             }
 
             if ($news instanceof AssemblyNews) {
@@ -114,20 +113,20 @@ final class AssemblyNotices implements AssemblyNoticesInterface
     }
 
     /**
-     * Called off with a change still waiting: the portal already showed members a later last call than
-     * the one they were told, so that is the assembly they may still go to, and the one called off.
+     * What members were told changes only when a notice goes out or a save is silent, so called again
+     * they hear of whatever is still different. Two things the job sending cannot work out later: that
+     * there is nothing to tell although a change was waiting, and what a deleted assembly was like,
+     * which nobody can call again.
      */
-    private function readBeforeItWasCalledOff(AssemblyNoticeModel $notice, ?AssemblyPlan $before): void
+    private function keepWhatIsCalledOff(AssemblyNoticeModel $notice, ?AssemblyModel $assembly, ?AssemblyNews $news): void
     {
-        $known = $notice->announced();
-
-        if ($known?->status === AssemblyStatus::Called
-            && $before?->status === AssemblyStatus::Called
-            && $before->replacesWhenCalledOff($known, now()->toDateTimeImmutable())
-            && $this->settings->shows(PortalBlock::Assembly)) {
-            $notice->announce($before);
-            $notice->save();
+        if (! $news instanceof AssemblyNews) {
+            $notice->fill(['wait_id' => null, 'due_at' => null]);
+        } elseif (! $assembly instanceof AssemblyModel) {
+            $notice->announce($news->plan->called());
         }
+
+        $notice->save();
     }
 
     /**

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Notices;
 
+use DateTimeImmutable;
 use DateTimeInterface;
 use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Notices\AssemblyPlan;
 use Modules\Transparency\Infrastructure\Notices\Models\AssemblyNoticeModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
@@ -51,9 +53,39 @@ final readonly class AssemblyNews
             return $now->told()->isPastSince($before->told(), $time) ? null : new self($kind, $now, $before);
         }
 
-        $plan = $kind === AssemblyNoticeKind::Cancelled && $before instanceof AssemblyPlan ? $before->cancelled() : $now;
+        if ($kind === AssemblyNoticeKind::Cancelled && $before instanceof AssemblyPlan) {
+            return self::callingOff($before, $now, $time);
+        }
 
-        return $plan->isPast($time) ? null : new self($kind, $plan, null);
+        return $now->isPast($time) ? null : new self($kind, $now, null);
+    }
+
+    /**
+     * What there is to tell when an assembly is cancelled or deleted; null when nobody expects it any
+     * more. One that was already marked as held, or whose cancellation told nobody, took place or was
+     * over as far as they know, unless they are still to go to its first call.
+     *
+     * @param  AssemblyPlan  $row  as it was stored until then: cancelling keeps its dates
+     */
+    public static function ofCallingOff(AssemblyNoticeModel $notice, AssemblyPlan $row): ?self
+    {
+        $known = $notice->announced();
+        $time = now()->toDateTimeImmutable();
+
+        if ($known?->status !== AssemblyStatus::Called) {
+            return null;
+        }
+
+        $isExpected = $row->status === AssemblyStatus::Called || ($row->status === AssemblyStatus::Cancelled && $notice->wait_id !== null);
+
+        return $isExpected || $known->heldAt > $time ? self::callingOff($known, $row, $time) : null;
+    }
+
+    private static function callingOff(AssemblyPlan $known, AssemblyPlan $row, DateTimeImmutable $time): ?self
+    {
+        $plan = $row->replacesWhenCalledOff($known, $time) ? $row : $known;
+
+        return $plan->isPast($time) ? null : new self(AssemblyNoticeKind::Cancelled, $plan->cancelled(), null);
     }
 
     /**

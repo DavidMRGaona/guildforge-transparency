@@ -334,6 +334,46 @@ final class AssemblyNoticesTest extends ModuleTestCase
         ], array_map($this->bodyOf(...), $this->notices()));
     }
 
+    /**
+     * @return iterable<string, array{AssemblyStatus, array<string, string>, int, int, list<AssemblyNoticeKind>}>
+     */
+    public static function calledAgain(): iterable
+    {
+        [$called, $changed, $cancelled] = [AssemblyNoticeKind::Called, AssemblyNoticeKind::Changed, AssemblyNoticeKind::Cancelled];
+
+        foreach (['alone' => [], 'with another place' => ['place' => 'Biblioteca']] as $name => $extra) {
+            yield 'cancelled and back at once, '.$name => [AssemblyStatus::Cancelled, $extra, 2, 2, [$called, $changed]];
+            yield 'cancelled and back once told, '.$name => [AssemblyStatus::Cancelled, $extra, 2, 12, [$called, $cancelled, $called]];
+            yield 'cancelled once told of the change, '.$name => [AssemblyStatus::Cancelled, $extra, 12, 2, [$called, $changed]];
+            yield 'held and back at once, '.$name => [AssemblyStatus::Held, $extra, 2, 2, [$called, $changed]];
+            yield 'held and back later, '.$name => [AssemblyStatus::Held, $extra, 2, 12, [$called, $changed]];
+            yield 'held once told of the change, '.$name => [AssemblyStatus::Held, $extra, 12, 12, [$called, $changed]];
+        }
+    }
+
+    /**
+     * Marked by mistake with a new second call still waiting, and called again: members hear of
+     * whatever is different from what they were told, once.
+     *
+     * @param  array<string, string>  $extra
+     * @param  list<AssemblyNoticeKind>  $told
+     */
+    #[DataProvider('calledAgain')]
+    public function test_a_change_is_never_lost_by_marking_the_assembly_and_calling_it_again(AssemblyStatus $status, array $extra, int $before, int $after, array $told): void
+    {
+        $assembly = $this->assemblyMembersKnow();
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:05:00', 'UTC'));
+
+        $assembly->update(['second_call_at' => '2027-03-02 18:00:00', ...$extra]);
+        $this->after($before);
+        $assembly->update(['status' => $status]);
+        $this->after($after);
+        $assembly->update(['status' => AssemblyStatus::Called]);
+        $this->after(60);
+
+        $this->assertSame($told, $this->told());
+    }
+
     public function test_a_change_that_cannot_wait_for_the_second_call_is_told_at_once(): void
     {
         $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
