@@ -343,6 +343,7 @@ return [
         'still_called' => [
             'heading' => '{1} One past assembly is still marked as called|[2,*] :count past assemblies are still marked as called',
             'description' => '{1} Members do not see it under “Past assemblies” until you mark it as held. If it did not take place, cancel it.|[2,*] Members do not see them under “Past assemblies” until you mark them as held. If one did not take place, cancel it.',
+            'all' => 'See the :count assemblies',
         ],
         'calendar' => [
             'agenda' => 'Agenda:',
@@ -360,11 +361,13 @@ return [
         ],
         'delete' => [
             'description' => 'The assembly is deleted and cannot be recovered. If it will not be held, cancel it instead so there is a record of it.',
+            'minutes' => '{1} Its minutes are not deleted: they lose the link with the assembly and stay under “Documents”.|[2,*] Its :count minutes are not deleted: they lose the link with the assembly and stay under “Documents”.',
             'confirmation' => 'I understand that the assembly is deleted for good',
         ],
         'validation' => [
             'place_or_link' => 'Write the place, the link to attend online or both.',
             'online_url' => 'Write a full address starting with https://.',
+            'held_not_started' => 'An assembly can only be held once it has started. Check the date or the status.',
         ],
     ],
     'requests' => [

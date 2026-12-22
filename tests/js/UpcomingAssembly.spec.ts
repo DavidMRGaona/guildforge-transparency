@@ -100,6 +100,8 @@ describe('UpcomingAssembly', () => {
             'Asamblea general ordinaria',
             'Asamblea general extraordinaria',
         ]);
+        // A line between them, never above the first
+        expect(items.map((item) => item.classes('border-t'))).toEqual([false, true]);
         expect(items[1]?.get('[data-testid="transparency-assembly-when"]').text()).toContain(
             '20:30'
         );

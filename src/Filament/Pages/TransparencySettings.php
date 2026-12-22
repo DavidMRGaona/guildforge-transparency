@@ -190,7 +190,9 @@ final class TransparencySettings extends Page implements HasForms
         }
 
         $read = PortalSettingsDTO::fromSettings($this->loaded);
-        $wanted = PortalSettingsDTO::fromSettings([...$this->loaded, ...$this->form->getState()]);
+        // Only what the page opened with: a setting that came with a later version of the module is
+        // not in it, and its field would read as switched off without anybody having touched it
+        $wanted = PortalSettingsDTO::fromSettings([...$this->loaded, ...array_intersect_key($this->form->getState(), $this->loaded)]);
 
         try {
             $changed = $settings->save($wanted, $read);

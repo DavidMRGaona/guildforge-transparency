@@ -221,6 +221,28 @@ final class TransparencySettingsPageTest extends ModuleTestCase
         $this->assertSame('Corregida', $settings->introduction()->text);
     }
 
+    /**
+     * Opened before an update of the module that brings a block: the page knows nothing of its
+     * switch, which the form reads as off, and nobody has asked to hide it.
+     */
+    public function test_a_page_opened_before_a_block_existed_does_not_hide_it(): void
+    {
+        $this->actingAsPanelAdmin();
+        $page = Livewire::test(TransparencySettings::class)->instance();
+        $this->assertInstanceOf(TransparencySettings::class, $page);
+        $key = PortalBlock::HeldAssemblies->settingKey();
+        unset($page->loaded[$key], $page->data[$key]);
+        $page->data['introduction'] = 'Corregida';
+
+        $settings = app(PortalSettingsInterface::class);
+        $page->save($settings);
+
+        $this->assertSame('Corregida', $settings->introduction()->text);
+        $this->assertTrue($settings->shows(PortalBlock::HeldAssemblies));
+        // The page now knows it and can hide it
+        $this->assertTrue($page->loaded[$key]);
+    }
+
     public function test_a_value_changed_meanwhile_is_refused_with_a_warning_and_shown(): void
     {
         $this->actingAsPanelAdmin();

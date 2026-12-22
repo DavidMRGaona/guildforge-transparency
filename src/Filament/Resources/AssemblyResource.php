@@ -29,8 +29,10 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Domain\AssemblyRules;
@@ -205,7 +207,8 @@ final class AssemblyResource extends BaseResource
                         ->inline()
                         ->required()
                         ->live()
-                        ->in(static fn (?AssemblyModel $record): array => array_keys(self::statusOptions($record))),
+                        ->in(static fn (?AssemblyModel $record): array => array_keys(self::statusOptions($record)))
+                        ->rules([static fn (Get $get): Closure => self::heldRule($get('held_at'))]),
 
                     SilentNotice::boxInForm('assembly')
                         ->visible(static fn (Get $get): bool => $get('status') === AssemblyStatus::Called || $get('status') === AssemblyStatus::Called->value),
@@ -371,7 +374,12 @@ final class AssemblyResource extends BaseResource
     public static function deleteAction(DeleteAction $action): DeleteAction
     {
         return $action
-            ->modalDescription(self::text('delete.description'))
+            ->modalDescription(static function (AssemblyModel $record): string {
+                $minutes = $record->minutes()->count();
+
+                return self::text('delete.description')
+                    .($minutes > 0 ? ' '.trans_choice('transparency::messages.assemblies.delete.minutes', $minutes, ['count' => $minutes]) : '');
+            })
             ->schema([
                 SilentNotice::box('delete')
                     ->visible(self::isStillToCome(...)),
@@ -411,6 +419,15 @@ final class AssemblyResource extends BaseResource
 
             return $assembly?->status === $from && $assembly->update(['status' => $to]);
         });
+    }
+
+    /**
+     * Held means it took place, and members read it as the latest: never one whose date, now or as
+     * another form has just left it, is still to come.
+     */
+    public static function isHeldTooSoon(AssemblyModel $assembly): bool
+    {
+        return $assembly->status === AssemblyStatus::Held && $assembly->held_at->isFuture();
     }
 
     /** Called and still to be held: members are told when it is cancelled or deleted */
@@ -499,6 +516,29 @@ final class AssemblyResource extends BaseResource
         }
 
         return $options;
+    }
+
+    /**
+     * @param  mixed  $heldAt  the date in the form, which the picker gives in the storage zone
+     */
+    private static function heldRule(mixed $heldAt): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($heldAt): void {
+            if ($value !== AssemblyStatus::Held && $value !== AssemblyStatus::Held->value) {
+                return;
+            }
+
+            try {
+                $instant = is_string($heldAt) ? Carbon::parse($heldAt) : null;
+            } catch (InvalidArgumentException) {
+                $instant = null;
+            }
+
+            // A date missing or impossible has its own error
+            if ($instant?->isFuture() === true) {
+                $fail(self::text('validation.held_not_started'));
+            }
+        };
     }
 
     private static function onlineUrlRule(): Closure

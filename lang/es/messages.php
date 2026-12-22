@@ -343,6 +343,7 @@ return [
         'still_called' => [
             'heading' => '{1} Una asamblea ya pasada sigue como convocada|[2,*] :count asambleas ya pasadas siguen como convocadas',
             'description' => '{1} Los socios no la ven en «Asambleas celebradas» hasta que la marques como celebrada. Si no se celebró, desconvócala.|[2,*] Los socios no las ven en «Asambleas celebradas» hasta que las marques como celebradas. Si alguna no se celebró, desconvócala.',
+            'all' => 'Ver las :count asambleas',
         ],
         'calendar' => [
             'agenda' => 'Orden del día:',
@@ -360,11 +361,13 @@ return [
         ],
         'delete' => [
             'description' => 'La asamblea se borra y no se puede recuperar. Si no se va a celebrar, mejor desconvócala para que quede constancia.',
+            'minutes' => '{1} Su acta no se borra: pierde el vínculo con la asamblea y sigue en «Documentos».|[2,*] Sus :count actas no se borran: pierden el vínculo con la asamblea y siguen en «Documentos».',
             'confirmation' => 'Entiendo que la asamblea se borra para siempre',
         ],
         'validation' => [
             'place_or_link' => 'Escribe el lugar, el enlace para asistir en línea o los dos.',
             'online_url' => 'Escribe una dirección completa que empiece por https://.',
+            'held_not_started' => 'Una asamblea solo puede estar celebrada si ya ha empezado. Revisa la fecha o el estado.',
         ],
     ],
     'requests' => [

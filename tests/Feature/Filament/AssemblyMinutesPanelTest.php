@@ -8,6 +8,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
@@ -158,8 +159,6 @@ final class AssemblyMinutesPanelTest extends ModuleTestCase
         // Today's stays in the portal as the next one until the day ends
         $this->assembly(['held_at' => '2027-04-10 08:00:00']);
 
-        $this->assertSame([$past->id, $older->id], AssemblyResource::pastStillCalled()->modelKeys());
-
         Livewire::test(ListAssemblies::class)
             ->assertSee('2 asambleas ya pasadas siguen como convocadas')
             ->assertSeeInOrder([
@@ -181,6 +180,35 @@ final class AssemblyMinutesPanelTest extends ModuleTestCase
         $past->update(['status' => AssemblyStatus::Held->value]);
 
         Livewire::test(ListAssemblies::class)->assertDontSee('ya pasada');
+    }
+
+    public function test_the_warning_links_five_at_most_and_the_list_of_all_of_them(): void
+    {
+        $assemblies = array_map(fn (int $day): AssemblyModel => $this->assembly(['held_at' => "2027-03-0{$day} 17:00:00"]), range(1, 6));
+        $all = 'Ver las 6 asambleas';
+
+        DB::enableQueryLog();
+        $page = Livewire::test(ListAssemblies::class)->assertSee('6 asambleas ya pasadas siguen como convocadas')->assertSee($all);
+        $reads = array_filter(DB::getQueryLog(), static fn (array $query): bool => preg_match('/from "transparency_assemblies" where "status" = \\? and "held_at" < \\?/', $query['query']) === 1);
+        DB::disableQueryLog();
+
+        $this->assertCount(1, $reads);
+        $html = $page->html();
+        $linked = array_filter($assemblies, static fn (AssemblyModel $assembly): bool => str_contains($html, 'Asamblea general ordinaria del '.$assembly->held_at->format('d/m/Y')));
+        // The newest five; the first of March is only in the list
+        $this->assertSame([1, 2, 3, 4, 5], array_keys($linked));
+
+        // Its address opens the list with those and nothing else
+        $held = $this->assembly(['held_at' => '2027-03-07 17:00:00', 'status' => AssemblyStatus::Held->value]);
+        $address = ListAssemblies::stillCalledUrl();
+        $this->assertStringContainsString(e($address), $html);
+        parse_str((string) parse_url($address, PHP_URL_QUERY), $query);
+        Livewire::withQueryParams($query)->test(ListAssemblies::class)
+            ->assertCanSeeTableRecords($assemblies)
+            ->assertCanNotSeeTableRecords([$held]);
+
+        $assemblies[0]->update(['status' => AssemblyStatus::Held->value]);
+        Livewire::test(ListAssemblies::class)->assertDontSee('Ver las');
     }
 
     /**

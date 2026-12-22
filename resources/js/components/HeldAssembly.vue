@@ -39,7 +39,7 @@ const linkClasses =
             {{ assembly.title }}
         </component>
 
-        <dl class="mt-3 space-y-3 sm:space-y-2">
+        <dl class="mt-3 space-y-3">
             <div class="sm:grid sm:grid-cols-[7rem_1fr] sm:items-baseline sm:gap-x-4">
                 <dt class="text-sm font-medium text-base-secondary">
                     {{ t('transparency.assembly.when') }}
