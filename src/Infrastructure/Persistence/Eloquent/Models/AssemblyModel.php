@@ -32,6 +32,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVis
  * @property list<string> $agenda
  * @property string|null $notice_document_id
  * @property AssemblyStatus $status
+ * @property Carbon|null $proposals_until last calendar day, included, members' proposals for the agenda go to it
  * @property int $schedule_sequence changes of date, time or place so far (iCalendar's SEQUENCE)
  * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
@@ -54,7 +55,7 @@ final class AssemblyModel extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['kind', 'held_at', 'place', 'online_url', 'agenda', 'notice_document_id', 'status'];
+    protected $fillable = ['kind', 'held_at', 'place', 'online_url', 'agenda', 'notice_document_id', 'status', 'proposals_until'];
 
     /**
      * Written only by the model itself, never from a form
@@ -74,12 +75,15 @@ final class AssemblyModel extends Model
             'agenda' => 'array',
             'status' => AssemblyStatus::class,
             'schedule_sequence' => 'integer',
+            'proposals_until' => 'date:Y-m-d',
         ];
     }
 
     /**
      * Every change of date, time or place raises the sequence in the same save (iCalendar's SEQUENCE,
      * as the core's events do, core#1027), so a calendar importing the file again updates its copy.
+     * Deleted, the proposals sent for it keep its kind and date as they are now: moved since, they
+     * would name the day it no longer had.
      */
     protected static function booted(): void
     {
@@ -87,6 +91,13 @@ final class AssemblyModel extends Model
             if ($assembly->isDirty(['held_at', 'place', 'online_url'])) {
                 $assembly->schedule_sequence += 1;
             }
+        });
+
+        self::deleting(static function (self $assembly): void {
+            AgendaProposalModel::query()->where('assembly_id', $assembly->id)->update([
+                'assembly_kind' => $assembly->getRawOriginal('kind'),
+                'assembly_held_at' => $assembly->getRawOriginal('held_at'),
+            ]);
         });
     }
 

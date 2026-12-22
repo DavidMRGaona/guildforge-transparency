@@ -18,8 +18,10 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Modules\Transparency\Domain\Enums\ProposalStatus;
 use Modules\Transparency\Domain\Enums\RequestStatus;
 use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AgendaProposalModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
@@ -322,6 +324,64 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $this->assertNull(DocumentRequestModel::query()->find($gone->id));
         $this->assertTracesOf($gone, 0);
         $this->assertTracesOf($kept, 1);
+    }
+
+    /**
+     * The proposals for the agenda are covered like the requests, with the module off or on
+     */
+    public function test_the_sweep_and_a_permanent_deletion_reach_the_proposals_for_the_agenda(): void
+    {
+        $manager = UserModel::factory()->create();
+        $recipient = UserModel::factory()->create();
+        $missed = UserModel::factory()->create();
+        $deleted = UserModel::factory()->create();
+        $kept = $this->proposal(UserModel::factory()->create());
+        $kept->update(['closed_by' => $manager->id, 'status' => ProposalStatus::Accepted]);
+        $ofMissed = $this->proposal($missed);
+        $ofDeleted = $this->proposal($deleted);
+        foreach ([$kept, $ofMissed, $ofDeleted] as $proposal) {
+            $this->leaveNoticeOf($proposal, $recipient);
+        }
+
+        $deleted->forceDelete();
+        $this->assertNull(AgendaProposalModel::query()->find($ofDeleted->id));
+        $this->assertSame(0, SiteNotificationModel::query()->where('subject_id', $ofDeleted->id)->count());
+
+        $this->anonymizedWhileOff($missed);
+        $this->anonymizedWhileOff($manager);
+        $this->sweep();
+
+        $this->assertNull(AgendaProposalModel::query()->find($ofMissed->id));
+        $this->assertSame(0, SiteNotificationModel::query()->where('subject_id', $ofMissed->id)->count());
+        $this->assertNull($kept->refresh()->closed_by);
+        $this->assertSame(1, SiteNotificationModel::query()->where('subject_id', $kept->id)->count());
+    }
+
+    private function proposal(UserModel $member): AgendaProposalModel
+    {
+        return AgendaProposalModel::query()->create([
+            'user_id' => $member->id,
+            'point' => 'Mesas nuevas',
+            'reason' => 'Cojean',
+            'status' => ProposalStatus::Pending,
+        ]);
+    }
+
+    private function leaveNoticeOf(AgendaProposalModel $proposal, UserModel $recipient): void
+    {
+        SiteNotificationModel::query()->create([
+            'user_id' => $recipient->id,
+            'category' => TransparencyServiceProvider::MAIL_PROPOSALS,
+            'title' => 'Propuesta',
+            'url' => '/admin',
+            'icon' => 'bell',
+            'group_key' => 'proposal-'.$proposal->id,
+            'count' => 1,
+            'subject_type' => TransparencyServiceProvider::SUBJECT_PROPOSAL,
+            'subject_id' => $proposal->id,
+            'notified_at' => now(),
+            'sort_key' => 1,
+        ]);
     }
 
     /**

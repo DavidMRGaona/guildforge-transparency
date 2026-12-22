@@ -11,11 +11,13 @@ use Modules\Transparency\Application\DTOs\AssociationFactsDTO;
 use Modules\Transparency\Application\DTOs\BoardEntryDTO;
 use Modules\Transparency\Application\DTOs\HeldAssembliesDTO;
 use Modules\Transparency\Application\DTOs\MembershipFiguresDTO;
+use Modules\Transparency\Application\DTOs\OwnAgendaProposalDTO;
 use Modules\Transparency\Application\DTOs\OwnDocumentRequestDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
 use Modules\Transparency\Application\DTOs\PortalGrantYearDTO;
 use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
+use Modules\Transparency\Application\Services\AgendaProposalServiceInterface;
 use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
@@ -26,17 +28,22 @@ use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\LatestDay;
+use Modules\Transparency\Domain\ProposalRules;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
 
 /**
  * The blocks of `/transparencia` as the page gets them. A block hidden in the settings is neither
- * worked out nor sent; the rules always are. `updates` holds, by block, the day of the last change
+ * worked out nor sent; the rules always are, and the proposals for the agenda have a switch of
+ * their own. `updates` holds, by block, the day of the last change
  * to what this member sees in it; the figures have none, since they are today's.
  */
 final readonly class PortalPage
 {
     private const string RULES = 'rules';
+
+    private const string PROPOSALS = 'proposals';
 
     public function __construct(
         private PortalSettingsInterface $settings,
@@ -48,6 +55,7 @@ final readonly class PortalPage
         private PublishedGrantsInterface $grants,
         private PublishedDocumentsInterface $documents,
         private DocumentRequestServiceInterface $requests,
+        private AgendaProposalServiceInterface $proposals,
         private TimezoneServiceInterface $timezone,
     ) {}
 
@@ -59,7 +67,14 @@ final readonly class PortalPage
         $props = [];
         $updates = [];
 
-        foreach ([self::RULES => $this->rules(), ...$this->shownBlocks($member)] as $name => [$ofBlock, $updatedOn]) {
+        $summaries = $this->rules->summaries();
+        $blocks = [
+            self::RULES => $this->rules($summaries),
+            ...$this->shownBlocks($member),
+            self::PROPOSALS => $this->proposals($member, $summaries),
+        ];
+
+        foreach ($blocks as $name => [$ofBlock, $updatedOn]) {
             $props = [...$props, ...$ofBlock];
 
             if ($updatedOn !== null) {
@@ -96,12 +111,11 @@ final readonly class PortalPage
     }
 
     /**
+     * @param  list<RuleBookSummaryDTO>  $summaries
      * @return array{array<string, mixed>, string|null}
      */
-    private function rules(): array
+    private function rules(array $summaries): array
     {
-        $summaries = $this->rules->summaries();
-
         return [
             [
                 'rules' => array_map(static fn (RuleBookSummaryDTO $summary): array => $summary->toArray(), $summaries),
@@ -240,5 +254,55 @@ final readonly class PortalPage
             ],
             LatestDay::of(...array_map(static fn (OwnDocumentRequestDTO $request): ?string => $request->updatedOn, $own)),
         ];
+    }
+
+    /**
+     * «Proponer un punto para el orden del día»: only the signed-in member's own, never anybody
+     * else's. Not taken, nothing new can be sent, but whoever already proposed still reads the
+     * board's answers.
+     *
+     * @param  list<RuleBookSummaryDTO>  $summaries
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function proposals(?Authenticatable $member, array $summaries): array
+    {
+        $taken = $this->settings->takesAgendaProposals();
+        $own = $this->proposals->ownProposals((string) $member?->getAuthIdentifier());
+
+        if (! $taken && $own === []) {
+            return [[], null];
+        }
+
+        return [
+            [
+                'agendaProposals' => array_map(static fn (OwnAgendaProposalDTO $proposal): array => $proposal->toArray(), $own),
+                ...($taken ? [
+                    'proposalUrl' => route('transparency.proposals.store', absolute: false),
+                    'proposalLimits' => [
+                        'point' => ProposalRules::POINT_MAX_LENGTH,
+                        'reason' => ProposalRules::REASON_MAX_LENGTH,
+                    ],
+                    'proposalAssembly' => $this->proposals->nextAssembly()?->toArray(),
+                    'statutesUrl' => $this->statutesInForce($summaries),
+                ] : []),
+            ],
+            LatestDay::of(...array_map(static fn (OwnAgendaProposalDTO $proposal): ?string => $proposal->updatedOn, $own)),
+        ];
+    }
+
+    /**
+     * The page of the statutes, only with a version in force to read
+     *
+     * @param  list<RuleBookSummaryDTO>  $summaries
+     */
+    private function statutesInForce(array $summaries): ?string
+    {
+        foreach ($summaries as $summary) {
+            if ($summary->kind === RuleKind::Statutes && $summary->inForceName !== null) {
+                return $summary->url;
+            }
+        }
+
+        return null;
     }
 }

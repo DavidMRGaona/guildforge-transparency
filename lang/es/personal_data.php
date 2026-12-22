@@ -28,6 +28,32 @@ return [
             'answered_at' => 'Fecha',
         ],
     ],
+    'proposals' => [
+        'label' => 'Propuestas para el orden del día',
+        'category' => 'Los puntos propuestos a la junta, el motivo, para qué asamblea, cuándo y la respuesta',
+        'purpose' => 'Hacer llegar a la junta las sugerencias de los socios y responderlas',
+        'record' => 'Propuesta para el orden del día',
+        'fields' => [
+            'point' => 'Punto propuesto',
+            'reason' => 'Motivo',
+            'assembly' => 'Para',
+            'sent_at' => 'Enviada el',
+            'status' => 'Estado',
+            'response' => 'Respuesta de la junta',
+            'answered_at' => 'Respondida el',
+        ],
+        'no_answer' => 'Sin respuesta',
+        // What whoever closes proposals did: never whose proposal it was nor what it said
+        'answered' => [
+            'category' => 'Las propuestas respondidas por quien gestiona el portal: resultado y fecha',
+            'purpose' => 'Saber quién de la junta respondió cada propuesta',
+            'record' => 'Propuesta respondida',
+            'fields' => [
+                'status' => 'Resultado',
+                'answered_at' => 'Fecha',
+            ],
+        ],
+    ],
     'board' => [
         'label' => 'Cargos en la junta directiva',
         'category' => 'Los cargos en la junta, con el nombre publicado y sus fechas',

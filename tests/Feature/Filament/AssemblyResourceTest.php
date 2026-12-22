@@ -237,6 +237,59 @@ final class AssemblyResourceTest extends ModuleTestCase
             ->assertHasNoFormErrors();
     }
 
+    /**
+     * The last day to propose items: a calendar day, never after the assembly's own in the display
+     * zone (00:30 in Madrid is still the day before in UTC).
+     */
+    public function test_the_last_day_for_proposals_is_optional_and_never_after_the_assembly(): void
+    {
+        Livewire::test(CreateAssembly::class)->fillForm($this->valid())->call('create')->assertHasNoFormErrors();
+        $this->assertNull(AssemblyModel::query()->sole()->proposals_until);
+
+        $late = ['held_at' => '2027-03-02 00:30:00'];
+        Livewire::test(CreateAssembly::class)
+            ->fillForm($this->valid([...$late, 'proposals_until' => '2027-03-03']))
+            ->call('create')
+            ->assertHasFormErrors(['proposals_until']);
+        $this->assertSame(1, AssemblyModel::query()->count());
+
+        Livewire::test(CreateAssembly::class)
+            ->fillForm($this->valid([...$late, 'proposals_until' => '2027-03-02']))
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $assembly = AssemblyModel::query()->whereNotNull('proposals_until')->sole();
+        $this->assertSame('2027-03-02', $assembly->proposals_until?->format('Y-m-d'));
+
+        // Bringing the assembly forward asks to look at the day again
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->assertSchemaStateSet(['proposals_until' => '2027-03-02'])
+            ->fillForm(['held_at' => '2027-02-25 19:00:00'])
+            ->call('save')
+            ->assertHasFormErrors(['proposals_until']);
+
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->fillForm(['proposals_until' => null])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($assembly->refresh()->proposals_until);
+    }
+
+    /**
+     * It is read in the proposals' block, so it changes neither the date of the assembly's nor the
+     * file of whoever has it in their calendar.
+     */
+    public function test_the_last_day_for_proposals_is_no_change_of_the_assembly_for_the_members(): void
+    {
+        $assembly = $this->assembly();
+        $changedAt = $assembly->visible_changed_at;
+        $this->travel(2)->days();
+
+        $assembly->update(['proposals_until' => '2027-02-20']);
+
+        $this->assertEquals($changedAt, $assembly->refresh()->visible_changed_at);
+        $this->assertSame(0, $assembly->schedule_sequence);
+    }
+
     public function test_the_notice_is_chosen_among_the_notices_of_the_archive_published_or_not(): void
     {
         $published = $this->document(['type' => DocumentType::Notices->value, 'title' => 'Convocatoria publicada', 'document_date' => '2027-02-01']);

@@ -6,6 +6,7 @@ use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Http\Middleware\ThrottleWhereListed;
 use Illuminate\Support\Facades\Route;
 use Modules\Transparency\Domain\Enums\RuleKind;
+use Modules\Transparency\Http\Controllers\AgendaProposalController;
 use Modules\Transparency\Http\Controllers\AssemblyCalendarController;
 use Modules\Transparency\Http\Controllers\DocumentRequestController;
 use Modules\Transparency\Http\Controllers\RuleBookController;
@@ -14,6 +15,7 @@ use Modules\Transparency\Http\Controllers\RuleVersionCopyController;
 use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
 use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
+use Modules\Transparency\Http\Middleware\EnsureProposalsAreTaken;
 use Modules\Transparency\Http\Middleware\EnsureRequestsAreTaken;
 use Modules\Transparency\TransparencyServiceProvider;
 
@@ -56,6 +58,18 @@ Route::post('transparencia/solicitudes', [DocumentRequestController::class, 'sto
         ThrottleWhereListed::class.':'.TransparencyServiceProvider::REQUESTS_LIMITER,
     ])
     ->name('transparency.requests.store');
+
+// «Proponer un punto para el orden del día»: taken only while the settings say so, with a limit of
+// its own
+Route::post('transparencia/propuestas', [AgendaProposalController::class, 'store'])
+    ->middleware([
+        'auth',
+        KeepOutOfSearchEngines::class,
+        EnsureAssociationMember::class,
+        EnsureProposalsAreTaken::class,
+        ThrottleWhereListed::class.':'.TransparencyServiceProvider::PROPOSALS_LIMITER,
+    ])
+    ->name('transparency.proposals.store');
 
 // The statutes and the internal rules, each on its own page (`?version=` for another published one)
 Route::get('transparencia/estatutos', RuleBookController::class)

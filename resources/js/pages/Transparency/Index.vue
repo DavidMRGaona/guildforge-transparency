@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import { useNotifications } from '@/composables/useNotifications';
+import AgendaProposals from '../../components/AgendaProposals.vue';
 import AssociationSection from '../../components/AssociationSection.vue';
 import BlockUpdated from '../../components/BlockUpdated.vue';
 import BoardSection from '../../components/BoardSection.vue';
@@ -12,6 +16,9 @@ import MembershipFigures from '../../components/MembershipFigures.vue';
 import RulesBlock from '../../components/RulesBlock.vue';
 import UpcomingAssembly from '../../components/UpcomingAssembly.vue';
 import type {
+    AgendaProposal,
+    AgendaProposalAssembly,
+    AgendaProposalLimits,
     AssociationFacts,
     BlockUpdates,
     BoardEntry,
@@ -49,6 +56,13 @@ withDefaults(
         /** With `requestUrl`, only while requests are taken */
         requestLimits?: DocumentRequestLimits;
         requestUrl?: string;
+        /** Missing while they are not taken, unless the member already sent some */
+        agendaProposals?: AgendaProposal[];
+        /** With `proposalUrl`, only while proposals are taken */
+        proposalLimits?: AgendaProposalLimits;
+        proposalUrl?: string;
+        proposalAssembly?: AgendaProposalAssembly | null;
+        statutesUrl?: string | null;
         /** Day of the last change to each block, by its name */
         updates?: BlockUpdates;
     }>(),
@@ -66,11 +80,29 @@ withDefaults(
         documentRequests: undefined,
         requestLimits: undefined,
         requestUrl: undefined,
+        agendaProposals: undefined,
+        proposalLimits: undefined,
+        proposalUrl: undefined,
+        proposalAssembly: null,
+        statutesUrl: null,
         updates: () => ({}),
     }
 );
 
 const { t } = useI18n();
+const page = usePage<{ flash?: { success?: string } }>();
+const notifications = useNotifications();
+
+// The layout only shows warnings: that a request or a proposal was sent is said here
+watch(
+    () => page.props.flash?.success,
+    (message) => {
+        if (message) {
+            notifications.success(message);
+        }
+    },
+    { immediate: true }
+);
 </script>
 
 <template>
@@ -141,6 +173,16 @@ const { t } = useI18n();
                 :limits="requestLimits"
                 :url="requestUrl"
                 :updated-on="updates.requests"
+            />
+
+            <AgendaProposals
+                v-if="agendaProposals"
+                :proposals="agendaProposals"
+                :limits="proposalLimits"
+                :url="proposalUrl"
+                :assembly="proposalAssembly"
+                :statutes-url="statutesUrl"
+                :updated-on="updates.proposals"
             />
         </div>
     </div>

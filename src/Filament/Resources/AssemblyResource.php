@@ -14,6 +14,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -65,7 +66,7 @@ final class AssemblyResource extends BaseResource
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
     // Under «Transparencia» (group «Asociación», slot 30); among its siblings: rules 10, board 20,
-    // assemblies 30, grants 40, requests 50
+    // assemblies 30, grants 40, requests 50, proposals 60
     protected static ?int $navigationSort = 30;
 
     protected static ?string $slug = 'asambleas';
@@ -193,6 +194,14 @@ final class AssemblyResource extends BaseResource
                         ->searchable()
                         ->nullable()
                         ->in(static fn (?AssemblyModel $record): array => array_keys(self::noticeOptions($record))),
+
+                    DatePicker::make('proposals_until')
+                        ->label(self::text('fields.proposals_until'))
+                        ->helperText(self::text('helpers.proposals_until'))
+                        ->native(false)
+                        ->displayFormat('d/m/Y')
+                        ->nullable()
+                        ->rules([static fn (Get $get): Closure => self::proposalsUntilRule($get('held_at'))]),
 
                     ToggleButtons::make('status')
                         ->label(self::text('fields.status'))
@@ -528,15 +537,39 @@ final class AssemblyResource extends BaseResource
                 return;
             }
 
-            try {
-                $instant = is_string($heldAt) ? Carbon::parse($heldAt) : null;
-            } catch (InvalidArgumentException) {
-                $instant = null;
+            // A date missing or impossible has its own error
+            if (self::instantOf($heldAt)?->isFuture() === true) {
+                $fail(self::text('validation.held_not_started'));
             }
+        };
+    }
+
+    private static function instantOf(mixed $heldAt): ?Carbon
+    {
+        try {
+            return is_string($heldAt) ? Carbon::parse($heldAt) : null;
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    /**
+     * A calendar day, never after the assembly's own in the display zone
+     *
+     * @param  mixed  $heldAt  the date in the form, which the picker gives in the storage zone
+     */
+    private static function proposalsUntilRule(mixed $heldAt): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($heldAt): void {
+            $assembly = self::instantOf($heldAt);
 
             // A date missing or impossible has its own error
-            if ($instant?->isFuture() === true) {
-                $fail(self::text('validation.held_not_started'));
+            if (! $assembly instanceof Carbon || ! is_string($value) || $value === '') {
+                return;
+            }
+
+            if (substr($value, 0, 10) > app(TimezoneServiceInterface::class)->toDisplay($assembly)->format('Y-m-d')) {
+                $fail(self::text('validation.proposals_until'));
             }
         };
     }

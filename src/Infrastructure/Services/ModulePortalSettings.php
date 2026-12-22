@@ -49,6 +49,11 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
         return ($this->all()[$block->settingKey()] ?? null) !== false;
     }
 
+    public function takesAgendaProposals(): bool
+    {
+        return ($this->all()[PortalSettingsDTO::TAKE_PROPOSALS] ?? null) === true;
+    }
+
     public function introduction(): Introduction
     {
         $text = $this->all()[Introduction::KEY] ?? null;

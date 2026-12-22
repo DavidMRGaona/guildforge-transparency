@@ -243,6 +243,41 @@ final class TransparencySettingsPageTest extends ModuleTestCase
         $this->assertTrue($page->loaded[$key]);
     }
 
+    public function test_taking_proposals_starts_off_and_is_turned_on_here(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(TransparencySettings::class)
+            ->assertSchemaStateSet([PortalSettingsDTO::TAKE_PROPOSALS => false])
+            ->fillForm([PortalSettingsDTO::TAKE_PROPOSALS => true])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue(app(PortalSettingsInterface::class)->takesAgendaProposals());
+        Livewire::test(TransparencySettings::class)->assertSchemaStateSet([PortalSettingsDTO::TAKE_PROPOSALS => true]);
+    }
+
+    /**
+     * Opened before the update that brings the switch, which somebody turns on meanwhile: the older
+     * page reads it as off without anybody having touched it, and must leave it as it is.
+     */
+    public function test_a_page_opened_before_the_switch_existed_does_not_touch_it(): void
+    {
+        $this->actingAsPanelAdmin();
+        $page = Livewire::test(TransparencySettings::class)->instance();
+        $this->assertInstanceOf(TransparencySettings::class, $page);
+        unset($page->loaded[PortalSettingsDTO::TAKE_PROPOSALS], $page->data[PortalSettingsDTO::TAKE_PROPOSALS]);
+        $page->data['introduction'] = 'Corregida';
+        $settings = app(PortalSettingsInterface::class);
+        $settings->save(new PortalSettingsDTO(takesAgendaProposals: true));
+
+        $page->save($settings);
+
+        $this->assertSame('Corregida', $settings->introduction()->text);
+        $this->assertTrue($settings->takesAgendaProposals());
+        $this->assertTrue($page->loaded[PortalSettingsDTO::TAKE_PROPOSALS]);
+    }
+
     public function test_a_value_changed_meanwhile_is_refused_with_a_warning_and_shown(): void
     {
         $this->actingAsPanelAdmin();

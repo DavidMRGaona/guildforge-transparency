@@ -77,6 +77,39 @@ export default {
             resolution: 'Ver la resolución de «{purpose}»',
             resolutionLink: 'Resolución',
         },
+        form: {
+            left: 'Te queda {count} carácter | Te quedan {count} caracteres',
+            over: 'Te sobra {count} carácter | Te sobran {count} caracteres',
+            cancel: 'Cancelar',
+            response: 'Respuesta de la junta',
+        },
+        proposals: {
+            mineTitle: 'Tus propuestas para el orden del día',
+            closed: 'Ahora no se admiten propuestas nuevas desde el portal. Aquí sigues viendo las que hiciste.',
+            title: 'Proponer un punto para el orden del día',
+            intro: 'Si quieres que una asamblea trate algo, sugiéreselo a la junta. Te responderá por escrito.',
+            forNext: 'Tu propuesta será para la {assembly} del {date}.',
+            forNextUntil:
+                'Tu propuesta será para la {assembly} del {date}. Puedes enviarla hasta el {until}, incluido.',
+            tooLate:
+                'El plazo para proponer puntos para la {assembly} del {date} terminó el {until}. Tu propuesta será para una próxima asamblea.',
+            forComing: 'Tu propuesta será para una próxima asamblea.',
+            suggestion:
+                'Es una sugerencia a la junta: no sustituye al procedimiento ni a los plazos que marquen los estatutos.',
+            open: 'Proponer un punto',
+            point: 'Punto que propones',
+            reason: 'Por qué lo propones',
+            send: 'Enviar la propuesta',
+            mine: 'Tus propuestas',
+            none: 'Todavía no has propuesto nada.',
+            sentFor: 'Enviada el {date} para la {assembly} del {day}',
+            sentForComing: 'Enviada el {date} para una próxima asamblea',
+            statuses: {
+                pending: 'Pendiente',
+                accepted: 'Aceptada',
+                rejected: 'Rechazada',
+            },
+        },
         requests: {
             mineTitle: 'Tus solicitudes de documentación',
             closed: 'Ahora no se admiten solicitudes nuevas desde el portal. Aquí sigues viendo las que hiciste.',
@@ -85,15 +118,11 @@ export default {
             open: 'Pedir documentación',
             document: 'Documento que pides',
             purpose: 'Para qué lo necesitas',
-            left: 'Te queda {count} carácter | Te quedan {count} caracteres',
-            over: 'Te sobra {count} carácter | Te sobran {count} caracteres',
             noFiles:
                 'El portal no envía ficheros: la junta te responde por escrito y, si procede, publica el documento.',
             send: 'Enviar la solicitud',
-            cancel: 'Cancelar',
             mine: 'Tus solicitudes',
             none: 'Todavía no has pedido nada.',
-            response: 'Respuesta de la junta',
             statuses: {
                 pending: 'Pendiente',
                 granted: 'Atendida',

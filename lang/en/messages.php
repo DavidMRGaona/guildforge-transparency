@@ -7,7 +7,7 @@ return [
 
     'permissions' => [
         'manage' => 'Manage the transparency portal',
-        'manage_description' => 'Manage the documents, the association rules (statutes and internal rules), the board of directors, the assemblies, the requests for documentation and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
+        'manage_description' => 'Manage the documents, the association rules (statutes and internal rules), the board of directors, the assemblies, the requests for documentation, the proposals for the agenda and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
     ],
 
     'portal' => [
@@ -37,6 +37,8 @@ return [
             'portal_description' => 'The first thing people read at /transparencia.',
             'association' => 'About the association',
             'association_description' => 'Who the association is, for its members. An empty fact is not shown.',
+            'proposals' => 'Proposals for the agenda',
+            'proposals_description' => 'Members suggest items to the board from /transparencia and get a written answer. It is a suggestion: it does not replace the procedure or the deadlines set by the statutes.',
         ],
         'blocks' => [
             'introduction' => 'Introduction',
@@ -73,8 +75,10 @@ return [
             'scope' => 'Territorial scope',
             'purposes' => 'Purposes',
             'board_pay' => 'Board positions',
+            'take_proposals' => 'Take proposals from members',
         ],
         'helpers' => [
+            'take_proposals' => 'They are also taken with no assembly called. When turned off, the site takes no new proposals and members still see the ones they made.',
             'requests' => 'When hidden, the site takes no new requests either. Members still see the ones they made.',
             'scope' => 'For instance: local, provincial, regional or national.',
             'purposes' => 'A summary of those in the statutes. Plain text; web addresses become links.',
@@ -317,6 +321,7 @@ return [
             'agenda' => 'Agenda',
             'agenda_item' => 'Item',
             'notice' => 'Notice',
+            'proposals_until' => 'Last day to propose items',
             'status' => 'Status',
         ],
         'helpers' => [
@@ -325,6 +330,7 @@ return [
             'online_url' => 'Optional when there is a place. https:// addresses only.',
             'agenda' => 'One item in each field, in order and without formatting. Up to :max items.',
             'notice' => 'Optional. A notice from the archive; members only see it when it is published.',
+            'proposals_until' => 'Optional. Until that day, included, members\' proposals are for this assembly; afterwards they are still taken, but for a coming one. Only used when proposals are turned on in the Transparency settings.',
             'status' => 'The portal shows the next called assembly and, with their minutes, those already held. Marking it as held does not notify members. To cancel it, use the “Cancel” action.',
         ],
         'status_changed_meanwhile' => 'Somebody changed the status of the assembly while you were editing it: your other changes were saved, but the status stays as it is now. Please check it.',
@@ -367,6 +373,7 @@ return [
         'validation' => [
             'place_or_link' => 'Write the place, the link to attend online or both.',
             'online_url' => 'Write a full address starting with https://.',
+            'proposals_until' => 'The last day to propose items cannot be after the day of the assembly.',
             'held_not_started' => 'An assembly can only be held once it has started. Check the date or the status.',
         ],
     ],
@@ -448,6 +455,90 @@ return [
                     'label' => 'Reject',
                     'heading' => 'Reject the request',
                     'submit' => 'Reject',
+                ],
+            ],
+        ],
+    ],
+    'proposals' => [
+        'closed' => 'The portal is not taking proposals for the agenda now.',
+        'too_many' => 'Too many proposals in a row. Try again later.',
+        'subject_type' => 'Proposal for the agenda',
+        'sent' => 'Proposal sent for a coming assembly. The board will answer you in writing.',
+        'sent_for' => 'Proposal sent for the :assembly on :date. The board will answer you in writing.',
+        'fields' => [
+            'point' => 'Item you propose',
+            'reason' => 'Why you propose it',
+        ],
+        'statuses' => [
+            'pending' => 'Pending',
+            'accepted' => 'Accepted',
+            'rejected' => 'Rejected',
+        ],
+        'mail_category' => [
+            'label' => 'Proposals for the agenda',
+            'description' => 'A notice to the board when a member proposes an item for the agenda, and to the member when the board answers their proposal.',
+        ],
+        'notices' => [
+            'a_member' => 'A member',
+            'proposed' => [
+                'notice' => ':member proposes for the agenda “:point”',
+                'mail' => [
+                    'subject' => 'A member proposes an item for the agenda',
+                    'body' => ':member proposes this item for the agenda: “:point”.',
+                    'hint' => 'You can see why they propose it and answer in writing from the panel.',
+                    'action' => 'See the proposal',
+                ],
+            ],
+            'closed' => [
+                'notice_accepted' => 'The board accepted your proposal for the agenda “:point”',
+                'notice_rejected' => 'The board rejected your proposal for the agenda “:point”',
+                'mail' => [
+                    'subject' => 'The board answered your proposal',
+                    'body_accepted' => 'The board accepted your proposal for the agenda: “:point”.',
+                    'body_rejected' => 'The board rejected your proposal for the agenda: “:point”.',
+                    'hint' => 'You can read their written answer in the transparency portal.',
+                ],
+            ],
+        ],
+        'panel' => [
+            'navigation' => 'Proposals for the agenda',
+            'model' => [
+                'singular' => 'proposal for the agenda',
+                'plural' => 'proposals for the agenda',
+            ],
+            'pending_badge' => 'Pending proposals',
+            'unknown_member' => 'Member without a public name',
+            'no_assembly' => 'A coming assembly',
+            'assembly_cancelled' => ':assembly (cancelled)',
+            'assembly_deleted' => ':assembly (deleted)',
+            'empty_off' => 'The portal takes no proposals. They are turned on in the Transparency settings.',
+            'fields' => [
+                'point' => 'Item',
+                'proposer' => 'Proposed by',
+                'assembly' => 'For',
+                'reason' => 'Reason',
+                'status' => 'Status',
+                'response' => 'Answer',
+                'created_at' => 'Date',
+                'closed_by' => 'Answered by',
+                'closed_at' => 'Answered on',
+            ],
+            'actions' => [
+                'confirmation' => 'I understand that the answer cannot be changed nor the proposal opened again',
+                'response_helper' => 'Plain text. The member reads it in the portal.',
+                'response_empty' => 'Write an answer with some text.',
+                'closed' => 'Proposal closed',
+                'gone' => 'This proposal no longer exists: the account that made it was anonymized.',
+                'already_closed' => 'Somebody else had already closed this proposal',
+                'accepted' => [
+                    'label' => 'Accept',
+                    'heading' => 'Accept the proposal',
+                    'description' => 'Accepting it changes no assembly: if the item will be dealt with, add it to the agenda yourself. The member is told and reads your answer in the portal. Afterwards the answer cannot be changed nor the proposal opened again.',
+                ],
+                'rejected' => [
+                    'label' => 'Reject',
+                    'heading' => 'Reject the proposal',
+                    'description' => 'The member is told and reads your answer in the portal. Afterwards the answer cannot be changed nor the proposal opened again.',
                 ],
             ],
         ],

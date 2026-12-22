@@ -10,10 +10,14 @@ use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 
 /**
- * The whole settings form: a text left out is empty, and a block not listed as hidden is shown.
+ * The whole settings form: a text left out is empty, a block not listed as hidden is shown, and
+ * proposals for the agenda are taken only when it says so.
  */
 final readonly class PortalSettingsDTO
 {
+    /** Key of the switch that takes members' proposals for the agenda: off until the board turns it on */
+    public const string TAKE_PROPOSALS = 'take_agenda_proposals';
+
     /**
      * @param  ?string  $foundedOn  calendar day, `Y-m-d`
      * @param  list<PortalBlock>  $hidden
@@ -25,11 +29,12 @@ final readonly class PortalSettingsDTO
         public ?string $purposes = null,
         public ?BoardPay $boardPay = null,
         public array $hidden = [],
+        public bool $takesAgendaProposals = false,
     ) {}
 
     /**
      * From the module's settings or the form, which name them alike. A block is hidden only by a
-     * clear no; a text that cannot be read is empty.
+     * clear no, and proposals are taken only after a clear yes; a text that cannot be read is empty.
      *
      * @param  array<array-key, mixed>  $settings
      */
@@ -48,6 +53,7 @@ final readonly class PortalSettingsDTO
                 PortalBlock::cases(),
                 static fn (PortalBlock $block): bool => ($settings[$block->settingKey()] ?? null) === false,
             )),
+            takesAgendaProposals: ($settings[self::TAKE_PROPOSALS] ?? null) === true,
         );
     }
 
@@ -67,6 +73,7 @@ final readonly class PortalSettingsDTO
 
         return [
             ...$settings,
+            self::TAKE_PROPOSALS => $this->takesAgendaProposals,
             Introduction::KEY => Introduction::fromInput($this->introduction)->text,
             ...AssociationDetails::fromInput($this->foundedOn, $this->scope, $this->purposes, $this->boardPay)->toSettings(),
         ];
