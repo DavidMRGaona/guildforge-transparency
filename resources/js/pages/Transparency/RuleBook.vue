@@ -15,8 +15,9 @@ import type { RuleArticle, RuleBook, RuleVersionSummary } from '../../types/tran
  * `/transparencia/estatutos` and `/transparencia/normas-de-regimen-interno`, for association
  * members only (the server decides on every request): one published version of the rules with the
  * index of its articles, an anchor per article with a button to copy its address, and the other
- * published versions (the proposal, repealed ones) to read. A search box looks in the articles
- * of the rules; an address coming from it (`?resaltar=…`) marks the words searched for, in the
+ * published versions (the proposal, repealed ones), when there are any, to read. The version in force
+ * is the usual thing and says so with a label by the title; a band of colour warns that any other one
+ * does not rule. A search box looks in the articles of the rules; an address coming from it (`?resaltar=…`) marks the words searched for, in the
  * browser, over the text.
  */
 const props = withDefaults(
@@ -140,11 +141,32 @@ async function copyLink(article: RuleArticle): Promise<void> {
 /** Index entries step in with each level of heading */
 const indentClasses = ['ps-0', 'ps-3', 'ps-6', 'ps-9'];
 
-const statusClasses: Record<RuleVersionSummary['status'], string> = {
-    in_force: 'bg-success-bg',
+/** The versions that need a warning */
+const bandClasses: Record<Exclude<RuleVersionSummary['status'], 'in_force'>, string> = {
     proposed: 'bg-warning-bg',
     repealed: 'bg-muted',
 };
+
+/** When the version shown was approved and put in the register, as sentences; empty with neither */
+const shownDates = computed<string>(() => {
+    const { kind, current } = props.book;
+    const known: [string, string | null | undefined][] = [
+        ['approvedOn', current?.approvedOn],
+        ['registeredOn', current?.registeredOn],
+    ];
+
+    return known
+        .filter((fact): fact is [string, string] => typeof fact[1] === 'string')
+        .map(([key, date]) => t(`transparency.rules.block.${key}.${kind}`, { date: day(date) }))
+        .join(' ');
+});
+
+/** While another version is shown, whether there is one in force to go back to: the page opens with it */
+const inForceElsewhere = computed(
+    () =>
+        props.book.current?.status !== 'in_force' &&
+        props.book.versions.some((version) => version.status === 'in_force')
+);
 
 /** Beside the text from `lg` on; above it on narrower screens, where a long index starts folded */
 const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
@@ -160,124 +182,122 @@ const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
                 >
                     ← {{ t('transparency.title') }}
                 </Link>
-                <div class="mt-2 flex items-center gap-3">
-                    <h1 class="text-3xl font-bold tracking-tight text-base-primary">
-                        {{ t(`transparency.rules.kinds.${book.kind}`) }}
-                    </h1>
-                    <HelpLink guide="transparency.site.rules" class="shrink-0" />
-                </div>
+                <!-- From `lg` on, the search box to the right, up to the edge of the content below -->
                 <div
-                    v-if="book.current"
                     :class="[
-                        'mt-3 max-w-3xl rounded-md px-3 py-2 text-sm text-base-primary',
-                        statusClasses[book.current.status],
+                        'mt-2',
+                        { 'lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-x-8': searchUrl },
                     ]"
-                    data-testid="transparency-rules-status"
                 >
-                    <p class="font-medium">
-                        {{ book.current.name }} ·
-                        {{ t(`transparency.rules.statuses.${book.current.status}`) }}
-                    </p>
-                    <p v-if="book.current.status === 'proposed' && book.current.assemblyOn">
-                        {{
-                            t('transparency.rules.page.proposalNotice', {
-                                date: day(book.current.assemblyOn),
-                            })
-                        }}
-                    </p>
-                    <p v-if="book.current.approvedOn">
-                        {{
-                            t(`transparency.rules.block.approvedOn.${book.kind}`, {
-                                date: day(book.current.approvedOn),
-                            })
-                        }}
-                        <template v-if="book.current.registeredOn">
-                            {{
-                                t(`transparency.rules.block.registeredOn.${book.kind}`, {
-                                    date: day(book.current.registeredOn),
-                                })
-                            }}
-                        </template>
-                    </p>
-                    <p v-if="book.current.copyUrl" class="mt-1">
-                        <a
-                            :href="book.current.copyUrl"
-                            class="rounded-sm font-medium text-base-primary underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                            data-testid="transparency-rules-copy"
-                            >{{ t('transparency.rules.copy') }}</a
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <h1 class="min-w-0 text-3xl font-bold tracking-tight text-base-primary">
+                                {{ t(`transparency.rules.kinds.${book.kind}`) }}
+                            </h1>
+                            <p
+                                v-if="book.current?.status === 'in_force'"
+                                class="shrink-0 rounded bg-success-bg px-2 py-0.5 text-sm font-medium text-base-primary"
+                                data-testid="transparency-rules-in-force"
+                            >
+                                {{ t('transparency.rules.statuses.in_force') }}
+                            </p>
+                            <HelpLink guide="transparency.site.rules" class="shrink-0" />
+                        </div>
+
+                        <p
+                            v-if="book.current?.status === 'in_force'"
+                            class="mt-2 break-words text-base-secondary"
+                            data-testid="transparency-rules-version"
                         >
-                    </p>
-                    <p v-if="book.current.status === 'repealed' && book.current.repealedOn">
-                        {{
-                            t('transparency.rules.page.repealedOn', {
-                                date: day(book.current.repealedOn),
-                            })
-                        }}
+                            {{ book.current.name }}{{ shownDates === '' ? '' : ` · ${shownDates}` }}
+                            <a
+                                v-if="book.current.copyUrl"
+                                :href="book.current.copyUrl"
+                                class="whitespace-nowrap rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                data-testid="transparency-rules-copy"
+                                >{{ t('transparency.rules.copy') }}</a
+                            >
+                        </p>
+
+                        <div
+                            v-else-if="book.current"
+                            :class="[
+                                'mt-3 break-words rounded-md px-3 py-2 text-sm text-base-primary',
+                                bandClasses[book.current.status],
+                            ]"
+                            data-testid="transparency-rules-status"
+                        >
+                            <p class="font-medium">
+                                {{ book.current.name }} ·
+                                {{ t(`transparency.rules.statuses.${book.current.status}`) }}
+                            </p>
+                            <p v-if="book.current.status === 'proposed' && book.current.assemblyOn">
+                                {{
+                                    t('transparency.rules.page.proposalNotice', {
+                                        date: day(book.current.assemblyOn),
+                                    })
+                                }}
+                            </p>
+                            <p v-if="shownDates !== ''">{{ shownDates }}</p>
+                            <p v-if="book.current.status === 'repealed' && book.current.repealedOn">
+                                {{
+                                    t('transparency.rules.page.repealedOn', {
+                                        date: day(book.current.repealedOn),
+                                    })
+                                }}
+                            </p>
+                            <p
+                                v-if="book.current.copyUrl || inForceElsewhere"
+                                class="mt-1 flex flex-wrap gap-x-4 gap-y-1"
+                            >
+                                <Link
+                                    v-if="inForceElsewhere"
+                                    :href="pageUrl"
+                                    class="rounded-sm font-medium text-base-primary underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                    data-testid="transparency-rules-read-in-force"
+                                    >{{ t('transparency.rules.page.readInForce') }}</Link
+                                >
+                                <a
+                                    v-if="book.current.copyUrl"
+                                    :href="book.current.copyUrl"
+                                    class="rounded-sm font-medium text-base-primary underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                    data-testid="transparency-rules-copy"
+                                    >{{ t('transparency.rules.copy') }}</a
+                                >
+                            </p>
+                        </div>
+                    </div>
+
+                    <RulesSearch v-if="searchUrl" :url="searchUrl" in-header class="mt-4" />
+
+                    <p
+                        v-if="highlighted.length > 0"
+                        class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-base-secondary lg:col-span-full"
+                        data-testid="transparency-rules-highlight"
+                    >
+                        <span class="min-w-0 break-words">{{
+                            t('transparency.rules.search.highlighted', { words: highlightedWords })
+                        }}</span>
+                        <button
+                            type="button"
+                            class="rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                            @click="highlightCleared = true"
+                        >
+                            {{ t('transparency.rules.search.clear') }}
+                        </button>
                     </p>
                 </div>
-
-                <RulesSearch v-if="searchUrl" :url="searchUrl" class="mt-4 max-w-3xl" />
-
-                <p
-                    v-if="highlighted.length > 0"
-                    class="mt-3 flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 text-sm text-base-secondary"
-                    data-testid="transparency-rules-highlight"
-                >
-                    <span>{{
-                        t('transparency.rules.search.highlighted', { words: highlightedWords })
-                    }}</span>
-                    <button
-                        type="button"
-                        class="rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                        @click="highlightCleared = true"
-                    >
-                        {{ t('transparency.rules.search.clear') }}
-                    </button>
-                </p>
             </div>
         </div>
 
         <div class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-4 lg:px-8">
-            <aside class="lg:col-span-1">
+            <aside class="min-w-0 lg:col-span-1">
                 <div
-                    class="space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto"
+                    class="space-y-4 lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100vh-8rem)] lg:flex-col"
                 >
-                    <div
-                        v-if="book.versions.length > 0"
-                        class="rounded-lg bg-surface p-4 shadow-sm dark:shadow-depth"
-                    >
-                        <h2 class="font-semibold text-base-primary">
-                            {{ t('transparency.rules.page.versions') }}
-                        </h2>
-                        <ul
-                            class="mt-3 space-y-2 text-sm"
-                            data-testid="transparency-rules-versions"
-                        >
-                            <li v-for="version in book.versions" :key="version.id">
-                                <Link
-                                    :href="versionUrl(version)"
-                                    :aria-current="
-                                        book.current?.id === version.id ? 'page' : undefined
-                                    "
-                                    :class="[
-                                        'block rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
-                                        book.current?.id === version.id
-                                            ? 'bg-primary-500/10 text-base-primary'
-                                            : 'text-base-secondary hover:bg-muted',
-                                    ]"
-                                >
-                                    <span class="block font-medium">{{ version.name }}</span>
-                                    <span class="block text-base-secondary">{{
-                                        versionDescription(version)
-                                    }}</span>
-                                </Link>
-                            </li>
-                        </ul>
-                    </div>
-
                     <details
                         v-if="book.articles.length > 0"
-                        class="group rounded-lg bg-surface p-4 shadow-sm dark:shadow-depth"
+                        class="group rounded-lg bg-surface p-4 shadow-sm lg:min-h-0 lg:overflow-y-auto dark:shadow-depth"
                         :open="indexOpen"
                     >
                         <summary class="cursor-pointer font-semibold text-base-primary">
@@ -320,6 +340,43 @@ const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
                             </ol>
                         </nav>
                     </details>
+
+                    <!-- Outside what folds, so it is right under a folded index; from `lg` on both
+                         are always in view and each one scrolls on its own -->
+                    <div
+                        v-if="book.versions.length > 1"
+                        class="rounded-lg bg-surface p-4 shadow-sm lg:max-h-[35vh] lg:shrink-0 lg:overflow-y-auto dark:shadow-depth"
+                    >
+                        <h2 class="font-semibold text-base-primary">
+                            {{ t('transparency.rules.page.versions') }}
+                        </h2>
+                        <ul
+                            class="mt-3 space-y-2 text-sm"
+                            data-testid="transparency-rules-versions"
+                        >
+                            <li v-for="version in book.versions" :key="version.id">
+                                <Link
+                                    :href="versionUrl(version)"
+                                    :aria-current="
+                                        book.current?.id === version.id ? 'page' : undefined
+                                    "
+                                    :class="[
+                                        'block rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+                                        book.current?.id === version.id
+                                            ? 'bg-primary-500/10 text-base-primary'
+                                            : 'text-base-secondary hover:bg-muted',
+                                    ]"
+                                >
+                                    <span class="block break-words font-medium">{{
+                                        version.name
+                                    }}</span>
+                                    <span class="block text-base-secondary">{{
+                                        versionDescription(version)
+                                    }}</span>
+                                </Link>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </aside>
 
