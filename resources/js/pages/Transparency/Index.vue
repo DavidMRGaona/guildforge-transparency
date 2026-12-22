@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import AgendaProposals from '../../components/AgendaProposals.vue';
 import AssociationSection from '../../components/AssociationSection.vue';
 import BlockUpdated from '../../components/BlockUpdated.vue';
 import BoardSection from '../../components/BoardSection.vue';
@@ -12,6 +13,9 @@ import MembershipFigures from '../../components/MembershipFigures.vue';
 import RulesBlock from '../../components/RulesBlock.vue';
 import UpcomingAssembly from '../../components/UpcomingAssembly.vue';
 import type {
+    AgendaProposal,
+    AgendaProposalAssembly,
+    AgendaProposalLimits,
     AssociationFacts,
     BlockUpdates,
     BoardEntry,
@@ -49,6 +53,13 @@ withDefaults(
         /** With `requestUrl`, only while requests are taken */
         requestLimits?: DocumentRequestLimits;
         requestUrl?: string;
+        /** Missing while they are not taken, unless the member already sent some */
+        agendaProposals?: AgendaProposal[];
+        /** With `proposalUrl`, only while proposals are taken */
+        proposalLimits?: AgendaProposalLimits;
+        proposalUrl?: string;
+        proposalAssembly?: AgendaProposalAssembly | null;
+        statutesUrl?: string | null;
         /** Day of the last change to each block, by its name */
         updates?: BlockUpdates;
     }>(),
@@ -63,9 +74,14 @@ withDefaults(
         figures: undefined,
         grants: () => [],
         documents: undefined,
-        documentRequests: undefined,
+        documentRequests: () => [],
         requestLimits: undefined,
         requestUrl: undefined,
+        agendaProposals: () => [],
+        proposalLimits: undefined,
+        proposalUrl: undefined,
+        proposalAssembly: null,
+        statutesUrl: null,
         updates: () => ({}),
     }
 );
@@ -135,12 +151,21 @@ const { t } = useI18n();
 
             <DocumentsBlock v-if="documents" :groups="documents" :updated-on="updates.documents" />
 
+            <!-- Always there, each one decides whether it draws anything: a form being written outlives its block -->
             <DocumentRequests
-                v-if="documentRequests"
                 :requests="documentRequests"
                 :limits="requestLimits"
                 :url="requestUrl"
                 :updated-on="updates.requests"
+            />
+
+            <AgendaProposals
+                :proposals="agendaProposals"
+                :limits="proposalLimits"
+                :url="proposalUrl"
+                :assembly="proposalAssembly"
+                :statutes-url="statutesUrl"
+                :updated-on="updates.proposals"
             />
         </div>
     </div>

@@ -160,7 +160,8 @@ final class HiddenBlocksTest extends ModuleTestCase
 
         $this->actingAs($member)->post('/transparencia/solicitudes', $asked)
             ->assertRedirect(route('transparency.index'))
-            ->assertSessionHas('warning', __('transparency::messages.requests.closed'))
+            // An error, so the page keeps what was written and says it was not sent
+            ->assertSessionHasErrors(['closed' => __('transparency::messages.requests.closed')])
             ->assertSessionMissing('success');
         $this->actingAs($member)->postJson('/transparencia/solicitudes', $asked)
             ->assertForbidden()

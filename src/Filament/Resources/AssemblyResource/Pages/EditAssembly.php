@@ -19,7 +19,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyMode
 /**
  * The status is written only when the form changed it, and only while the stored one is still the
  * one this page loaded: somebody cancelling the assembly meanwhile from the table is never undone
- * by a save of an older form, which would call it again without the box.
+ * by a save of an older form, which would call it again without the box. The last day for proposals
+ * is written only when the form changed it too: one somebody else set meanwhile stays.
  */
 final class EditAssembly extends EditRecord
 {
@@ -29,12 +30,17 @@ final class EditAssembly extends EditRecord
     #[Locked]
     public ?string $loadedStatus = null;
 
+    /** The last day for proposals as this page loaded it, `Y-m-d` */
+    #[Locked]
+    public ?string $loadedProposalsUntil = null;
+
     /** The status the form asks for, when it differs from the loaded one */
     private ?string $requestedStatus = null;
 
     protected function afterFill(): void
     {
         $this->rememberStatus();
+        $this->loadedProposalsUntil = $this->storedProposalsUntil($this->getRecord());
     }
 
     /**
@@ -61,6 +67,12 @@ final class EditAssembly extends EditRecord
         $status = $data['status'] ?? null;
         $this->requestedStatus = is_string($status) && $status !== $this->loadedStatus ? $status : null;
         unset($data['status']);
+
+        $until = $data['proposals_until'] ?? null;
+
+        if ((is_string($until) && $until !== '' ? substr($until, 0, 10) : null) === $this->loadedProposalsUntil) {
+            unset($data['proposals_until']);
+        }
 
         return AssemblyResource::normalise($data);
     }
@@ -98,6 +110,15 @@ final class EditAssembly extends EditRecord
             throw ValidationException::withMessages(['data.status' => __('transparency::messages.assemblies.validation.held_not_started')]);
         }
 
+        // Set from another page and later than the day this form moves the assembly to: the save is
+        // undone too, and the form shows the date it has now
+        if ($record instanceof AssemblyModel && AssemblyResource::takesProposalsTooLong($record)) {
+            $this->loadedProposalsUntil = $this->storedProposalsUntil($record);
+            $this->data['proposals_until'] = $this->loadedProposalsUntil;
+
+            throw ValidationException::withMessages(['data.proposals_until' => __('transparency::messages.assemblies.validation.proposals_until')]);
+        }
+
         return $record;
     }
 
@@ -105,8 +126,14 @@ final class EditAssembly extends EditRecord
     {
         // The next save starts unticked again
         $this->data[SilentNotice::FIELD] = false;
-        $this->refreshFormData(['status']);
+        $this->refreshFormData(['status', 'proposals_until']);
         $this->rememberStatus();
+        $this->loadedProposalsUntil = $this->storedProposalsUntil($this->getRecord());
+    }
+
+    private function storedProposalsUntil(Model $record): ?string
+    {
+        return $record instanceof AssemblyModel ? $record->proposals_until?->format('Y-m-d') : null;
     }
 
     private function rememberStatus(): void

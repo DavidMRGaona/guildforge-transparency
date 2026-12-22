@@ -25,6 +25,12 @@ interface PortalSettingsInterface
      */
     public function shows(PortalBlock $block): bool;
 
+    /**
+     * Whether members may propose items for the agenda. Only after a clear yes: a setting that is
+     * missing or cannot be read takes none.
+     */
+    public function takesAgendaProposals(): bool;
+
     public function introduction(): Introduction;
 
     /** When the introduction's text last changed; null when it was never written */

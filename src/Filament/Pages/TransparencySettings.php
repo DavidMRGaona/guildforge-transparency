@@ -38,8 +38,8 @@ use Modules\Transparency\Domain\ValueObjects\Introduction;
 
 /**
  * «Sistema → Configuración → Transparencia»: the portal's settings, behind the module's own
- * permission (never `modules.configure`): which blocks of `/transparencia` are shown, its
- * introduction and what is written about the association. Texts are plain, never HTML. What the
+ * permission (never `modules.configure`): which blocks of `/transparencia` are shown, whether
+ * members may propose items for the agenda, its introduction and what is written about the association. Texts are plain, never HTML. What the
  * site's legal texts already say about the association is shown read-only, with where to change it.
  *
  * @property Schema $form
@@ -120,6 +120,15 @@ final class TransparencySettings extends Page implements HasForms
                             ->helperText($block === PortalBlock::Requests ? (string) __('transparency::messages.settings.helpers.requests') : null), PortalBlock::cases()),
                     ])
                     ->columns(['sm' => 2]),
+
+                Section::make(__('transparency::messages.settings.sections.proposals'))
+                    ->visible(fn (): bool => ! $this->unreadable)
+                    ->description(__('transparency::messages.settings.sections.proposals_description'))
+                    ->schema([
+                        Toggle::make(PortalSettingsDTO::TAKE_PROPOSALS)
+                            ->label(__('transparency::messages.settings.fields.take_proposals'))
+                            ->helperText(__('transparency::messages.settings.helpers.take_proposals')),
+                    ]),
 
                 Section::make(__('transparency::messages.settings.sections.portal'))
                     ->visible(fn (): bool => ! $this->unreadable)
@@ -258,7 +267,10 @@ final class TransparencySettings extends Page implements HasForms
      */
     private function labels(array $keys): string
     {
-        $labels = ['introduction' => __('transparency::messages.settings.fields.introduction')];
+        $labels = [
+            'introduction' => __('transparency::messages.settings.fields.introduction'),
+            PortalSettingsDTO::TAKE_PROPOSALS => __('transparency::messages.settings.fields.take_proposals'),
+        ];
 
         foreach (PortalBlock::cases() as $block) {
             $labels[$block->settingKey()] = $block->label();

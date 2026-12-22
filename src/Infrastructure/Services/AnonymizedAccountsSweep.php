@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Services;
 
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
@@ -11,8 +12,10 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AgendaProposalModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
+use Modules\Transparency\Infrastructure\PersonalData\AgendaProposalsPersonalDataSource;
 use Modules\Transparency\Infrastructure\PersonalData\BoardNames;
 use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataSource;
 use Modules\Transparency\Infrastructure\PersonalData\DocumentRequestsPersonalDataSource;
@@ -29,6 +32,7 @@ final readonly class AnonymizedAccountsSweep
     public function __construct(
         private RetentionPolicyInterface $retention,
         private DocumentRequestsPersonalDataSource $requests,
+        private AgendaProposalsPersonalDataSource $proposals,
         private BoardPositionsPersonalDataSource $positions,
         private BoardNames $names,
     ) {}
@@ -62,13 +66,21 @@ final readonly class AnonymizedAccountsSweep
     {
         $this->names->release($userId);
 
+        foreach ([$this->requests, $this->proposals] as $source) {
+            $this->forgetNoticesOf($source, $userId);
+        }
+    }
+
+    private function forgetNoticesOf(PersonalDataSourceInterface $source, string $userId): void
+    {
         try {
             // In its own savepoint: a failed query must not break the deletion's transaction
-            DB::transaction(fn () => $this->requests->eraseFor(PersonalDataSubject::forAccount($userId)));
+            DB::transaction(static fn () => $source->eraseFor(PersonalDataSubject::forAccount($userId)));
         } catch (Throwable $exception) {
-            // The requests go with the account all the same; only their notices and mutes may stay
-            Log::warning('Transparency: the notices about the requests of a deleted account could not be removed', [
+            // The rows go with the account all the same; only their notices and mutes may stay
+            Log::warning('Transparency: the notices about what a deleted account had sent could not be removed', [
                 'user_id' => $userId,
+                'source' => $source->key(),
                 'exception' => $exception::class,
             ]);
         }
@@ -81,6 +93,7 @@ final readonly class AnonymizedAccountsSweep
         try {
             DB::transaction(function () use ($account): void {
                 $this->requests->eraseFor($account);
+                $this->proposals->eraseFor($account);
                 $this->positions->eraseFor($account);
             });
 
@@ -109,7 +122,9 @@ final readonly class AnonymizedAccountsSweep
             ->where(static function (Builder $left): void {
                 $left->whereIn('id', BoardMemberModel::query()->whereNotNull('user_id')->select('user_id'))
                     ->orWhereIn('id', DocumentRequestModel::query()->select('user_id'))
-                    ->orWhereIn('id', DocumentRequestModel::query()->whereNotNull('closed_by')->select('closed_by'));
+                    ->orWhereIn('id', DocumentRequestModel::query()->whereNotNull('closed_by')->select('closed_by'))
+                    ->orWhereIn('id', AgendaProposalModel::query()->select('user_id'))
+                    ->orWhereIn('id', AgendaProposalModel::query()->whereNotNull('closed_by')->select('closed_by'));
             })
             ->orderBy('id')
             ->pluck('id')

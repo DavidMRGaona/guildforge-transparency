@@ -77,7 +77,50 @@ export default {
             resolution: 'See the resolution of “{purpose}”',
             resolutionLink: 'Resolution',
         },
+        form: {
+            left: '{count} character left | {count} characters left',
+            over: '{count} character too many | {count} characters too many',
+            tooLong: 'The text is too long: shorten it to be able to send it.',
+            discard: 'Discard',
+            cancel: 'Cancel',
+            response: 'The board’s answer',
+        },
+        proposals: {
+            refused:
+                'Your proposal was not sent: the portal is not taking proposals now. What you wrote is still here, in case you want to copy it.',
+            mineTitle: 'Your proposals for the agenda',
+            closed: 'The portal is not taking new proposals now. The ones you made are still here.',
+            title: 'Propose an item for the agenda',
+            intro: 'If you want an assembly to deal with something, suggest it to the board. They will answer you in writing.',
+            forNext: 'Your proposal will be for the {assembly} on {date}.',
+            forNextUntil:
+                'Your proposal will be for the {assembly} on {date}. You can send it until {until}, included.',
+            forNextUntilStart:
+                'Your proposal will be for the {assembly} on {date}. You can send it until it starts.',
+            tooLate:
+                'The time to propose items for the {assembly} on {date} ended on {until}. Your proposal will be for a coming assembly.',
+            forComing: 'Your proposal will be for a coming assembly.',
+            suggestion:
+                'It is a suggestion to the board: it does not replace the procedure or the deadlines set by the statutes.',
+            open: 'Propose an item',
+            point: 'Item you propose',
+            reason: 'Why you propose it',
+            send: 'Send the proposal',
+            mine: 'Your proposals',
+            none: 'You have not proposed anything yet.',
+            sentOn: 'Sent on {date}',
+            sentFor: 'Sent on {date} for the {assembly} on {day}',
+            sentForCalledOff: 'Sent on {date} for the {assembly} on {day} (cancelled)',
+            sentForComing: 'Sent on {date} for a coming assembly',
+            statuses: {
+                pending: 'Pending',
+                accepted: 'Accepted',
+                rejected: 'Rejected',
+            },
+        },
         requests: {
+            refused:
+                'Your request was not sent: the portal is not taking requests now. What you wrote is still here, in case you want to copy it.',
             mineTitle: 'Your requests for documentation',
             closed: 'The portal is not taking new requests now. The ones you made are still here.',
             title: 'Ask for documentation',
@@ -85,15 +128,11 @@ export default {
             open: 'Ask for documentation',
             document: 'Document you are asking for',
             purpose: 'What you need it for',
-            left: '{count} character left | {count} characters left',
-            over: '{count} character too many | {count} characters too many',
             noFiles:
                 'The portal sends no files: the board answers in writing and, when it applies, publishes the document.',
             send: 'Send the request',
-            cancel: 'Cancel',
             mine: 'Your requests',
             none: 'You have not asked for anything yet.',
-            response: 'The board’s answer',
             statuses: {
                 pending: 'Pending',
                 granted: 'Granted',

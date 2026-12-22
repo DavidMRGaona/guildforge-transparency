@@ -93,6 +93,39 @@ export interface DocumentRequestLimits {
     purpose: number;
 }
 
+export type AgendaProposalStatus = 'pending' | 'accepted' | 'rejected';
+
+/** One of the member's own proposals for the agenda (`OwnAgendaProposalDTO`); plain texts */
+export interface AgendaProposal {
+    id: string;
+    point: string;
+    reason: string;
+    status: AgendaProposalStatus;
+    /** The board's written answer */
+    response: string | null;
+    /** The assembly it was sent for, its name written to go inside a sentence; null when it is not told */
+    assembly: { name: string; day: string; calledOff: boolean } | null;
+    /** Sent for a coming assembly, with none called then */
+    forComing: boolean;
+    /** Day it was sent, `YYYY-MM-DD` */
+    createdOn: string;
+}
+
+export interface AgendaProposalLimits {
+    point: number;
+    reason: number;
+}
+
+/** The next assembly, for a proposal sent now (`NextProposalAssemblyDTO`); days are `YYYY-MM-DD` */
+export interface AgendaProposalAssembly {
+    name: string;
+    day: string;
+    /** Last day it takes them, included; null when the board set none */
+    until: string | null;
+    /** False once that day is over: a proposal sent now is for a later assembly */
+    open: boolean;
+}
+
 /** The association's rules: statutes and internal rules («normas de régimen interno») */
 export type RuleKind = 'statutes' | 'internal_rules';
 
@@ -270,7 +303,8 @@ export type BlockUpdates = Partial<
         | 'board'
         | 'grants'
         | 'documents'
-        | 'requests',
+        | 'requests'
+        | 'proposals',
         string
     >
 >;

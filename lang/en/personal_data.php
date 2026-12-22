@@ -28,6 +28,32 @@ return [
             'answered_at' => 'Date',
         ],
     ],
+    'proposals' => [
+        'label' => 'Proposals for the agenda',
+        'category' => 'The items proposed to the board, why, for which assembly, when and the answer',
+        'purpose' => 'Passing the members\' suggestions on to the board and answering them',
+        'record' => 'Proposal for the agenda',
+        'fields' => [
+            'point' => 'Item proposed',
+            'reason' => 'Reason',
+            'assembly' => 'For',
+            'sent_at' => 'Sent on',
+            'status' => 'Status',
+            'response' => 'The board\'s answer',
+            'answered_at' => 'Answered on',
+        ],
+        'no_answer' => 'No answer',
+        // What whoever closes proposals did: never whose proposal it was nor what it said
+        'answered' => [
+            'category' => 'The proposals answered by whoever manages the portal: outcome and date',
+            'purpose' => 'Knowing who on the board answered each proposal',
+            'record' => 'Proposal answered',
+            'fields' => [
+                'status' => 'Outcome',
+                'answered_at' => 'Date',
+            ],
+        ],
+    ],
     'board' => [
         'label' => 'Positions on the board of directors',
         'category' => 'The positions on the board, with the published name and their dates',

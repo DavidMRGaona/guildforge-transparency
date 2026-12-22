@@ -7,7 +7,7 @@ return [
 
     'permissions' => [
         'manage' => 'Gestionar el portal de transparencia',
-        'manage_description' => 'Gestionar desde el panel los documentos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de documentación y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
+        'manage_description' => 'Gestionar desde el panel los documentos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de documentación, las propuestas para el orden del día y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
     ],
 
     'portal' => [
@@ -37,6 +37,8 @@ return [
             'portal_description' => 'Lo primero que se lee en /transparencia.',
             'association' => 'Datos de la asociación',
             'association_description' => 'Quién es la asociación, para los socios. Un dato vacío no se muestra.',
+            'proposals' => 'Propuestas para el orden del día',
+            'proposals_description' => 'Los socios sugieren puntos a la junta desde /transparencia y reciben una respuesta por escrito. Es una sugerencia: no sustituye al procedimiento ni a los plazos que marquen los estatutos.',
         ],
         'blocks' => [
             'introduction' => 'Presentación',
@@ -73,8 +75,10 @@ return [
             'scope' => 'Ámbito territorial',
             'purposes' => 'Fines',
             'board_pay' => 'Cargos de la junta',
+            'take_proposals' => 'Recibir propuestas de los socios',
         ],
         'helpers' => [
+            'take_proposals' => 'Se reciben también sin ninguna asamblea convocada. Si las desactivas, la web no admite propuestas nuevas y cada socio sigue viendo las que ya hizo.',
             'requests' => 'Si lo ocultas, la web tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.',
             'scope' => 'Por ejemplo: local, provincial, autonómico o nacional.',
             'purposes' => 'Un resumen de los que dicen los estatutos. Texto sin formato; las direcciones web se convierten en enlaces.',
@@ -317,6 +321,7 @@ return [
             'agenda' => 'Orden del día',
             'agenda_item' => 'Punto',
             'notice' => 'Convocatoria',
+            'proposals_until' => 'Último día para proponer puntos',
             'status' => 'Estado',
         ],
         'helpers' => [
@@ -325,6 +330,7 @@ return [
             'online_url' => 'Opcional si hay lugar. Solo direcciones https://.',
             'agenda' => 'Un punto en cada campo, en orden y sin formato. Hasta :max puntos.',
             'notice' => 'Opcional. Un documento de tipo convocatoria del archivo; los socios solo lo ven si está publicado.',
+            'proposals_until' => 'Opcional. Hasta el final de ese día, las propuestas son para esta asamblea (si es el mismo de la asamblea, hasta que empiece); después, para una próxima. Solo cuenta para la próxima convocada, con las propuestas activadas y «Próxima asamblea» visible en los ajustes.',
             'status' => 'El portal muestra la próxima asamblea convocada y, con sus actas, las celebradas. Marcarla como celebrada no avisa a los socios. Para desconvocarla, usa la acción «Desconvocar».',
         ],
         'status_changed_meanwhile' => 'Alguien cambió el estado de la asamblea mientras la editabas: se han guardado los demás cambios, pero el estado se queda como está ahora. Revísalo.',
@@ -367,6 +373,7 @@ return [
         'validation' => [
             'place_or_link' => 'Escribe el lugar, el enlace para asistir en línea o los dos.',
             'online_url' => 'Escribe una dirección completa que empiece por https://.',
+            'proposals_until' => 'El último día para proponer puntos no puede ser posterior al de la asamblea.',
             'held_not_started' => 'Una asamblea solo puede estar celebrada si ya ha empezado. Revisa la fecha o el estado.',
         ],
     ],
@@ -449,6 +456,90 @@ return [
                     'label' => 'Rechazar',
                     'heading' => 'Rechazar la solicitud',
                     'submit' => 'Rechazar',
+                ],
+            ],
+        ],
+    ],
+    'proposals' => [
+        'closed' => 'Ahora no se admiten propuestas para el orden del día desde el portal.',
+        'too_many' => 'Hay demasiadas propuestas seguidas. Inténtalo de nuevo más tarde.',
+        'subject_type' => 'Propuesta para el orden del día',
+        'sent' => 'Propuesta enviada para una próxima asamblea. La junta te responderá por escrito.',
+        'sent_for' => 'Propuesta enviada para la :assembly del :date. La junta te responderá por escrito.',
+        'fields' => [
+            'point' => 'Punto que propones',
+            'reason' => 'Por qué lo propones',
+        ],
+        'statuses' => [
+            'pending' => 'Pendiente',
+            'accepted' => 'Aceptada',
+            'rejected' => 'Rechazada',
+        ],
+        'mail_category' => [
+            'label' => 'Propuestas para el orden del día',
+            'description' => 'Aviso a la junta cuando un socio propone un punto para el orden del día, y al socio cuando la junta responde a su propuesta.',
+        ],
+        'notices' => [
+            'a_member' => 'Un socio',
+            'proposed' => [
+                'notice' => ':member propone para el orden del día «:point»',
+                'mail' => [
+                    'subject' => 'Un socio propone un punto para el orden del día',
+                    'body' => ':member propone este punto para el orden del día: «:point».',
+                    'hint' => 'Puedes ver por qué lo propone y responder por escrito desde el panel.',
+                    'action' => 'Ver la propuesta',
+                ],
+            ],
+            'closed' => [
+                'notice_accepted' => 'La junta ha aceptado tu propuesta para el orden del día «:point»',
+                'notice_rejected' => 'La junta ha rechazado tu propuesta para el orden del día «:point»',
+                'mail' => [
+                    'subject' => 'La junta ha respondido a tu propuesta',
+                    'body_accepted' => 'La junta ha aceptado tu propuesta para el orden del día: «:point».',
+                    'body_rejected' => 'La junta ha rechazado tu propuesta para el orden del día: «:point».',
+                    'hint' => 'Puedes leer su respuesta por escrito en el portal de transparencia.',
+                ],
+            ],
+        ],
+        'panel' => [
+            'navigation' => 'Propuestas',
+            'model' => [
+                'singular' => 'propuesta para el orden del día',
+                'plural' => 'propuestas para el orden del día',
+            ],
+            'pending_badge' => 'Propuestas pendientes',
+            'unknown_member' => 'Socio sin nombre público',
+            'no_assembly' => 'Una próxima asamblea',
+            'assembly_cancelled' => ':assembly (desconvocada)',
+            'assembly_deleted' => ':assembly (borrada)',
+            'empty_off' => 'El portal no recibe propuestas. Se activan en los ajustes de Transparencia.',
+            'fields' => [
+                'point' => 'Punto',
+                'proposer' => 'Quién lo propone',
+                'assembly' => 'Para',
+                'reason' => 'Motivo',
+                'status' => 'Estado',
+                'response' => 'Respuesta',
+                'created_at' => 'Fecha',
+                'closed_by' => 'Respondida por',
+                'closed_at' => 'Respondida el',
+            ],
+            'actions' => [
+                'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la propuesta volver a abrirse',
+                'response_helper' => 'Texto sin formato. El socio la lee en el portal.',
+                'response_empty' => 'Escribe una respuesta con texto.',
+                'closed' => 'Propuesta cerrada',
+                'gone' => 'Esta propuesta ya no existe: la cuenta que la hizo se ha anonimizado.',
+                'already_closed' => 'Otra persona ya había cerrado esta propuesta',
+                'accepted' => [
+                    'label' => 'Aceptar',
+                    'heading' => 'Aceptar la propuesta',
+                    'description' => 'Aceptarla no cambia ninguna asamblea: si el punto se va a tratar, añádelo tú al orden del día. El socio recibe un aviso y lee tu respuesta en el portal. Después, la respuesta no se puede cambiar ni la propuesta volver a abrirse.',
+                ],
+                'rejected' => [
+                    'label' => 'Rechazar',
+                    'heading' => 'Rechazar la propuesta',
+                    'description' => 'El socio recibe un aviso y lee tu respuesta en el portal. Después, la respuesta no se puede cambiar ni la propuesta volver a abrirse.',
                 ],
             ],
         ],

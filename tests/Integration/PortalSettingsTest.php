@@ -76,6 +76,26 @@ final class PortalSettingsTest extends ModuleTestCase
         $this->assertTrue($this->settings()->association()->isEmpty());
     }
 
+    /**
+     * The opposite of the blocks: only a clear yes takes proposals, so neither a new site nor one
+     * that updates starts taking them without the board deciding it.
+     */
+    public function test_proposals_for_the_agenda_are_taken_only_after_a_clear_yes(): void
+    {
+        $this->assertFalse($this->settings()->takesAgendaProposals());
+
+        foreach ([null, 'yes', 1, [true], false] as $stored) {
+            config()->set('modules.settings.transparency', [PortalSettingsDTO::TAKE_PROPOSALS => $stored]);
+            $this->assertFalse($this->settings()->takesAgendaProposals());
+        }
+        config()->set('modules.settings.transparency', 'broken');
+        $this->assertFalse($this->settings()->takesAgendaProposals());
+
+        $this->assertTrue($this->settings()->save(new PortalSettingsDTO(takesAgendaProposals: true)));
+        $this->assertTrue($this->settings()->takesAgendaProposals());
+        $this->assertTrue($this->settings()->current()->takesAgendaProposals);
+    }
+
     public function test_the_association_details_are_cleaned_and_kept(): void
     {
         $this->settings()->save(new PortalSettingsDTO(

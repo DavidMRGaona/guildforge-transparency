@@ -201,6 +201,8 @@ final class AssemblyResourceTest extends ModuleTestCase
             'link with a user name' => [['online_url' => 'https://ana@meet.example.org/a'], 'online_url'],
             'agenda empty' => [['agenda' => []], 'agenda'],
             'agenda item blank' => [['agenda' => [['item' => 'Lectura del acta'], ['item' => '   ']]], 'agenda.1.item'],
+            'agenda item with nothing to see' => [['agenda' => [['item' => "\u{FE0F}"]]], 'agenda.0.item'],
+            'place with nothing to see' => [['place' => "\u{0301}"], 'place'],
             'agenda item too long' => [['agenda' => [['item' => str_repeat('a', AssemblyRules::AGENDA_ITEM_MAX_LENGTH + 1)]]], 'agenda.0.item'],
             'agenda item with a line break' => [['agenda' => [['item' => "Lectura\ndel acta"]]], 'agenda.0.item'],
             'status unknown' => [['status' => 'postponed'], 'status'],
@@ -235,6 +237,88 @@ final class AssemblyResourceTest extends ModuleTestCase
             ->fillForm($this->valid(['agenda' => $this->agenda(array_slice($items, 0, AssemblyRules::AGENDA_MAX_ITEMS))]))
             ->call('create')
             ->assertHasNoFormErrors();
+    }
+
+    /**
+     * The last day to propose items: a calendar day, never after the assembly's own in the display
+     * zone (00:30 in Madrid is still the day before in UTC).
+     */
+    public function test_the_last_day_for_proposals_is_optional_and_never_after_the_assembly(): void
+    {
+        Livewire::test(CreateAssembly::class)->fillForm($this->valid())->call('create')->assertHasNoFormErrors();
+        $this->assertNull(AssemblyModel::query()->sole()->proposals_until);
+
+        $late = ['held_at' => '2027-03-02 00:30:00'];
+        Livewire::test(CreateAssembly::class)
+            ->fillForm($this->valid([...$late, 'proposals_until' => '2027-03-03']))
+            ->call('create')
+            ->assertHasFormErrors(['proposals_until']);
+        $this->assertSame(1, AssemblyModel::query()->count());
+
+        Livewire::test(CreateAssembly::class)
+            ->fillForm($this->valid([...$late, 'proposals_until' => '2027-03-02']))
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $assembly = AssemblyModel::query()->whereNotNull('proposals_until')->sole();
+        $this->assertSame('2027-03-02', $assembly->proposals_until?->format('Y-m-d'));
+
+        // Bringing the assembly forward asks to look at the day again
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->assertSchemaStateSet(['proposals_until' => '2027-03-02'])
+            ->fillForm(['held_at' => '2027-02-25 19:00:00'])
+            ->call('save')
+            ->assertHasFormErrors(['proposals_until']);
+
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->fillForm(['proposals_until' => null])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($assembly->refresh()->proposals_until);
+    }
+
+    /**
+     * Somebody else sets it while this form is open: saving another field leaves it as they set it,
+     * unless the assembly this form leaves is before that day.
+     */
+    public function test_an_older_form_leaves_the_last_day_somebody_else_set(): void
+    {
+        $assembly = $this->assembly();
+        $page = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+        $until = static fn (): ?string => AssemblyModel::query()->findOrFail($assembly->id)->proposals_until?->format('Y-m-d');
+        $assembly->update(['proposals_until' => '2027-02-28']);
+
+        $page->fillForm(['place' => 'Otro local'])->call('save')->assertHasNoFormErrors()
+            // The page then shows it
+            ->assertSchemaStateSet(['proposals_until' => '2027-02-28']);
+        $this->assertSame('2027-02-28', $until());
+
+        $older = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+        $assembly->refresh()->update(['proposals_until' => '2027-03-01']);
+        $older->fillForm(['held_at' => '2027-02-28 19:00:00'])->call('save')
+            ->assertHasFormErrors(['proposals_until'])
+            ->assertSchemaStateSet(['proposals_until' => '2027-03-01']);
+        $this->assertSame('2027-03-01', AssemblyModel::query()->findOrFail($assembly->id)->held_at->format('Y-m-d'));
+        $this->assertSame('2027-03-01', $until());
+
+        // Changed here, it is this one that counts
+        $older->fillForm(['proposals_until' => '2027-02-27'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('2027-02-27', $until());
+    }
+
+    /**
+     * It is read in the proposals' block, so it changes neither the date of the assembly's nor the
+     * file of whoever has it in their calendar.
+     */
+    public function test_the_last_day_for_proposals_is_no_change_of_the_assembly_for_the_members(): void
+    {
+        $assembly = $this->assembly();
+        $changedAt = $assembly->visible_changed_at;
+        $this->travel(2)->days();
+
+        $assembly->update(['proposals_until' => '2027-02-20']);
+
+        $this->assertEquals($changedAt, $assembly->refresh()->visible_changed_at);
+        $this->assertSame(0, $assembly->schedule_sequence);
     }
 
     public function test_the_notice_is_chosen_among_the_notices_of_the_archive_published_or_not(): void

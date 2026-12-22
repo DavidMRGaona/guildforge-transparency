@@ -28,6 +28,9 @@ return [
     'show_documents' => true,
     'show_requests' => true,
 
+    // Members may propose items for the agenda: off until the board turns it on
+    'take_agenda_proposals' => false,
+
     // «Datos de la asociación»: only what the site's legal texts do not say already
     'association_founded_on' => null,
     'association_scope' => '',

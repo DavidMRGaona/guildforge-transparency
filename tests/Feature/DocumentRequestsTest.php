@@ -113,6 +113,8 @@ final class DocumentRequestsTest extends ModuleTestCase
         // Only invisible characters is empty
         $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{202E}\u{0007}", 'purpose' => 'x'])
             ->assertSessionHasErrors(['document']);
+        $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{200B}", 'purpose' => "\u{200B}\u{2060}"])
+            ->assertSessionHasErrors(['document', 'purpose']);
 
         $this->assertSame(0, DocumentRequestModel::query()->count());
     }
@@ -211,6 +213,18 @@ final class DocumentRequestsTest extends ModuleTestCase
 
         Notification::assertSentTo($manager, DocumentRequestedNotification::class);
         Notification::assertNotSentTo($plain, DocumentRequestedNotification::class);
+    }
+
+    public function test_whoever_manages_the_portal_is_not_told_of_their_own_request(): void
+    {
+        Notification::fake();
+        $asker = $this->manager();
+        $other = $this->manager();
+
+        app(DocumentRequestServiceInterface::class)->submit($asker->id, 'Cuentas', 'Verlas');
+
+        Notification::assertSentTo($other, DocumentRequestedNotification::class);
+        Notification::assertNotSentTo($asker, DocumentRequestedNotification::class);
     }
 
     public function test_the_board_notice_names_the_member_as_its_actor_and_is_one_per_request(): void

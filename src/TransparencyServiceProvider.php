@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Application\Services\AgendaProposalServiceInterface;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
@@ -47,6 +48,7 @@ use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
 use Modules\Transparency\Infrastructure\Notices\AssemblyNotices;
 use Modules\Transparency\Infrastructure\Notices\EloquentPublishedItems;
 use Modules\Transparency\Infrastructure\Notices\PublicationNotices;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AgendaProposalModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
@@ -55,12 +57,14 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionM
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedGrants;
+use Modules\Transparency\Infrastructure\PersonalData\AgendaProposalsPersonalDataSource;
 use Modules\Transparency\Infrastructure\PersonalData\BoardNames;
 use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataSource;
 use Modules\Transparency\Infrastructure\PersonalData\DocumentRequestsPersonalDataSource;
 use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
 use Modules\Transparency\Infrastructure\Search\RuleArticleSearchSource;
 use Modules\Transparency\Infrastructure\Search\SiteRuleSearch;
+use Modules\Transparency\Infrastructure\Services\AgendaProposalService;
 use Modules\Transparency\Infrastructure\Services\AnonymizedAccountsSweep;
 use Modules\Transparency\Infrastructure\Services\CoreMembershipFigures;
 use Modules\Transparency\Infrastructure\Services\DocumentRequestService;
@@ -71,6 +75,7 @@ use Modules\Transparency\Infrastructure\Services\EloquentRuleBookReader;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
 use Modules\Transparency\Infrastructure\Services\RuleVersionService;
 use Modules\Transparency\Infrastructure\Services\SiteAssociationFacts;
+use Modules\Transparency\Policies\AgendaProposalPolicy;
 use Modules\Transparency\Policies\AssemblyPolicy;
 use Modules\Transparency\Policies\BoardMemberPolicy;
 use Modules\Transparency\Policies\DocumentRequestPolicy;
@@ -102,8 +107,14 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     /** Assemblies called, changed or cancelled, to the members */
     public const string MAIL_ASSEMBLIES = 'transparency.assemblies';
 
+    /** Proposals for the agenda: the board's notice when one arrives, its author's when it is closed */
+    public const string MAIL_PROPOSALS = 'transparency.proposals';
+
     /** Mail subject type of a request for documentation */
     public const string SUBJECT_REQUEST = 'transparency.request';
+
+    /** Mail subject type of a proposal for the agenda */
+    public const string SUBJECT_PROPOSAL = 'transparency.proposal';
 
     /** Name of the limiter of «Pedir documentación», per account */
     public const string REQUESTS_LIMITER = 'transparency-requests';
@@ -112,6 +123,14 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     public const int REQUESTS_PER_HOUR = 5;
 
     public const int REQUESTS_PER_DAY = 20;
+
+    /** Name of the limiter of the proposals for the agenda, per account */
+    public const string PROPOSALS_LIMITER = 'transparency-proposals';
+
+    /** Proposals one account may send in an hour and in a day */
+    public const int PROPOSALS_PER_HOUR = 5;
+
+    public const int PROPOSALS_PER_DAY = 20;
 
     /** Searches in the rules, per account: a member typing one search after another stays inside it */
     public const string RULES_SEARCH_LIMITER = 'transparency-rules-search';
@@ -138,6 +157,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(BoardRosterInterface::class, EloquentBoardRoster::class);
         $this->app->bind(PortalAssembliesInterface::class, EloquentPortalAssemblies::class);
         $this->app->bind(DocumentRequestServiceInterface::class, DocumentRequestService::class);
+        $this->app->bind(AgendaProposalServiceInterface::class, AgendaProposalService::class);
         $this->app->bind(RuleVersionServiceInterface::class, RuleVersionService::class);
         $this->app->bind(RuleBookReaderInterface::class, EloquentRuleBookReader::class);
         $this->app->bind(RuleSearchInterface::class, SiteRuleSearch::class);
@@ -171,13 +191,22 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         });
 
         // Every request is counted before it runs (atomic, so parallel requests cannot go past the
-        // limit); a form refused by validation gives its hit back (StoreDocumentRequestRequest), so
-        // errors block nobody. Past the limit the person gets the message in the form
+        // limit); a form refused by validation gives its hit back (StoreDocumentRequestRequest,
+        // StoreAgendaProposalRequest), so errors block nobody. Past the limit the person gets the
+        // message in the form
         RateLimiter::for(
             self::REQUESTS_LIMITER,
             static fn (Request $request): array => [
-                self::counted(Limit::perHour(self::REQUESTS_PER_HOUR)->by('transparency-requests-hour:'.self::accountKey($request))),
-                self::counted(Limit::perDay(self::REQUESTS_PER_DAY)->by('transparency-requests-day:'.self::accountKey($request))),
+                self::counted(Limit::perHour(self::REQUESTS_PER_HOUR)->by('transparency-requests-hour:'.self::accountKey($request)), 'document', 'requests'),
+                self::counted(Limit::perDay(self::REQUESTS_PER_DAY)->by('transparency-requests-day:'.self::accountKey($request)), 'document', 'requests'),
+            ],
+        );
+
+        RateLimiter::for(
+            self::PROPOSALS_LIMITER,
+            static fn (Request $request): array => [
+                self::counted(Limit::perHour(self::PROPOSALS_PER_HOUR)->by('transparency-proposals-hour:'.self::accountKey($request)), 'point', 'proposals'),
+                self::counted(Limit::perDay(self::PROPOSALS_PER_DAY)->by('transparency-proposals-day:'.self::accountKey($request)), 'point', 'proposals'),
             ],
         );
 
@@ -205,8 +234,8 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             static fn (Schedule $schedule) => $schedule->command('transparency:resume-notices')->everyFiveMinutes()->withoutOverlapping(10),
         );
 
-        // A permanent deletion runs no personal data source: the foreign keys drop the requests and
-        // the links to the board, so their notices are forgotten and the names marked first
+        // A permanent deletion runs no personal data source: the foreign keys drop the requests, the
+        // proposals and the links to the board, so their notices are forgotten and the names marked first
         UserModel::forceDeleting(
             fn (UserModel $user) => $this->app->make(AnonymizedAccountsSweep::class)->beforeDeletingForGood((string) $user->getKey()),
         );
@@ -223,6 +252,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             AssemblyModel::class => AssemblyPolicy::class,
             GrantModel::class => GrantPolicy::class,
             DocumentRequestModel::class => DocumentRequestPolicy::class,
+            AgendaProposalModel::class => AgendaProposalPolicy::class,
             RuleVersionModel::class => RuleVersionPolicy::class,
         ];
     }
@@ -239,13 +269,14 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * What the module keeps of an account: its requests for documentation and its positions on the board
+     * What the module keeps of an account: its requests for documentation, its proposals for the
+     * agenda and its positions on the board
      *
      * @return array<class-string<PersonalDataSourceInterface>>
      */
     public function registerPersonalDataSources(): array
     {
-        return [DocumentRequestsPersonalDataSource::class, BoardPositionsPersonalDataSource::class];
+        return [DocumentRequestsPersonalDataSource::class, AgendaProposalsPersonalDataSource::class, BoardPositionsPersonalDataSource::class];
     }
 
     /**
@@ -271,6 +302,14 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
                 description: 'transparency::messages.requests.mail_category.description',
                 audience: $this->asksOrAnswers(...),
                 icon: 'clipboard-list',
+                site: true,
+            ),
+            MailCategoryDTO::optional(
+                key: self::MAIL_PROPOSALS,
+                section: 'transparency::messages.requests.mail_category.section',
+                label: 'transparency::messages.proposals.mail_category.label',
+                description: 'transparency::messages.proposals.mail_category.description',
+                audience: $this->proposesOrAnswers(...),
                 site: true,
             ),
             MailCategoryDTO::optional(
@@ -312,12 +351,30 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             || ($user instanceof UserModel && app(DocumentRequestServiceInterface::class)->hasAsked($user->id));
     }
 
-    private static function counted(Limit $limit): Limit
+    /**
+     * Whoever manages the portal answers proposals and members make them, while they are taken: on a
+     * site that takes none, members have nothing to be told of. Whoever ever proposed something keeps
+     * the switch whatever changes since, or the link of that mail to unsubscribe would not work.
+     */
+    private function proposesOrAnswers(object $user): bool
     {
+        return app(AuthorizationServiceInterface::class)->can($user, TransparencyPermissions::MANAGE)
+            || (app(PortalSettingsInterface::class)->takesAgendaProposals() && $this->isMember($user))
+            || ($user instanceof UserModel && app(AgendaProposalServiceInterface::class)->hasProposed($user->id));
+    }
+
+    /**
+     * @param  string  $field  where the form shows the message
+     * @param  string  $texts  whose texts say it: `requests` or `proposals`
+     */
+    private static function counted(Limit $limit, string $field, string $texts): Limit
+    {
+        $message = 'transparency::messages.'.$texts.'.too_many';
+
         return $limit
             ->response(static fn (Request $request, array $headers): SymfonyResponse => $request->expectsJson() && ! $request->header('X-Inertia')
-                ? response()->json(['error' => 'too_many_requests', 'message' => __('transparency::messages.requests.too_many')], 429, $headers)
-                : back()->withErrors(['document' => __('transparency::messages.requests.too_many')])->withHeaders($headers));
+                ? response()->json(['error' => 'too_many_requests', 'message' => __($message)], 429, $headers)
+                : back()->withErrors([$field => __($message)])->withHeaders($headers));
     }
 
     /**
@@ -325,12 +382,25 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
      */
     public static function refundRequestHit(Request $request): void
     {
+        self::refundHit($request, self::REQUESTS_LIMITER);
+    }
+
+    /**
+     * The same for a proposal for the agenda.
+     */
+    public static function refundProposalHit(Request $request): void
+    {
+        self::refundHit($request, self::PROPOSALS_LIMITER);
+    }
+
+    private static function refundHit(Request $request, string $limiter): void
+    {
         $account = self::accountKey($request);
 
-        foreach (['transparency-requests-hour:', 'transparency-requests-day:'] as $prefix) {
+        foreach ([$limiter.'-hour:', $limiter.'-day:'] as $prefix) {
             // The throttle stores the key hashed or as it is, by the framework's setting: only a
             // counter that exists is lowered, so the other spelling never goes below zero
-            foreach ([md5(self::REQUESTS_LIMITER.$prefix.$account), self::REQUESTS_LIMITER.':'.$prefix.$account] as $key) {
+            foreach ([md5($limiter.$prefix.$account), $limiter.':'.$prefix.$account] as $key) {
                 if (RateLimiter::attempts($key) > 0) {
                     RateLimiter::decrement($key);
                 }

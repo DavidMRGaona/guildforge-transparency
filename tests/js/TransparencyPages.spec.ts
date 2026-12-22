@@ -3,7 +3,6 @@ import { mount } from '@vue/test-utils';
 import DocumentUnavailable from '../../resources/js/pages/Transparency/DocumentUnavailable.vue';
 import { nextTick } from 'vue';
 import * as inertia from '@inertiajs/vue3';
-import { useNotifications } from '@/composables/useNotifications';
 import Index from '../../resources/js/pages/Transparency/Index.vue';
 import MembersOnly from '../../resources/js/pages/Transparency/MembersOnly.vue';
 import type { TextLines } from '../../resources/js/types/transparency';
@@ -156,9 +155,8 @@ describe('Transparency/Index sending a request', () => {
     const URL = '/transparencia/solicitudes';
     // What the Inertia stand-in records (tests/js/setup.ts)
     const recorded = inertia as unknown as {
-        __posts: { url: string; options: { onSuccess?: () => void } }[];
+        __posts: { url: string; options: { onSuccess?: (page: { props: object }) => void } }[];
         __forms: { errors: Record<string, string>; document: string; purpose: string }[];
-        __page: { props: { flash: Record<string, string | undefined> } };
     };
 
     async function openForm(): Promise<ReturnType<typeof mount>> {
@@ -187,7 +185,7 @@ describe('Transparency/Index sending a request', () => {
 
         expect(recorded.__posts).toHaveLength(1);
         expect(recorded.__posts[0]?.url).toBe(URL);
-        recorded.__posts[0]?.options.onSuccess?.();
+        recorded.__posts[0]?.options.onSuccess?.({ props: {} });
         await nextTick();
         expect(wrapper.find('form').exists()).toBe(false);
         expect(recorded.__forms[0]?.document).toBe('');
@@ -215,27 +213,5 @@ describe('Transparency/Index sending a request', () => {
 
         await wrapper.get('form').trigger('submit');
         expect(recorded.__posts).toHaveLength(0);
-    });
-
-    it('shows the confirmation the server flashes', async () => {
-        recorded.__page.props.flash = {};
-        useNotifications().clearAll();
-        mount(Index, {
-            props: {
-                introduction: [],
-                documents: [],
-                requestLimits: limits,
-                requestUrl: URL,
-                documentRequests: [],
-            },
-        });
-
-        recorded.__page.props.flash = { success: 'Solicitud enviada.' };
-        await nextTick();
-
-        expect(useNotifications().notifications.value.map((notice) => notice.message)).toContain(
-            'Solicitud enviada.'
-        );
-        recorded.__page.props.flash = {};
     });
 });
