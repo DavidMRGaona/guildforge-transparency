@@ -33,11 +33,11 @@ Cada vez que las normas cambian se crea una versión nueva. La vigente no se toc
 
 Para que se reconozca la estructura:
 
-- Cada artículo empieza en una línea nueva con «Artículo 1.», «Art. 1.» o «Artículo primero.», seguido de su título si lo tiene. Su texto va debajo.
+- Cada artículo empieza en una línea nueva con «Artículo 1.», «Art. 1.», «ART 1.» o «Artículo primero.», seguido de su título si lo tiene. Su texto va debajo.
 - En las normas de régimen interno también valen «Norma 1.» y «Regla 1.».
 - «TÍTULO I», «CAPÍTULO II. Fines» y «SECCIÓN 1» agrupan los artículos que van detrás.
 - Las disposiciones, como «Disposición transitoria primera», también se reconocen.
-- Las listas empiezan por «-», «a)» o «1.».
+- Las listas empiezan por «-», «a)», «1.» o «1-».
 
 > [!IMPORTANT]
 > Lo que no pertenece a ningún artículo no se guarda, por ejemplo una portada o un preámbulo. **Lo que se ha reconocido** te dice qué líneas se quedan fuera, y avisa si hay artículos repetidos, vacíos o con saltos en la numeración. Corrige el texto hasta que salga bien.
@@ -99,7 +99,7 @@ Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Se borran 
 
 ## Si algo no sale bien
 
-- **«No se ha reconocido ningún artículo»**: comprueba que cada artículo empieza en una línea nueva con «Artículo» y su número. Una numeración sola, como «1. Socios», no vale, porque así se escriben las listas.
+- **«No se ha reconocido ningún artículo»**: comprueba que cada artículo empieza en una línea nueva con «Artículo», «Art.» o «ART» y su número. Una numeración sola, como «1. Socios», no vale, porque así se escriben las listas.
 - **«Ya hay otra versión de este tipo propuesta»**: retira la otra o márcala como vigente antes.
 - **«La versión vigente se aprobó después de esa fecha»**: estás guardando una versión antigua. Usa **Registrar como derogada**.
 - **Hay una errata en el texto vigente**: crea una versión con otro nombre y el texto corregido. Márcala como vigente con las mismas fechas y con **Publicar sin avisar a los socios**, y vuelve a subir la copia diligenciada si la había. La anterior no se borra: queda como derogada.

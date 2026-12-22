@@ -25,8 +25,12 @@ final class TitlePhrase
         'carece', 'carecen', 'consta', 'constan', 'consiste', 'consisten', 'dispone', 'disponen', 'depende',
         'dependen', 'compete', 'competen', 'incumbe', 'incumben', 'existe', 'existen', 'procede', 'basta',
         'cabe', 'pertenece', 'pertenecen', 'actúa', 'actúan',
+        'fue', 'fueron', 'somos', 'vela',
         'que', 'quien', 'quienes', 'cuando', 'si', 'donde', 'porque', 'aunque', 'mientras', 'lo', 'cualquier',
     ];
+
+    /** «está» and «están» as capitals often have them */
+    private const array UNACCENTED_VERBS = ['esta', 'estan'];
 
     private const array ARTICLES = ['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas'];
 
@@ -57,12 +61,11 @@ final class TitlePhrase
     public static function isSentence(string $text): bool
     {
         $inCapitals = mb_strtoupper($text) === $text;
+        $written = preg_split('/\s+/u', trim($text)) ?: [];
+        $words = self::words($written);
         $afterNoun = false;
 
-        foreach (preg_split('/\s+/u', trim($text)) ?: [] as $written) {
-            $bare = trim($written, '«»"“”(),.');
-            $word = mb_strtolower($bare);
-
+        foreach ($words as $index => $word) {
             if ($word === '') {
                 continue;
             }
@@ -71,27 +74,66 @@ final class TitlePhrase
                 return true;
             }
 
-            if (in_array($word, self::ARTICLES, true) || $word === 'no') {
-                if ($afterNoun) {
-                    return true;
-                }
-            } elseif (in_array($word, self::LINKS, true) || in_array($word, self::DETERMINERS, true)) {
+            if ($afterNoun && (in_array($word, self::ARTICLES, true) || in_array($word, ['no', ...self::UNACCENTED_VERBS], true))) {
+                return true;
+            }
+
+            if (in_array($word, self::LINKS, true) || in_array($word, self::DETERMINERS, true)) {
                 $afterNoun = false;
-            } else {
+            } elseif (! in_array($word, self::ARTICLES, true) && $word !== 'no') {
                 // A capital in the middle of a phrase is a name's («Asamblea General»)
-                $isName = ! $inCapitals && preg_match('/^\p{Lu}/u', $bare) === 1;
-                if ($afterNoun && ! $isName && self::looksLikeAVerb($word, $inCapitals)) {
+                $isName = ! $inCapitals && preg_match('/^[^\p{L}]*\p{Lu}/u', $written[$index]) === 1;
+                if ($afterNoun && ! $isName && self::looksLikeAVerb($word, $inCapitals, self::hasObject($words, $index))) {
                     return true;
                 }
                 // An infinitive takes an article in a title too («Condiciones para reservar las salas»)
-                $afterNoun = preg_match('/[,)]$/u', $written) !== 1 && preg_match('/\p{L}[aei]r$/u', $word) !== 1;
+                $afterNoun = preg_match('/[,)]$/u', $written[$index]) !== 1 && preg_match('/\p{L}[aei]r$/u', $word) !== 1;
             }
         }
 
         return false;
     }
 
-    /** The first line ends, or the second one starts, with a word that needs the other */
+    /**
+     * Verbs that only capitals hide, written without their accent: «LA JUNTA ESTA FORMADA POR…»,
+     * «LA JUNTA COMUNICA A LOS SOCIOS…».
+     */
+    public static function hasVerbInCapitals(string $text): bool
+    {
+        $words = self::words(preg_split('/\s+/u', trim($text)) ?: []);
+
+        foreach ($words as $index => $word) {
+            $previous = $words[$index - 1] ?? '';
+            if ($previous === '' || self::isParticle($previous)) {
+                continue;
+            }
+            if (in_array($word, self::UNACCENTED_VERBS, true) || (preg_match(self::ADJECTIVE_IN_CAPITALS, $word) === 1 && self::hasObject($words, $index))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** With no verb either, but never the start of a title: «En caso de…», «Prohibido fumar…» */
+    public static function startsLikeASentence(string $word): bool
+    {
+        return (in_array($word, self::LINKS, true) && ! in_array($word, ['de', 'del'], true))
+            || preg_match('/^(?:prohibid|obligatori)[oa]s?$/u', $word) === 1;
+    }
+
+    /** The line stops at a word that needs the next one: a preposition, a conjunction or an article */
+    public static function isLeftHanging(string $line): bool
+    {
+        $words = explode(' ', trim($line));
+        $last = end($words);
+
+        // «Grupo A» ends there
+        return ! in_array($last, ['A', 'E', 'O', 'U'], true)
+            && in_array(mb_strtolower($last), [...self::LINKS, ...self::ARTICLES], true);
+    }
+
+    /** The first line of a title ends, or the second one starts, with a word that needs the other */
     public static function goesOn(string $first, string $second): bool
     {
         $before = explode(' ', mb_strtolower(trim($first)));
@@ -99,15 +141,53 @@ final class TitlePhrase
         $last = end($before);
 
         return str_ends_with($last, ',')
-            || in_array($last, [...self::LINKS, ...self::ARTICLES, ...self::DETERMINERS], true)
-            || in_array($after[0], self::LINKS, true);
+            || self::isParticle($last)
+            || in_array($after[0], ['de', 'del', 'y', 'e', 'o', 'u'], true);
+    }
+
+    /** «PARTICIPANTES», «COMUNES»: it goes with a noun written before it */
+    public static function startsWithAdjective(string $line): bool
+    {
+        return preg_match('/^\p{L}+/u', $line, $first) === 1
+            && preg_match('/(?:(?:nte|ble|iv[oa]|ordinari[oa])s?)$|^(?:com[uú]n(?:es)?|general(?:es)?|social(?:es)?)$/u', mb_strtolower($first[0])) === 1;
+    }
+
+    /**
+     * @param  list<string>  $written
+     * @return list<string>
+     */
+    private static function words(array $written): array
+    {
+        return array_map(static fn (string $word): string => mb_strtolower(trim($word, '«»"“”(),.')), $written);
+    }
+
+    private static function isParticle(string $word): bool
+    {
+        return in_array($word, self::LINKS, true) || in_array($word, self::ARTICLES, true) || in_array($word, self::DETERMINERS, true);
+    }
+
+    /**
+     * «a la junta», «al presidente» right after the word: whom a verb is done to.
+     *
+     * @param  list<string>  $words
+     */
+    private static function hasObject(array $words, int $index): bool
+    {
+        $next = $words[$index + 1] ?? '';
+
+        return $next === 'al' || ($next === 'a' && in_array($words[$index + 2] ?? '', self::ARTICLES, true));
     }
 
     /** A word right after a noun, ending as the present or the past of a verb and not as an adjective */
-    private static function looksLikeAVerb(string $word, bool $inCapitals): bool
+    private static function looksLikeAVerb(string $word, bool $inCapitals, bool $hasObject): bool
     {
         if (preg_match('/(?:[ae]n?|[íú]an?|[óé])$/u', $word) !== 1) {
             return false;
+        }
+
+        // «La comisión asesora» is a title, «La comisión asesora a la junta» is not
+        if ($hasObject && preg_match('/(?:ora|iva|ica|ima)$/u', $word) === 1) {
+            return true;
         }
 
         return preg_match(self::ADJECTIVE, $word) !== 1

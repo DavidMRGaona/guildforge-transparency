@@ -16,7 +16,10 @@ final class ArticleBody
     /** Characters (code points) of one block drawn at most */
     public const int MAX_BLOCK_LENGTH = 20_000;
 
-    private const string ITEM = '/^(?<marker>[-•*–·]|(?:\p{L}|\d{1,2}|[ivx]{1,5})[).]|\d{1,2}(?:\.\s?)?[-–]|\d{1,2}\.?\s?[ºª°]\.?)\s+(?<text>.*)$/iu';
+    private const string ITEM = '/^(?<marker>[-•*–·]|(?:\p{L}|\d{1,2}|[ivx]{1,5})[).]|\p{L}\.[-–]|\d{1,2}\.\s?[-–]|\d{1,2}[-–](?!\s+\d)|\d{1,2}\.?\s?[ºª°]\.?[-–]?)\s+(?<text>.*)$/iu';
+
+    /** «o», as word processors write the bullet of the second level: only after another item, since it is a word too */
+    private const string ITEM_O = '/^(?<marker>o)\s+(?<text>[«"“¿¡]?\p{Lu}.*)$/u';
 
     private const array BULLETS = ['-', '•', '*', '–', '·'];
 
@@ -33,7 +36,7 @@ final class ArticleBody
             $items = [];
 
             foreach (explode("\n", $chunk) as $line) {
-                if (preg_match(self::ITEM, $line, $parts) === 1) {
+                if (preg_match(self::ITEM, $line, $parts) === 1 || ($items !== [] && preg_match(self::ITEM_O, $line, $parts) === 1)) {
                     if ($paragraph !== []) {
                         $blocks[] = self::paragraph($paragraph);
                         $paragraph = [];
