@@ -33,7 +33,7 @@ final class NamedLinkText
      * What reads as an address: anything after a scheme, a domain, or four numbers with dots. Letters
      * of any alphabet, since the ones that only look like the plain ones are the ones to catch.
      */
-    private const string ADDRESS_PATTERN = '~(?:\p{L}[\p{L}\p{N}+.-]*:[/\\\\]{2,}(?<after>[^\s/?#\\\\,;()<>"\']*)|(?<![\p{L}\p{N}\p{M}_-])(?<domain>(?:(?:[\p{L}\p{N}\p{M}_-]++\.)+\p{M}*\p{L}[\p{L}\p{N}\p{M}-]+|(?:\p{N}{1,3}\.){3}\p{N}{1,3}(?![\p{L}\p{N}]))(?::\p{N}+)?))(?<rest>[/?#\\\\]\S*)?~u';
+    private const string ADDRESS_PATTERN = '~(?:(?<scheme>\p{L}[\p{L}\p{N}+.-]*):[/\\\\]{2,}(?<after>[^\s/?#\\\\,;()<>"\']*)|(?<domain>(?:(?<![\p{L}\p{N}\p{M}_-])(?:[\p{L}\p{N}\p{M}_-]++\.)+\p{M}*\p{L}[\p{L}\p{N}\p{M}-]+|(?<![\p{L}\p{N}])(?:\p{M}*\p{N}{1,3}\p{M}*\.){3}\p{M}*\p{N}{1,3}(?![\p{L}\p{N}]))(?::\p{N}+)?))(?<rest>[/?#\\\\]\S*)?~u';
 
     /** Characters that look like a full stop, in other alphabets or as other signs */
     private const string DOTS_PATTERN = '/[\x{0660}\x{06D4}\x{06F0}\x{0701}\x{0702}\x{2024}\x{2027}\x{3002}\x{A4F8}\x{A60E}\x{FE12}\x{FE52}\x{FF0E}\x{FF61}\x{10A50}\x{1D16D}]/u';
@@ -216,7 +216,10 @@ final class NamedLinkText
                 continue;
             }
 
-            $host = mb_strtolower(self::withoutEnd($domain ?? $match['after'][0] ?? ''));
+            $scheme = $match['scheme'][0] ?? '';
+            $after = $match['after'][0] ?? '';
+            // `bank.example://evil.example` is a site passing for a scheme: whole, it is no site at all
+            $host = mb_strtolower(self::withoutEnd($domain ?? (str_contains($scheme, '.') ? $scheme.'://' : '').$after));
 
             $addresses[] = [
                 'start' => $start,

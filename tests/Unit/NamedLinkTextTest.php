@@ -115,6 +115,17 @@ final class NamedLinkTextTest extends TestCase
         yield 'a dot of another alphabet' => ["[bank\u{A4F8}example](https://evil.example)"];
         yield 'an address in numbers' => ['[192.0.2.10/login](https://evil.example)'];
         yield 'an address in numbers alone' => ['[entra en 192.0.2.10](https://evil.example)'];
+        yield 'an address in numbers after a hyphen' => ['-[192.0.2.10/login](https://evil.example)'];
+        yield 'an address in numbers after a hyphen of its name' => ['[-192.0.2.10](https://evil.example)'];
+        yield 'an address in numbers after a low line' => ['IP_[192.0.2.10](https://evil.example)'];
+        yield 'an address in numbers with a mark on a dot' => ["[192.\u{0323}0.2.10](https://evil.example)"];
+        yield 'an address in numbers with a mark on a number' => ["[192\u{0323}.0.2.10](https://evil.example)"];
+        yield 'an address passing for a scheme' => ['[bank.example](https://evil.example)://evil.example'];
+        yield 'an address passing for a scheme in the name' => ['[bank.example://evil.example](https://evil.example)'];
+        yield 'the address of its attacker passing for a scheme' => ['[evil.example://bank.example](https://evil.example)'];
+        yield 'an address passing for a scheme with backslashes' => ['[www.bank.example](https://evil.example):\\\\evil.example'];
+        yield 'an address passing for a scheme across two links' => ['[bank.example](https://evil.example)://[evil.example](/x)'];
+        yield 'an address after a word and a full stop, to the site' => ['[ver.https://bank.example](/a)'];
         yield 'a word next to a full stop, to another site' => ['[1.Estatutos](https://example.org/a)'];
         yield 'an address leading to a path of the site' => ['[https://example.org](/ayuda)'];
         yield 'an address with www leading to a path of the site' => ['[www.example.org](/ayuda)'];
@@ -293,6 +304,24 @@ final class NamedLinkTextTest extends TestCase
         }
 
         $this->assertLessThan(2.0, (hrtime(true) - $start) / 1e9);
+    }
+
+    public function test_a_line_that_cannot_be_read_has_no_links_with_a_name(): void
+    {
+        $text = '['.str_repeat('a.', 1000).'](https://example.org)';
+        $this->assertSame('https://example.org', NamedLinkText::lines($text, self::MAX)[0][0]['href']);
+
+        $jit = (string) ini_set('pcre.jit', '0');
+        $limit = (string) ini_set('pcre.backtrack_limit', '500');
+
+        try {
+            $lines = NamedLinkText::lines($text, self::MAX);
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $limit);
+        }
+
+        $this->assertSame(LinkedPlainText::lines($text, self::MAX), $lines);
     }
 
     public function test_a_long_text_never_lets_a_deceiving_name_through(): void
