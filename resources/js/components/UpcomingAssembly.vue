@@ -3,15 +3,15 @@ import { useI18n } from 'vue-i18n';
 import AddToCalendarMenu from '@/components/calendar/AddToCalendarMenu.vue';
 import { buttonClasses } from '@/utils/buttonClasses';
 import PortalSection from './PortalSection.vue';
-import { formatAssemblyDate } from '../utils/assemblyDate';
+import { formatAssemblyDate, formatSecondCall } from '../utils/assemblyDate';
 import { formatCalendarDay } from '../utils/calendarDay';
 import type { UpcomingAssembly } from '../types/transparency';
 
 /**
  * «Próxima asamblea»: the assemblies of the next day with one still called (usually one, sometimes
  * an ordinary one and an extraordinary one right after), in the order they are held. Each with its
- * date and time in the site's zone (whatever the browser's is), where it is held, its agenda, its
- * notice when it is published and the menu to add it to a calendar. What is needed to attend goes
+ * date and time in the site's zone (whatever the browser's is), its second call when it has one,
+ * where it is held, its agenda, its notice when it is published and the menu to add it to a calendar. What is needed to attend goes
  * together in a box: before the agenda, and beside it from `lg` on. Every text is drawn as text.
  */
 const props = defineProps<{
@@ -66,6 +66,26 @@ const noticeClasses = buttonClasses({ variant: 'outline', block: true });
                                 data-testid="transparency-assembly-when"
                             >
                                 {{ formatAssemblyDate(assembly.startsAt, locale) }}
+                            </time>
+                        </dd>
+                    </div>
+
+                    <div v-if="assembly.secondCallAt">
+                        <dt class="text-sm font-medium text-base-secondary">
+                            {{ t('transparency.assembly.secondCall') }}
+                        </dt>
+                        <dd class="mt-0.5 text-base-primary first-letter:uppercase">
+                            <time
+                                :datetime="assembly.secondCallAt"
+                                data-testid="transparency-assembly-second-call"
+                            >
+                                {{
+                                    formatSecondCall(
+                                        assembly.secondCallAt,
+                                        assembly.startsAt,
+                                        locale
+                                    )
+                                }}
                             </time>
                         </dd>
                     </div>

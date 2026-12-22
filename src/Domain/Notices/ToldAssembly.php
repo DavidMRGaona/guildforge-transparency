@@ -9,17 +9,30 @@ use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyPlanField;
 
 /**
- * An assembly as a notice names it: its kind, date and place, and whether it can be attended
- * online, never the link itself.
+ * An assembly as a notice names it: its kind, date, second call and place, and whether it can be
+ * attended online, never the link itself.
  */
 final readonly class ToldAssembly
 {
     public function __construct(
         public AssemblyKind $kind,
         public DateTimeImmutable $heldAt,
+        public ?DateTimeImmutable $secondCallAt,
         public ?string $place,
         public bool $online,
     ) {}
+
+    /**
+     * One queued in a notice before there were second calls has none
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function __unserialize(array $data): void
+    {
+        foreach ([...['secondCallAt' => null], ...$data] as $property => $value) {
+            $this->{$property} = $value;
+        }
+    }
 
     /**
      * What is different from $before, in the order notices list it.
@@ -31,6 +44,7 @@ final readonly class ToldAssembly
     {
         return array_values(array_filter(AssemblyPlanField::cases(), fn (AssemblyPlanField $field): bool => match ($field) {
             AssemblyPlanField::HeldAt => ! AssemblyPlan::sameMinute($this->heldAt, $before->heldAt),
+            AssemblyPlanField::SecondCallAt => ! AssemblyPlan::sameMinute($this->secondCallAt, $before->secondCallAt),
             AssemblyPlanField::Place => $this->place !== $before->place,
             AssemblyPlanField::OnlineUrl => $this->online !== $before->online || ($this->online && $linkReplaced),
         }));

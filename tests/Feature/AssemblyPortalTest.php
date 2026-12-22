@@ -13,6 +13,8 @@ use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
+use Modules\Transparency\Tests\Support\StoresDatesInAZone;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -25,6 +27,7 @@ final class AssemblyPortalTest extends ModuleTestCase
     use ActsWithTransparencyAccounts;
     use CreatesAssemblies;
     use CreatesTransparencyDocuments;
+    use StoresDatesInAZone;
 
     protected ?string $moduleName = 'transparency';
 
@@ -71,6 +74,35 @@ final class AssemblyPortalTest extends ModuleTestCase
                 ->where('assemblies.0.onlineUrl', 'https://meet.example.org/asamblea')
                 ->where('assemblies.0.agenda', ['Lectura del acta anterior', 'Elección de la junta'])
                 ->where('assemblies.0.notice', null));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function storageZones(): iterable
+    {
+        yield 'dates kept in UTC' => ['UTC'];
+        yield 'dates kept in Madrid' => ['Europe/Madrid'];
+    }
+
+    /**
+     * The night between the two the clocks go back, and each one keeps the time it was written with
+     */
+    #[DataProvider('storageZones')]
+    public function test_the_second_call_is_shown_in_the_display_zone(string $zone): void
+    {
+        $this->storeDatesIn($zone);
+        $first = Carbon::parse('2027-10-30 19:00:00', 'Europe/Madrid');
+        $second = Carbon::parse('2027-10-31 19:00:00', 'Europe/Madrid');
+        $this->assertSame(25 * 60, (int) $first->diffInMinutes($second));
+        $this->assembly(['held_at' => $first, 'second_call_at' => $second]);
+        $this->assembly(['held_at' => $first->copy()->addHour()]);
+
+        $this->actingAs($this->member())->get('/transparencia')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('assemblies.0.startsAt', '2027-10-30T19:00:00+02:00')
+                ->where('assemblies.0.secondCallAt', '2027-10-31T19:00:00+01:00')
+                ->where('assemblies.1.secondCallAt', null));
     }
 
     /**

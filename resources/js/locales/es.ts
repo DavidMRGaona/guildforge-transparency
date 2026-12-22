@@ -23,6 +23,7 @@ export default {
         assembly: {
             title: 'Próxima asamblea | Próximas asambleas',
             when: 'Fecha y hora',
+            secondCall: 'Segunda convocatoria',
             place: 'Lugar',
             online: 'En línea',
             join: 'Enlace para asistir',

@@ -18,6 +18,7 @@ use Modules\Transparency\Application\DTOs\HeldAssemblyDTO;
 use Modules\Transparency\Application\DTOs\PortalMinutesDTO;
 use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
+use Modules\Transparency\Application\Support\SecondCallText;
 use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
@@ -34,6 +35,7 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
         private TimezoneServiceInterface $timezone,
         private AddToCalendarLinksFactoryInterface $calendarLinks,
         private UpdateDay $updateDay,
+        private SecondCallText $secondCall,
     ) {}
 
     public function stillToComeFrom(): DateTimeImmutable
@@ -116,6 +118,7 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
             kind: $assembly->kind->value,
             title: $assembly->kind->title(),
             startsAt: (string) $this->timezone->iso($assembly->held_at),
+            secondCallAt: $this->timezone->iso($assembly->second_call_at),
             place: AssemblyRules::place($assembly->place),
             onlineUrl: AssemblyRules::onlineUrl($assembly->online_url),
             agenda: AssemblyRules::agenda($assembly->agenda),
@@ -187,7 +190,8 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
 
     /**
      * The assembly as personal calendars get it: named by its kind, located at its place (its link
-     * when it is online only) and described by its agenda. The page it points to is the portal.
+     * when it is online only) and described by its second call, if it has one, and its agenda. It starts
+     * at the first call. The page it points to is the portal.
      */
     private function entry(AssemblyModel $assembly): CalendarEntryDTO
     {
@@ -215,7 +219,17 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
      */
     private function description(AssemblyModel $assembly): string
     {
-        $lines = [(string) __('transparency::messages.assemblies.calendar.agenda')];
+        $lines = [];
+
+        // First, so the links that keep only the start of a long description never lose it
+        if ($assembly->second_call_at instanceof Carbon) {
+            $lines[] = (string) __('transparency::messages.assemblies.calendar.second_call', [
+                'when' => $this->secondCall->write($assembly->second_call_at, $assembly->held_at),
+            ]);
+            $lines[] = '';
+        }
+
+        $lines[] = (string) __('transparency::messages.assemblies.calendar.agenda');
 
         foreach (AssemblyRules::agenda($assembly->agenda) as $index => $item) {
             $lines[] = ($index + 1).'. '.$item;

@@ -27,13 +27,14 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVis
  * @property string $id
  * @property AssemblyKind $kind
  * @property Carbon $held_at an instant, stored in the storage zone
+ * @property Carbon|null $second_call_at an instant after $held_at; null when it has no second call
  * @property string|null $place
  * @property string|null $online_url
  * @property list<string> $agenda
  * @property string|null $notice_document_id
  * @property AssemblyStatus $status
  * @property Carbon|null $proposals_until last calendar day, included, members' proposals for the agenda go to it
- * @property int $schedule_sequence changes of date, time, place or link so far (iCalendar's SEQUENCE)
+ * @property int $schedule_sequence changes of date, time, second call, place or link so far (iCalendar's SEQUENCE)
  * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -55,7 +56,7 @@ final class AssemblyModel extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['kind', 'held_at', 'place', 'online_url', 'agenda', 'notice_document_id', 'status', 'proposals_until'];
+    protected $fillable = ['kind', 'held_at', 'second_call_at', 'place', 'online_url', 'agenda', 'notice_document_id', 'status', 'proposals_until'];
 
     /**
      * Written only by the model itself, never from a form
@@ -72,6 +73,7 @@ final class AssemblyModel extends Model
         return [
             'kind' => AssemblyKind::class,
             'held_at' => 'datetime',
+            'second_call_at' => 'datetime',
             'agenda' => 'array',
             'status' => AssemblyStatus::class,
             'schedule_sequence' => 'integer',
@@ -80,15 +82,16 @@ final class AssemblyModel extends Model
     }
 
     /**
-     * Every change of date, time, place or link raises the sequence in the same save (iCalendar's SEQUENCE,
-     * as the core's events do, core#1027), so a calendar importing the file again updates its copy.
+     * Every change of date, time, second call, place or link raises the sequence in the same save
+     * (iCalendar's SEQUENCE, as the core's events do, core#1027), so a calendar importing the file
+     * again updates its copy.
      * Deleted, the proposals sent for it keep its kind, date and status as they are now: moved since,
      * they would name the day it no longer had.
      */
     protected static function booted(): void
     {
         self::updating(static function (self $assembly): void {
-            if ($assembly->isDirty(['held_at', 'place', 'online_url'])) {
+            if ($assembly->isDirty(['held_at', 'second_call_at', 'place', 'online_url'])) {
                 $assembly->schedule_sequence += 1;
             }
         });
@@ -114,6 +117,7 @@ final class AssemblyModel extends Model
         return new AssemblyPlan(
             $this->kind,
             $this->held_at->toDateTimeImmutable(),
+            $this->second_call_at?->toDateTimeImmutable(),
             AssemblyRules::place($this->place),
             AssemblyRules::onlineUrl($this->online_url),
             $this->status,
@@ -164,8 +168,8 @@ final class AssemblyModel extends Model
     protected function changesWhatMembersRead(): bool
     {
         return $this->isDirty(['kind', 'held_at', 'place', 'agenda', 'status'])
-            // Once held, the link to attend it online is no longer shown
-            || ($this->status !== AssemblyStatus::Held && $this->isDirty('online_url'))
+            // Once held, neither its second call nor the link to attend it online is shown any more
+            || ($this->status !== AssemblyStatus::Held && $this->isDirty(['second_call_at', 'online_url']))
             || TransparencyDocumentModel::linkChangesWhatMembersRead($this, 'notice_document_id');
     }
 }

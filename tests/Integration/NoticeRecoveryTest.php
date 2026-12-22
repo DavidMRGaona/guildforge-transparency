@@ -6,9 +6,7 @@ namespace Modules\Transparency\Tests\Integration;
 
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
-use App\Application\Services\SettingsServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use App\Infrastructure\Time\StorageTimezoneResolver;
 use DateTimeInterface;
 use Illuminate\Console\Scheduling\Event as SchedulingEvent;
 use Illuminate\Console\Scheduling\Schedule;
@@ -33,6 +31,7 @@ use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\RunsMemberNotices;
+use Modules\Transparency\Tests\Support\StoresDatesInAZone;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -45,6 +44,7 @@ final class NoticeRecoveryTest extends ModuleTestCase
     use CreatesAssemblies;
     use CreatesTransparencyDocuments;
     use RunsMemberNotices;
+    use StoresDatesInAZone;
 
     protected ?string $moduleName = 'transparency';
 
@@ -228,15 +228,5 @@ final class NoticeRecoveryTest extends ModuleTestCase
         Carbon::setTestNow(Carbon::now()->addMinutes($minutes));
         $this->resume();
         $this->runDeliveries();
-    }
-
-    private function storeDatesIn(string $zone): void
-    {
-        DB::table('settings')->updateOrInsert(
-            ['key' => StorageTimezoneResolver::SETTING_KEY],
-            ['id' => (string) Str::uuid(), 'value' => $zone, 'created_at' => now()->toDateTimeString(), 'updated_at' => now()->toDateTimeString()],
-        );
-        (new StorageTimezoneResolver)->apply($this->app);
-        app(SettingsServiceInterface::class)->clearCache();
     }
 }

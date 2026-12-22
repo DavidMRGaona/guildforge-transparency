@@ -20,6 +20,8 @@ final readonly class AssemblyPlan
     public function __construct(
         public AssemblyKind $kind,
         public DateTimeImmutable $heldAt,
+        /** Its second call, always after the first; null when it has none */
+        public ?DateTimeImmutable $secondCallAt,
         public ?string $place,
         public ?string $onlineUrl,
         public AssemblyStatus $status,
@@ -55,20 +57,26 @@ final readonly class AssemblyPlan
     {
         return array_values(array_filter(AssemblyPlanField::cases(), fn (AssemblyPlanField $field): bool => match ($field) {
             AssemblyPlanField::HeldAt => ! self::sameMinute($this->heldAt, $before->heldAt),
+            AssemblyPlanField::SecondCallAt => ! self::sameMinute($this->secondCallAt, $before->secondCallAt),
             AssemblyPlanField::Place => $this->place !== $before->place,
             AssemblyPlanField::OnlineUrl => $this->onlineUrl !== $before->onlineUrl,
         }));
     }
 
-    public static function sameMinute(DateTimeImmutable $one, DateTimeImmutable $other): bool
+    /** Two that are missing are the same */
+    public static function sameMinute(?DateTimeImmutable $one, ?DateTimeImmutable $other): bool
     {
+        if (! $one instanceof DateTimeImmutable || ! $other instanceof DateTimeImmutable) {
+            return $one === $other;
+        }
+
         return intdiv($one->getTimestamp(), 60) === intdiv($other->getTimestamp(), 60);
     }
 
     /** What a notice may carry of it: everything but the link */
     public function told(): ToldAssembly
     {
-        return new ToldAssembly($this->kind, $this->heldAt, $this->place, $this->onlineUrl !== null);
+        return new ToldAssembly($this->kind, $this->heldAt, $this->secondCallAt, $this->place, $this->onlineUrl !== null);
     }
 
     /** It has started, or it is over */
@@ -79,6 +87,6 @@ final readonly class AssemblyPlan
 
     public function cancelled(): self
     {
-        return new self($this->kind, $this->heldAt, $this->place, $this->onlineUrl, AssemblyStatus::Cancelled);
+        return new self($this->kind, $this->heldAt, $this->secondCallAt, $this->place, $this->onlineUrl, AssemblyStatus::Cancelled);
     }
 }

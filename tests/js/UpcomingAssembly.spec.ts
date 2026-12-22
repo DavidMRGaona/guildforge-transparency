@@ -10,6 +10,7 @@ const assembly: Assembly = {
     title: 'Asamblea general ordinaria',
     // 19:00 in Madrid, whatever zone the browser running the test is in
     startsAt: '2027-03-01T19:00:00+01:00',
+    secondCallAt: null,
     place: 'Local social',
     onlineUrl: 'https://meet.example.org/asamblea',
     agenda: ['Lectura del acta anterior', '<b>Cuentas</b> del ejercicio'],
@@ -39,6 +40,53 @@ describe('UpcomingAssembly', () => {
             'Lectura del acta anterior',
             '<b>Cuentas</b> del ejercicio',
         ]);
+    });
+
+    it.each([
+        ['only its time on the same day', '2027-03-01T19:30:00+01:00', /^19:30$/],
+        [
+            'its whole date on another day',
+            '2027-03-02T19:00:00+01:00',
+            /2 de marzo de 2027.*19:00$/,
+        ],
+    ])('shows the second call under the date: %s', (_, secondCallAt, written) => {
+        const wrapper = mount(UpcomingAssembly, {
+            props: { assemblies: [{ ...assembly, secondCallAt }] },
+        });
+
+        const terms = wrapper.findAll('dt').map((term) => term.text());
+        expect(terms).toEqual(['Fecha y hora', 'Segunda convocatoria', 'Lugar', 'En línea']);
+        const second = wrapper.get('[data-testid="transparency-assembly-second-call"]');
+        expect(second.attributes('datetime')).toBe(secondCallAt);
+        expect(second.text()).toMatch(written);
+    });
+
+    it('tells the day of the second call by the site zone, not by UTC', () => {
+        // 23:30 and 00:15 in Madrid: one day in UTC, two for the site
+        const wrapper = mount(UpcomingAssembly, {
+            props: {
+                assemblies: [
+                    {
+                        ...assembly,
+                        startsAt: '2027-03-01T23:30:00+01:00',
+                        secondCallAt: '2027-03-02T00:15:00+01:00',
+                    },
+                ],
+            },
+        });
+
+        expect(wrapper.get('[data-testid="transparency-assembly-second-call"]').text()).toContain(
+            '2 de marzo'
+        );
+    });
+
+    it('leaves no empty line without a second call', () => {
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
+
+        expect(wrapper.text()).not.toContain('Segunda convocatoria');
+        expect(wrapper.find('[data-testid="transparency-assembly-second-call"]').exists()).toBe(
+            false
+        );
     });
 
     it('draws what the board wrote as text, never as HTML', () => {

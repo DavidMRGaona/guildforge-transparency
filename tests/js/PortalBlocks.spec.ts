@@ -135,6 +135,7 @@ describe('Transparency/Index blocks', () => {
                 kind: 'ordinary' as const,
                 title: 'Asamblea general ordinaria',
                 startsAt: '2027-03-01T19:00:00+01:00',
+                secondCallAt: null,
                 place: 'Local',
                 onlineUrl: null,
                 agenda: ['Cuentas'],

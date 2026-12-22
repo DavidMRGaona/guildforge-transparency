@@ -35,6 +35,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyMode
 use Modules\Transparency\Tests\Support\ActsWithTransparencyPermissions;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
+use Modules\Transparency\Tests\Support\StoresDatesInAZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Filament\AssertsGlobalSearchConvention;
 use Tests\Support\Modules\InteractsWithModulePanel;
@@ -52,6 +53,7 @@ final class AssemblyResourceTest extends ModuleTestCase
     use CreatesAssemblies;
     use CreatesTransparencyDocuments;
     use InteractsWithModulePanel;
+    use StoresDatesInAZone;
 
     protected ?string $moduleName = 'transparency';
 
@@ -192,6 +194,7 @@ final class AssemblyResourceTest extends ModuleTestCase
             'kind missing' => [['kind' => null], 'kind'],
             'kind unknown' => [['kind' => 'annual'], 'kind'],
             'date missing' => [['held_at' => null], 'held_at'],
+            'date missing with a second call' => [['held_at' => null, 'second_call_at' => '2027-03-01 19:30:00'], 'held_at'],
             'place too long' => [['place' => str_repeat('a', AssemblyRules::PLACE_MAX_LENGTH + 1)], 'place'],
             'place with a control character' => [['place' => "Local\x07 social"], 'place'],
             'place with a bidi override' => [['place' => "Local \u{202E}social"], 'place'],
@@ -237,6 +240,126 @@ final class AssemblyResourceTest extends ModuleTestCase
             ->fillForm($this->valid(['agenda' => $this->agenda(array_slice($items, 0, AssemblyRules::AGENDA_MAX_ITEMS))]))
             ->call('create')
             ->assertHasNoFormErrors();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function storageZones(): iterable
+    {
+        yield 'dates kept in UTC' => ['UTC'];
+        yield 'dates kept in Madrid' => ['Europe/Madrid'];
+    }
+
+    #[DataProvider('storageZones')]
+    public function test_the_second_call_is_optional_and_always_after_the_first(string $zone): void
+    {
+        $this->storeDatesIn($zone);
+        Livewire::test(CreateAssembly::class)->fillForm($this->valid())->call('create')->assertHasNoFormErrors();
+        $this->assertNull(AssemblyModel::query()->sole()->second_call_at);
+
+        foreach (['2027-03-01 18:30:00', '2027-03-01 19:00:00', '2027-02-28 20:00:00'] as $tooSoon) {
+            Livewire::test(CreateAssembly::class)
+                ->fillForm($this->valid(['second_call_at' => $tooSoon]))
+                ->call('create')
+                ->assertHasFormErrors(['second_call_at'])
+                ->assertHasNoFormErrors(['held_at'])
+                ->assertSee('La segunda convocatoria tiene que ser posterior a la primera.');
+        }
+        $this->assertSame(1, AssemblyModel::query()->count());
+
+        Livewire::test(CreateAssembly::class)
+            ->fillForm($this->valid(['second_call_at' => '2027-03-01 19:30:00']))
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $assembly = AssemblyModel::query()->whereNotNull('second_call_at')->sole();
+        $this->assertSame('2027-03-01 18:30:00', $assembly->second_call_at?->setTimezone('UTC')->format('Y-m-d H:i:s'));
+
+        // Putting off the first one past it asks to look at it again
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->assertSet('data.second_call_at', '2027-03-01 19:30:00')
+            ->fillForm(['held_at' => '2027-03-01 20:00:00'])
+            ->call('save')
+            ->assertHasFormErrors(['second_call_at']);
+        $this->assertSame('2027-03-01 18:00:00', $assembly->refresh()->held_at->setTimezone('UTC')->format('Y-m-d H:i:s'));
+
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->fillForm(['held_at' => '2027-03-08 19:00:00', 'second_call_at' => '2027-03-08 19:30:00'])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.second_call_at', '2027-03-08 19:30:00')
+            ->fillForm(['second_call_at' => null])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($assembly->refresh()->second_call_at);
+    }
+
+    /**
+     * Instants are compared, not what is written: on the night the clocks go forward 01:45 and 03:00
+     * are fifteen minutes apart, and on the one they go back 01:45 and 03:00 are over two hours apart.
+     */
+    #[DataProvider('storageZones')]
+    public function test_the_second_call_across_a_clock_change(string $zone): void
+    {
+        $this->storeDatesIn($zone);
+
+        foreach ([['2027-03-28', 15], ['2027-10-31', 135]] as [$day, $minutes]) {
+            Livewire::test(CreateAssembly::class)
+                ->fillForm($this->valid(['held_at' => $day.' 01:45:00', 'second_call_at' => $day.' 03:00:00']))
+                ->call('create')
+                ->assertHasNoFormErrors();
+            $assembly = AssemblyModel::query()->sole();
+            $this->assertSame($minutes, (int) $assembly->held_at->diffInMinutes($assembly->second_call_at), $day);
+
+            Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+                ->assertSet('data.held_at', $day.' 01:45:00')
+                ->assertSet('data.second_call_at', $day.' 03:00:00')
+                ->fillForm(['held_at' => $day.' 03:00:00'])
+                ->call('save')
+                ->assertHasFormErrors(['second_call_at']);
+            $assembly->delete();
+        }
+    }
+
+    /**
+     * Somebody else sets it while this form is open: saving another field leaves it as they set it,
+     * unless the date this form leaves is not before it.
+     */
+    public function test_an_older_form_leaves_the_second_call_somebody_else_set(): void
+    {
+        $assembly = $this->assembly();
+        $stored = static fn (): ?string => AssemblyModel::query()->findOrFail($assembly->id)->second_call_at?->setTimezone('UTC')->format('Y-m-d H:i');
+        $page = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+        $assembly->update(['second_call_at' => '2027-03-01 18:30:00']);
+
+        $page->fillForm(['place' => 'Otro local'])->call('save')->assertHasNoFormErrors()
+            // The page then shows it
+            ->assertSet('data.second_call_at', '2027-03-01 19:30:00');
+        $this->assertSame('2027-03-01 18:30', $stored());
+
+        $older = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])->fillForm(['held_at' => '2027-03-01 19:15:00']);
+        $assembly->refresh()->update(['second_call_at' => '2027-03-01 18:10:00']);
+        $older->call('save')
+            ->assertHasFormErrors(['second_call_at'])
+            ->assertSet('data.second_call_at', '2027-03-01 19:10:00');
+        $this->assertSame('18:00', AssemblyModel::query()->findOrFail($assembly->id)->held_at->setTimezone('UTC')->format('H:i'));
+        $this->assertSame('2027-03-01 18:10', $stored());
+
+        // Changed here, it is this one that counts
+        $older->fillForm(['second_call_at' => '2027-03-01 20:00:00'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('2027-03-01 19:00', $stored());
+    }
+
+    public function test_the_table_writes_the_second_call_with_its_date_only_on_another_day(): void
+    {
+        $same = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
+        $other = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $none = $this->assembly();
+
+        Livewire::test(ListAssemblies::class)
+            ->assertTableColumnStateSet('second_call_at', '19:30', $same)
+            ->assertTableColumnStateSet('second_call_at', '02/03/2027 19:00', $other)
+            ->assertTableColumnStateSet('second_call_at', null, $none);
     }
 
     /**

@@ -485,7 +485,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     {
         AssemblyModel::created(static fn (AssemblyModel $assembly) => app(AssemblyNoticesInterface::class)->changed($assembly->id, null));
         AssemblyModel::updated(static function (AssemblyModel $assembly): void {
-            if ($assembly->wasChanged(['held_at', 'place', 'online_url', 'status'])) {
+            if ($assembly->wasChanged(['held_at', 'second_call_at', 'place', 'online_url', 'status'])) {
                 app(AssemblyNoticesInterface::class)->changed($assembly->id, $assembly->planBefore());
             }
         });

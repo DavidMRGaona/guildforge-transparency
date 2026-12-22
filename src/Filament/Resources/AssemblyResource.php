@@ -36,6 +36,7 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
+use Modules\Transparency\Application\Support\SecondCallText;
 use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
@@ -143,7 +144,8 @@ final class AssemblyResource extends BaseResource
                         ->default(AssemblyKind::Ordinary->value)
                         ->inline()
                         ->required()
-                        ->in(array_keys(AssemblyKind::options())),
+                        ->in(array_keys(AssemblyKind::options()))
+                        ->columnSpanFull(),
 
                     DateTimePicker::make('held_at')
                         ->label(self::text('fields.held_at'))
@@ -152,6 +154,15 @@ final class AssemblyResource extends BaseResource
                         ->seconds(false)
                         ->displayFormat('d/m/Y H:i')
                         ->required(),
+
+                    DateTimePicker::make('second_call_at')
+                        ->label(self::text('fields.second_call_at'))
+                        ->helperText(self::text('helpers.second_call_at'))
+                        ->native(false)
+                        ->seconds(false)
+                        ->displayFormat('d/m/Y H:i')
+                        ->nullable()
+                        ->rules([static fn (Get $get): Closure => self::secondCallRule($get('held_at'), $get('second_call_at'))]),
 
                     TextInput::make('place')
                         ->label(self::text('fields.place'))
@@ -234,6 +245,14 @@ final class AssemblyResource extends BaseResource
                     ->label(self::text('fields.held_at'))
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
+
+                TextColumn::make('second_call_at')
+                    ->label(self::text('fields.second_call_at'))
+                    ->state(static fn (AssemblyModel $record): ?string => $record->second_call_at instanceof Carbon
+                        ? app(SecondCallText::class)->write($record->second_call_at, $record->held_at)
+                        : null)
+                    ->placeholder('—')
+                    ->visibleFrom('2xl'),
 
                 TextColumn::make('status')
                     ->label(self::text('fields.status'))
@@ -440,6 +459,12 @@ final class AssemblyResource extends BaseResource
         return $assembly->status === AssemblyStatus::Held && $assembly->held_at->isFuture();
     }
 
+    /** Its second call is not after the first one */
+    public static function isSecondCallTooSoon(AssemblyModel $assembly): bool
+    {
+        return $assembly->second_call_at instanceof Carbon && $assembly->second_call_at->lte($assembly->held_at);
+    }
+
     /** Its last day for proposals is after its own, in the display zone */
     public static function takesProposalsTooLong(AssemblyModel $assembly): bool
     {
@@ -558,13 +583,31 @@ final class AssemblyResource extends BaseResource
         };
     }
 
-    private static function instantOf(mixed $heldAt): ?Carbon
+    private static function instantOf(mixed $value): ?Carbon
     {
         try {
-            return is_string($heldAt) ? Carbon::parse($heldAt) : null;
+            return is_string($value) && $value !== '' ? Carbon::parse($value) : null;
         } catch (InvalidArgumentException) {
             return null;
         }
+    }
+
+    /**
+     * Compared as instants, never as they are written: the clocks may change between the two
+     *
+     * @param  mixed  $heldAt  both dates in the form, which the picker gives in the storage zone
+     */
+    private static function secondCallRule(mixed $heldAt, mixed $secondCallAt): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($heldAt, $secondCallAt): void {
+            $first = self::instantOf($heldAt);
+            $second = self::instantOf($secondCallAt);
+
+            // A date missing or impossible has its own error
+            if ($first instanceof Carbon && $second instanceof Carbon && $second->lte($first)) {
+                $fail(self::text('validation.second_call_at'));
+            }
+        };
     }
 
     /**

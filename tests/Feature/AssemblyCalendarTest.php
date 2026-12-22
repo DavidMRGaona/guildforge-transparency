@@ -86,6 +86,36 @@ final class AssemblyCalendarTest extends ModuleTestCase
         $this->assertStringContainsString("DTSTART:20270302T180000Z\r\n", $body);
     }
 
+    /**
+     * The event still starts at the first call; the description names the second one ahead of the
+     * agenda, so a link that cuts a long one keeps it.
+     */
+    public function test_the_description_names_the_second_call_and_the_event_starts_at_the_first(): void
+    {
+        $agenda = array_map(static fn (int $n): string => 'Punto número '.$n.' del orden del día de la asamblea', range(1, 30));
+        $assembly = $this->assembly(['held_at' => '2027-03-01 18:00:00', 'second_call_at' => '2027-03-01 18:30:00', 'agenda' => $agenda]);
+        $member = $this->member();
+
+        $body = $this->unfolded($this->actingAs($member)->get($this->url($assembly->id)));
+        $this->assertStringContainsString("DTSTART:20270301T180000Z\r\n", $body);
+        $this->assertStringContainsString('DESCRIPTION:Segunda convocatoria: 19:30\n\nOrden del día:\n1. Punto número 1', $body);
+        $this->actingAs($member)->get('/transparencia')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('assemblies.0.calendarLinks.google', fn (string $url): bool => str_contains($url, 'dates=20270301T180000Z%2F')
+                    && str_contains($url, rawurlencode('Segunda convocatoria: 19:30')))
+                ->where('assemblies.0.calendarLinks.outlook', fn (string $url): bool => str_contains($url, rawurlencode('Segunda convocatoria: 19:30'))));
+
+        $assembly->update(['second_call_at' => '2027-03-02 18:00:00']);
+        $body = $this->unfolded($this->actingAs($member)->get($this->url($assembly->id)));
+        $this->assertStringContainsString("SEQUENCE:1\r\n", $body);
+        $this->assertStringContainsString('Segunda convocatoria: 02/03/2027 19:00\n', $body);
+
+        $assembly->update(['second_call_at' => null]);
+        $body = $this->unfolded($this->actingAs($member)->get($this->url($assembly->id)));
+        $this->assertStringContainsString("SEQUENCE:2\r\n", $body);
+        $this->assertStringContainsString('DESCRIPTION:Orden del día:', $body);
+    }
+
     public function test_commas_semicolons_and_backslashes_are_escaped(): void
     {
         $assembly = $this->assembly(['place' => 'Local social, sala 2; planta baja \\ patio', 'agenda' => ['Cuentas; presupuesto, y ruegos']]);

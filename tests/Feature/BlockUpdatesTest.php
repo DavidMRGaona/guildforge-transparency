@@ -263,6 +263,10 @@ final class BlockUpdatesTest extends ModuleTestCase
         $this->on('2027-02-05');
         $assembly->update(['place' => 'Casa de cultura']);
         $this->assertSame('2027-02-05', $this->updates()['assembly']);
+
+        $this->on('2027-02-07');
+        $assembly->update(['second_call_at' => '2027-03-01 18:30:00']);
+        $this->assertSame('2027-02-07', $this->updates()['assembly']);
     }
 
     public function test_the_held_assemblies_follow_what_is_shown_of_them(): void
@@ -274,9 +278,9 @@ final class BlockUpdatesTest extends ModuleTestCase
         $assembly->update(['status' => AssemblyStatus::Held->value]);
         $this->assertSame('2027-02-01', $this->updates()['held_assemblies']);
 
-        // The link to attend online is no longer shown, nor are the assemblies not held
+        // Neither the link to attend online nor the second call is shown any more, nor are the assemblies not held
         $this->on('2027-02-02');
-        $assembly->update(['online_url' => 'https://meet.example.org/a']);
+        $assembly->update(['online_url' => 'https://meet.example.org/a', 'second_call_at' => '2026-03-01 18:30:00']);
         $this->assembly(['held_at' => '2027-06-01 18:00:00']);
         $this->assertSame('2027-02-01', $this->updates()['held_assemblies']);
 

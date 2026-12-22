@@ -318,6 +318,7 @@ return [
         'fields' => [
             'kind' => 'Tipo',
             'held_at' => 'Fecha y hora',
+            'second_call_at' => 'Segunda convocatoria',
             'place' => 'Lugar',
             'online_url' => 'Enlace para asistir en línea',
             'agenda' => 'Orden del día',
@@ -327,7 +328,8 @@ return [
             'status' => 'Estado',
         ],
         'helpers' => [
-            'held_at' => 'En la hora del sitio.',
+            'held_at' => 'En la hora del sitio. Si hay dos convocatorias, la de la primera.',
+            'second_call_at' => 'Opcional. Posterior a la primera. Los estatutos pueden pedir un tiempo mínimo entre las dos: compruébalo tú.',
             'place' => 'Dirección o sala. Si es solo en línea, déjalo vacío y escribe el enlace.',
             'online_url' => 'Opcional si hay lugar. Solo direcciones https://.',
             'agenda' => 'Un punto en cada campo, en orden y sin formato. Hasta :max puntos.',
@@ -354,6 +356,7 @@ return [
             'all' => 'Ver las :count asambleas',
         ],
         'calendar' => [
+            'second_call' => 'Segunda convocatoria: :when',
             'agenda' => 'Orden del día:',
             'online' => 'Enlace para asistir en línea: :url',
             'file' => 'asamblea',
@@ -375,6 +378,7 @@ return [
         'validation' => [
             'place_or_link' => 'Escribe el lugar, el enlace para asistir en línea o los dos.',
             'online_url' => 'Escribe una dirección completa que empiece por https://.',
+            'second_call_at' => 'La segunda convocatoria tiene que ser posterior a la primera.',
             'proposals_until' => 'El último día para proponer puntos no puede ser posterior al de la asamblea.',
             'held_not_started' => 'Una asamblea solo puede estar celebrada si ya ha empezado. Revisa la fecha o el estado.',
         ],
@@ -722,7 +726,7 @@ return [
             ],
             'assembly' => [
                 'label' => 'Guardar sin avisar a los socios',
-                'helper' => 'Al convocar una asamblea o cambiar su fecha, su hora, su lugar o el enlace para asistir en línea, los socios reciben un aviso unos diez minutos después del último cambio, o al momento si empieza antes. Si marcas la casilla, estos cambios no generan un aviso nuevo, pero si ya hay un aviso esperando, sale igual y los incluye. No sustituye a la convocatoria que marquen los estatutos.',
+                'helper' => 'Al convocar una asamblea o cambiar su fecha, su hora, su segunda convocatoria, su lugar o el enlace para asistir en línea, los socios reciben un aviso unos diez minutos después del último cambio, o al momento si empieza antes. Si marcas la casilla, estos cambios no generan un aviso nuevo, pero si ya hay un aviso esperando, sale igual y los incluye. No sustituye a la convocatoria que marquen los estatutos.',
             ],
             'cancel' => [
                 'label' => 'Desconvocar sin avisar a los socios',
@@ -747,7 +751,7 @@ return [
             ],
             'assemblies' => [
                 'label' => 'Convocatoria de asambleas',
-                'description' => 'Aviso a los socios cuando se convoca una asamblea, cambian su fecha, su hora, su lugar o el enlace para asistir en línea, o se desconvoca. No sustituye a la convocatoria que marquen los estatutos.',
+                'description' => 'Aviso a los socios cuando se convoca una asamblea, cambian su fecha, su hora, su segunda convocatoria, su lugar o el enlace para asistir en línea, o se desconvoca. No sustituye a la convocatoria que marquen los estatutos.',
             ],
         ],
         'publications' => [
@@ -786,6 +790,8 @@ return [
             ],
             'kind' => 'Tipo',
             'held_at' => 'Fecha y hora',
+            'second_call_at' => 'Segunda convocatoria',
+            'no_second_call' => 'ninguna',
             'place' => 'Lugar',
             'online' => 'En línea',
             'online_too' => ', y también en línea',

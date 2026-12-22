@@ -11,6 +11,7 @@ namespace Modules\Transparency\Domain\Enums;
 enum AssemblyPlanField: string
 {
     case HeldAt = 'held_at';
+    case SecondCallAt = 'second_call_at';
     case Place = 'place';
     case OnlineUrl = 'online_url';
 }

@@ -8,15 +8,18 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Infrastructure\Notices\Jobs\SendAssemblyNoticeJob;
+use Modules\Transparency\Infrastructure\Notices\NoticeRecovery;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Notifications\AssemblyNotification;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\RunsMemberNotices;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -86,6 +89,103 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Changed], $this->told());
         $notice = $this->notices()[1];
         $this->assertSame('Fecha y hora: 01/03/2027 19:00 → 08/03/2027 19:00 · Lugar: Local social → Biblioteca', $this->bodyOf($notice));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, array<string, string|null>, string}>
+     */
+    public static function changesOfTheSecondCall(): iterable
+    {
+        $second = ['second_call_at' => '2027-03-01 18:30:00'];
+
+        yield 'added' => [[], $second, 'Segunda convocatoria: ninguna → 19:30'];
+        yield 'moved the same day' => [$second, ['second_call_at' => '2027-03-01 19:00:00'], 'Segunda convocatoria: 19:30 → 20:00'];
+        yield 'moved to another day' => [$second, ['second_call_at' => '2027-03-02 18:30:00'], 'Segunda convocatoria: 01/03/2027 19:30 → 02/03/2027 19:30'];
+        yield 'taken away' => [$second, ['second_call_at' => null], 'Segunda convocatoria: 19:30 → ninguna'];
+        yield 'both put off a week' => [
+            $second,
+            ['held_at' => '2027-03-08 18:00:00', 'second_call_at' => '2027-03-08 18:30:00'],
+            'Fecha y hora: 01/03/2027 19:00 → 08/03/2027 19:00 · Segunda convocatoria: 01/03/2027 19:30 → 08/03/2027 19:30',
+        ];
+        yield 'only the first one' => [$second, ['held_at' => '2027-03-01 17:45:00'], 'Fecha y hora: 01/03/2027 19:00 → 01/03/2027 18:45'];
+    }
+
+    /**
+     * @param  array<string, string>  $before
+     * @param  array<string, string|null>  $change
+     */
+    #[DataProvider('changesOfTheSecondCall')]
+    public function test_a_change_of_the_second_call_is_told_like_one_of_the_date(array $before, array $change, string $body): void
+    {
+        $assembly = $this->assembly($before);
+        $this->after(10);
+
+        $assembly->update($change);
+        $this->after(9, 59);
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+        $this->after(0, 1);
+
+        $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Changed], $this->told());
+        $this->assertSame($body, $this->bodyOf($this->notices()[1]));
+    }
+
+    public function test_the_call_names_the_second_one_only_when_there_is_one(): void
+    {
+        $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
+        $this->after(10);
+        $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(10);
+        $this->assembly();
+        $this->after(10);
+
+        $this->assertSame([
+            'Fecha y hora: 01/03/2027 19:00 · Segunda convocatoria: 19:30 · Lugar: Local social',
+            'Fecha y hora: 01/03/2027 19:00 · Segunda convocatoria: 02/03/2027 19:00 · Lugar: Local social',
+            'Fecha y hora: 01/03/2027 19:00 · Lugar: Local social',
+        ], array_map($this->bodyOf(...), $this->notices()));
+    }
+
+    public function test_a_second_call_saved_silently_is_never_told(): void
+    {
+        $assembly = $this->assemblyMembersKnow();
+
+        $this->silently(fn (): bool => $assembly->update(['second_call_at' => '2027-03-01 18:30:00']));
+        $this->after(120);
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+
+        // The next change counts from it
+        $assembly->update(['place' => 'Biblioteca']);
+        $this->after(10);
+        $this->assertSame('Lugar: Local social → Biblioteca', $this->bodyOf($this->notices()[1]));
+    }
+
+    /**
+     * The assemblies and what members last heard of them as they were before there were second calls:
+     * updating the module tells nobody, then or on the next save.
+     */
+    public function test_updating_the_module_tells_nobody(): void
+    {
+        $assembly = $this->assemblyMembersKnow();
+        $migration = require __DIR__.'/../../database/migrations/2026_12_22_600001_add_second_call_to_transparency_assembly_tables.php';
+        $this->assertIsObject($migration);
+        $this->assertTrue(method_exists($migration, 'up') && method_exists($migration, 'down'));
+
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('transparency_assemblies', 'second_call_at'));
+        $this->assertFalse(Schema::hasColumn('transparency_assembly_notices', 'announced_second_call_at'));
+        $migration->up();
+
+        $assembly = AssemblyModel::query()->findOrFail($assembly->id);
+        $this->assertNull($assembly->second_call_at);
+        $this->assertSame(0, $assembly->schedule_sequence);
+        $this->assertTrue(app(NoticeRecovery::class)->run());
+        $assembly->update(['agenda' => ['Otro punto'], 'second_call_at' => null]);
+        $this->after(120);
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+
+        $assembly->update(['place' => 'Biblioteca']);
+        $this->after(10);
+        $this->assertSame('Lugar: Local social → Biblioteca', $this->bodyOf($this->notices()[1]));
     }
 
     public function test_changing_back_or_changing_the_agenda_says_nothing(): void
