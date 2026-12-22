@@ -6,6 +6,7 @@ import BoardSection from '../../components/BoardSection.vue';
 import DocumentsBlock from '../../components/DocumentsBlock.vue';
 import DocumentRequests from '../../components/DocumentRequests.vue';
 import GrantsBlock from '../../components/GrantsBlock.vue';
+import HeldAssemblies from '../../components/HeldAssemblies.vue';
 import LinkedText from '../../components/LinkedText.vue';
 import MembershipFigures from '../../components/MembershipFigures.vue';
 import RulesBlock from '../../components/RulesBlock.vue';
@@ -16,6 +17,7 @@ import type {
     BoardEntry,
     DocumentRequest,
     DocumentRequestLimits,
+    HeldAssemblies as HeldAssembliesData,
     MembershipFigures as MembershipFiguresData,
     PortalDocumentGroup,
     PortalGrantYear,
@@ -35,6 +37,8 @@ withDefaults(
         rules?: RuleBookSummary[];
         rulesSearchUrl?: string;
         assemblies?: UpcomingAssemblyData[];
+        /** Missing with none held, or with the block hidden */
+        heldAssemblies?: HeldAssembliesData;
         association?: AssociationFacts;
         board?: BoardEntry[];
         figures?: MembershipFiguresData;
@@ -53,6 +57,7 @@ withDefaults(
         rules: () => [],
         rulesSearchUrl: undefined,
         assemblies: () => [],
+        heldAssemblies: undefined,
         association: undefined,
         board: () => [],
         figures: undefined,
@@ -108,6 +113,12 @@ const { t } = useI18n();
                 v-if="assemblies.length > 0"
                 :assemblies="assemblies"
                 :updated-on="updates.assembly"
+            />
+
+            <HeldAssemblies
+                v-if="heldAssemblies"
+                :held="heldAssemblies"
+                :updated-on="updates.held_assemblies"
             />
 
             <AssociationSection

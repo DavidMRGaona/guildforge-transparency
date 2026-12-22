@@ -18,6 +18,7 @@ use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Enums\RuleKind;
@@ -64,6 +65,7 @@ final class HiddenBlocksTest extends ModuleTestCase
     {
         yield 'introduction' => [PortalBlock::Introduction, ['introduction']];
         yield 'assembly' => [PortalBlock::Assembly, ['assemblies']];
+        yield 'held assemblies' => [PortalBlock::HeldAssemblies, ['heldAssemblies']];
         yield 'association' => [PortalBlock::Association, ['association']];
         yield 'board' => [PortalBlock::Board, ['board']];
         yield 'figures' => [PortalBlock::Figures, ['figures']];
@@ -101,7 +103,7 @@ final class HiddenBlocksTest extends ModuleTestCase
             $props = array_keys($page->toArray()['props']);
 
             $this->assertSame([], array_values(array_intersect($props, [
-                'introduction', 'assemblies', 'association', 'board', 'figures', 'grants', 'documents', 'documentRequests', 'requestUrl', 'requestLimits',
+                'introduction', 'assemblies', 'heldAssemblies', 'association', 'board', 'figures', 'grants', 'documents', 'documentRequests', 'requestUrl', 'requestLimits',
             ])));
             $page->where('updates', ['rules' => '2027-02-15']);
         });
@@ -114,6 +116,7 @@ final class HiddenBlocksTest extends ModuleTestCase
 
         foreach ([
             [PortalAssembliesInterface::class, 'nextDay'],
+            [PortalAssembliesInterface::class, 'held'],
             [AssociationFactsInterface::class, 'forMembers'],
             [BoardRosterInterface::class, 'current'],
             [AssociationMemberCountInterface::class, 'current'],
@@ -135,12 +138,15 @@ final class HiddenBlocksTest extends ModuleTestCase
         $resolution = $this->document(['title' => 'Resolución', 'type' => DocumentType::Other->value]);
         $this->assembly(['notice_document_id' => $notice->id]);
         $this->grant('Ayuntamiento', 2026, 100000, ['resolution_document_id' => $resolution->id]);
+        $held = $this->assembly(['held_at' => '2026-03-01 18:00:00', 'status' => AssemblyStatus::Held->value]);
+        $minutes = $this->document(['assembly_id' => $held->id]);
         $this->hide(PortalBlock::Documents);
         $member = $this->member();
 
         $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
             ->missing('documents')
             ->where('assemblies.0.notice.url', '/transparencia/documentos/'.$notice->id)
+            ->where('heldAssemblies.latest.minutes.0.url', '/transparencia/documentos/'.$minutes->id)
             ->where('grants.0.grants.0.resolutionUrl', '/transparencia/documentos/'.$resolution->id));
         $this->actingAs($member)->get('/transparencia/documentos/'.$notice->id)->assertOk();
     }
@@ -208,6 +214,7 @@ final class HiddenBlocksTest extends ModuleTestCase
         app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Hola'));
         $this->inForce(RuleKind::Statutes, '2020-05-01');
         $this->assembly();
+        $this->assembly(['held_at' => '2026-03-01 18:00:00', 'status' => AssemblyStatus::Held->value]);
         $this->boardMember('Presidencia', 'Ana Ejemplo');
         $this->grant('Ayuntamiento', 2026, 100000);
         $this->document();

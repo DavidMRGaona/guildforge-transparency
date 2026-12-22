@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import MinutesApproval from './MinutesApproval.vue';
 import PortalSection from './PortalSection.vue';
+import { formatCalendarDay } from '../utils/calendarDay';
+import { formatFileSize } from '../utils/fileSize';
 import type { PortalDocument, PortalDocumentGroup } from '../types/transparency';
 
 /**
@@ -44,49 +47,10 @@ function sections(group: PortalDocumentGroup): DocumentSection[] {
     return result;
 }
 
-/** A calendar day as people read it; the day never moves with the browser's zone */
-function formatDate(day: string): string {
-    const date = new Date(`${day}T00:00:00Z`);
-
-    if (Number.isNaN(date.getTime())) {
-        return day;
-    }
-
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }).format(
-        date
-    );
-}
-
-function formatSize(bytes: number): string {
-    const number = (value: number): string =>
-        new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(value);
-
-    if (bytes < 1024) {
-        return `${number(bytes)} B`;
-    }
-
-    if (bytes < 1024 * 1024) {
-        return `${number(bytes / 1024)} kB`;
-    }
-
-    return `${number(bytes / (1024 * 1024))} MB`;
-}
-
-/** «Pendiente de aprobación» or «Aprobada el 1 de marzo de 2027» */
-function approvalLabel(document: PortalDocument): string {
-    if (document.approval?.status === 'approved' && document.approval.approvedOn !== null) {
-        return t('transparency.documents.approved', {
-            date: formatDate(document.approval.approvedOn),
-        });
-    }
-
-    return t('transparency.documents.pending');
-}
-
 function fileLabel(document: PortalDocument): string {
     return t('transparency.documents.file', {
         kind: document.kind,
-        size: formatSize(document.bytes),
+        size: formatFileSize(document.bytes, locale.value),
     });
 }
 </script>
@@ -151,15 +115,7 @@ function fileLabel(document: PortalDocument): string {
                                 class="mt-1"
                                 data-testid="transparency-document-approval"
                             >
-                                <span
-                                    class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium text-base-primary"
-                                    :class="
-                                        document.approval.status === 'approved'
-                                            ? 'bg-success-bg'
-                                            : 'bg-warning-bg'
-                                    "
-                                    >{{ approvalLabel(document) }}</span
-                                >
+                                <MinutesApproval :approval="document.approval" />
                             </p>
                             <p
                                 v-if="document.description !== null"
@@ -169,7 +125,7 @@ function fileLabel(document: PortalDocument): string {
                             </p>
                             <p class="mt-1 text-sm text-base-muted">
                                 <time :datetime="document.date">{{
-                                    formatDate(document.date)
+                                    formatCalendarDay(document.date, locale)
                                 }}</time>
                                 <span aria-hidden="true"> · {{ fileLabel(document) }}</span>
                             </p>

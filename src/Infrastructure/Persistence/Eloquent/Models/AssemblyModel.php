@@ -8,13 +8,16 @@ use App\Infrastructure\Persistence\Eloquent\Concerns\StoresInstantsInStorageTime
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
+use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Notices\AssemblyPlan;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVisibleChanges;
 
@@ -34,6 +37,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVis
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransparencyDocumentModel|null $noticeDocument
+ * @property-read Collection<int, TransparencyDocumentModel> $minutes
  */
 final class AssemblyModel extends Model
 {
@@ -113,6 +117,17 @@ final class AssemblyModel extends Model
     }
 
     /**
+     * The minutes of its session, drafts included: whoever shows them to members asks for the
+     * published ones only.
+     *
+     * @return HasMany<TransparencyDocumentModel, $this>
+     */
+    public function minutes(): HasMany
+    {
+        return $this->hasMany(TransparencyDocumentModel::class, 'assembly_id')->where('type', DocumentType::Minutes->value);
+    }
+
+    /**
      * Held at or after an instant (a storage-zone bound).
      *
      * @param  Builder<self>  $query
@@ -136,7 +151,9 @@ final class AssemblyModel extends Model
 
     protected function changesWhatMembersRead(): bool
     {
-        return $this->isDirty(['kind', 'held_at', 'place', 'online_url', 'agenda', 'status'])
+        return $this->isDirty(['kind', 'held_at', 'place', 'agenda', 'status'])
+            // Once held, the link to attend it online is no longer shown
+            || ($this->status !== AssemblyStatus::Held && $this->isDirty('online_url'))
             || TransparencyDocumentModel::linkChangesWhatMembersRead($this, 'notice_document_id');
     }
 }

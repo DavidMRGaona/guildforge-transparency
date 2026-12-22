@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AddToCalendarMenu from '@/components/calendar/AddToCalendarMenu.vue';
-import { VENUE_TIMEZONE } from '@/utils/datetime';
 import PortalSection from './PortalSection.vue';
+import { formatAssemblyDate } from '../utils/assemblyDate';
 import type { UpcomingAssembly } from '../types/transparency';
 
 /**
@@ -18,21 +17,6 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-
-const formatter = computed(
-    () =>
-        new Intl.DateTimeFormat(locale.value, {
-            dateStyle: 'full',
-            timeStyle: 'short',
-            timeZone: VENUE_TIMEZONE,
-        })
-);
-
-function whenOf(assembly: UpcomingAssembly): string {
-    const instant = new Date(assembly.startsAt);
-
-    return Number.isNaN(instant.getTime()) ? assembly.startsAt : formatter.value.format(instant);
-}
 
 const linkClasses =
     'break-words rounded-sm font-medium text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
@@ -63,7 +47,7 @@ const linkClasses =
                             :datetime="assembly.startsAt"
                             data-testid="transparency-assembly-when"
                         >
-                            {{ whenOf(assembly) }}
+                            {{ formatAssemblyDate(assembly.startsAt, locale) }}
                         </time>
                     </dd>
                 </div>

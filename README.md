@@ -8,13 +8,13 @@ En desarrollo: el trabajo se sigue en las issues de este repositorio.
 
 ## Portal
 
-`/transparencia` muestra, en este orden: presentación, normas de la asociación, próxima asamblea, datos de la asociación, junta directiva, socios en cifras, subvenciones, documentos y «Pedir documentación».
+`/transparencia` muestra, en este orden: presentación, normas de la asociación, próxima asamblea, asambleas celebradas, datos de la asociación, junta directiva, socios en cifras, subvenciones, documentos y «Pedir documentación».
 
 - **Fecha de cada bloque**: «Actualizado el …» es el día, en la zona horaria del sitio, del último cambio de lo que el bloque muestra ahora.
-  - No la mueve lo que solo se ve en el panel: un borrador, la fecha futura en la que acabará un cargo, una resolución sin publicar o la copia de una propuesta de normas.
-  - Tampoco la mueve que se retire algo, como despublicar un documento o borrar una subvención.
+  - No la mueve lo que solo se ve en el panel: un borrador, la fecha futura en la que acabará un cargo, una resolución sin publicar, un acta en borrador o la copia de una propuesta de normas.
+  - Tampoco la mueve que se retire algo, como despublicar un documento, borrar una subvención o quitarle la convocatoria a una asamblea.
   - La junta es la excepción, porque su composición es lo que se consulta: un cargo cuenta desde el día en que empieza y, cuando termina, desde el día siguiente al último. Corregir un final apuntado por error también cuenta.
-  - Límite conocido: cambiar cualquier dato de un documento enlazado, como su descripción, mueve también la fecha de las subvenciones o de la asamblea que lo enlazan.
+  - Límite conocido: cambiar cualquier dato de un documento enlazado, como su descripción, mueve también la fecha de las subvenciones o de las asambleas que lo enlazan.
 - **Datos de la asociación**: la denominación, el CIF, el registro y el domicilio salen de las páginas legales del sitio (*Sitio web → Páginas legales → Datos de la asociación*). La fecha de constitución, el ámbito, los fines y si los cargos son gratuitos o retribuidos se escriben en los ajustes del portal. No se muestra un dato vacío ni el de ejemplo con el que se instala la plataforma; sin ninguno, no hay bloque.
 - **Socios en cifras**: el número de socios y las cuotas vigentes, de hoy, leídos a través de los contratos del core. El número dice si sale del libro de socios o de las cuentas con el rol de socio. Son independientes: si uno no se puede leer, no se muestra, nunca como un cero.
 
@@ -23,7 +23,7 @@ En desarrollo: el trabajo se sigue en las issues de este repositorio.
 En *Sistema → Configuración → Transparencia*, con el permiso «Gestionar el portal de transparencia»:
 
 - Cada bloque se puede ocultar, todos menos las normas. Un bloque oculto ni se calcula ni se envía a la página.
-- Ocultar es solo presentación: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria o la resolución siguen enlazadas desde su asamblea o su subvención. Para retirar un documento hay que despublicarlo.
+- Ocultar es solo presentación: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria, las actas o la resolución siguen enlazadas desde su asamblea o su subvención. Para retirar un documento hay que despublicarlo.
 - Con «Pedir documentación» oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta.
 - Un ajuste que falta o no se puede leer cuenta como visible.
 - Al guardar solo se escribe lo que se ha cambiado en esa página. Si otra persona ha cambiado ese mismo ajuste desde que se abrió, no se guarda nada y la página avisa y muestra el valor actual.
@@ -43,7 +43,7 @@ En el panel, *Asociación → Transparencia*, quien tiene el permiso «Gestionar
 
 ### Actas y su aprobación
 
-- Las actas de asamblea están «Pendientes de aprobación» hasta que se aprueban, y los socios ya las pueden leer así marcadas. Cada acta puede indicar la asamblea cuya sesión recoge.
+- Las actas de asamblea están «Pendientes de aprobación» hasta que se aprueban, y los socios ya las pueden leer así marcadas. Cada acta puede indicar la asamblea cuya sesión recoge, y una asamblea puede tener varias.
 - «Aprobar» (en la tabla o en la ficha del acta) pide la fecha de aprobación, hoy o antes, y, si se quiere, la asamblea que la aprobó (nunca una desconvocada). El portal muestra entonces «Aprobada el …».
 - Un acta pendiente se puede sustituir por una versión corregida: el fichero anterior se borra y no se guarda ninguna versión. Una vez aprobada, el fichero ya no se puede cambiar y el acta sigue siendo un acta.
 - «Quitar aprobación» pide confirmación con casilla obligatoria y devuelve el acta a pendiente.
@@ -65,6 +65,12 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 - La fecha se escribe y se muestra en la zona horaria del sitio y se guarda como instante en la de almacenamiento.
 - Desconvocar es una acción aparte con confirmación y casilla obligatoria; el formulario no desconvoca. Una asamblea desconvocada se puede volver a convocar desde su formulario. Borrar también pide la casilla.
 - En `/transparencia`, tras las normas, el bloque «Próxima asamblea» muestra las asambleas convocadas del primer día que tenga alguna desde hoy (en la zona del sitio), ordenadas por hora: normalmente una, a veces una ordinaria y a continuación una extraordinaria. De cada una enseña fecha y hora, lugar o enlace, orden del día, la convocatoria solo si sigue siendo una convocatoria publicada y «Añadir al calendario» (Google, Outlook y un fichero `.ics`). Sin asamblea convocada, el bloque no aparece.
+- A continuación, el bloque «Asambleas celebradas» muestra las marcadas como celebradas: la última desplegada y las anteriores plegadas por año (el de la zona del sitio), de la más reciente a la más antigua. Las desconvocadas no salen nunca, y sin ninguna celebrada el bloque no aparece.
+  - De cada una enseña fecha y hora, lugar, orden del día, la convocatoria mientras siga publicada y todas sus actas publicadas, con su estado y la descarga de siempre. Las actas siguen también en la lista de documentos.
+  - Sin acta publicada dice «El acta todavía no está disponible», haya borrador o no: ni la página ni la fecha del bloque dejan ver que existe uno.
+  - El enlace para asistir en línea ya no se envía. Si la asamblea fue solo en línea, el lugar dice «En línea».
+- «Añadir acta», en la ficha y en la lista de asambleas, abre el alta de un documento con el tipo y la asamblea ya elegidos. Se ofrece en las celebradas y en las que ya han empezado y siguen convocadas, a quien puede subir documentos. Los valores de la dirección (`tipo` y `asamblea`) se comprueban en el servidor: una asamblea que no existe o está desconvocada no se elige, y la página lo dice.
+- La lista de asambleas avisa de las de días pasados que siguen como convocadas, con un enlace a cada una: mientras nadie las marque como celebradas, los socios no las ven. Marcarlas no envía ningún aviso.
 - El fichero `.ics` (`/transparencia/asambleas/{id}/calendario.ics`) es solo para socios, solo de asambleas convocadas y nunca se guarda en caché. Las asambleas no aparecen en el calendario público.
 - El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora o lugar, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre; el aviso a los socios le dice que no se celebra.
 

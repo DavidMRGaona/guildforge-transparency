@@ -27,6 +27,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -41,6 +42,7 @@ use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\CreateAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\EditAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblies;
+use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
@@ -67,6 +69,8 @@ final class AssemblyResource extends BaseResource
     protected static ?string $slug = 'asambleas';
 
     public const string CANCEL_ACTION = 'cancelAssembly';
+
+    public const string ADD_MINUTES_ACTION = 'addMinutes';
 
     public static function getNavigationGroup(): string
     {
@@ -265,6 +269,7 @@ final class AssemblyResource extends BaseResource
                 ActionGroup::make([
                     RowDetailsAction::make(),
                     EditAction::make(),
+                    self::addMinutesAction(),
                     self::cancelAction(),
                     self::deleteAction(DeleteAction::make()),
                 ]),
@@ -287,6 +292,41 @@ final class AssemblyResource extends BaseResource
             'past' => $query->heldBefore($cut),
             default => $query,
         };
+    }
+
+    /**
+     * The past assemblies (the filter's «Pasadas») nobody has marked as held or cancelled, newest
+     * first: members see them nowhere until somebody does.
+     *
+     * @return Collection<int, AssemblyModel>
+     */
+    public static function pastStillCalled(): Collection
+    {
+        return AssemblyModel::query()
+            ->where('status', AssemblyStatus::Called->value)
+            ->heldBefore(app(PortalAssembliesInterface::class)->stillToComeFrom())
+            ->orderByDesc('held_at')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * «Añadir acta»: the form of a new document with the kind and this assembly chosen. Only for one
+     * held, or already started and not marked yet, and for whoever may add documents.
+     */
+    public static function addMinutesAction(): Action
+    {
+        return Action::make(self::ADD_MINUTES_ACTION)
+            ->label(self::text('actions.add_minutes'))
+            ->icon('heroicon-o-document-plus')
+            ->color('gray')
+            ->visible(static fn (AssemblyModel $record): bool => match ($record->status) {
+                AssemblyStatus::Held => true,
+                AssemblyStatus::Called => ! $record->held_at->isFuture(),
+                AssemblyStatus::Cancelled => false,
+            })
+            ->authorize(static fn (): bool => TransparencyDocumentResource::canCreate())
+            ->url(static fn (AssemblyModel $record): string => CreateTransparencyDocument::urlForMinutesOf($record));
     }
 
     /**

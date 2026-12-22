@@ -41,6 +41,7 @@ final class EditAssembly extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            AssemblyResource::addMinutesAction(),
             AssemblyResource::cancelAction()->after(function (): void {
                 $this->refreshFormData(['status']);
                 $this->rememberStatus();

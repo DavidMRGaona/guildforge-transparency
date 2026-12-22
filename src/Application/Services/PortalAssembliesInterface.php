@@ -6,10 +6,12 @@ namespace Modules\Transparency\Application\Services;
 
 use App\Application\Calendar\DTOs\CalendarEntryDTO;
 use DateTimeImmutable;
+use Modules\Transparency\Application\DTOs\HeldAssembliesDTO;
 use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
 
 /**
- * Assemblies as members read them: only called ones. Who may read is decided before asking
+ * Assemblies as members read them: the called ones still to come and those marked as held, never a
+ * cancelled one nor one past that nobody has marked. Who may read is decided before asking
  * (EnsureAssociationMember). Nothing of this reaches the public calendar: the entries are built for
  * the «Añadir al calendario» links and the members' own calendar file only.
  */
@@ -29,6 +31,12 @@ interface PortalAssembliesInterface
      * @return list<UpcomingAssemblyDTO>
      */
     public function nextDay(): array;
+
+    /**
+     * The assemblies marked as held, newest first, with their published notice and minutes; null
+     * when there is none.
+     */
+    public function held(): ?HeldAssembliesDTO;
 
     /**
      * The called assembly with that id as a calendar entry; null when there is none, it is held or

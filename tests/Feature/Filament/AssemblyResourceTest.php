@@ -65,7 +65,7 @@ final class AssemblyResourceTest extends ModuleTestCase
 
         // The agenda's items keyed 0, 1, 2… instead of random ids, so errors can be named
         $this->undoRepeaterFake = Repeater::fake();
-        $this->registerOnAdminPanel([AssemblyResource::class]);
+        $this->registerOnAdminPanel([AssemblyResource::class, TransparencyDocumentResource::class]);
         $this->actingAs($this->userWith(TransparencyPermissions::MANAGE));
     }
 

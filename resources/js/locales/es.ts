@@ -29,6 +29,13 @@ export default {
             agenda: 'Orden del día',
             notice: 'Leer la convocatoria: {title}',
         },
+        heldAssemblies: {
+            title: 'Asambleas celebradas',
+            earlier: 'Asambleas anteriores',
+            count: '{n} asamblea | {n} asambleas',
+            minutes: 'Acta | Acta | Actas',
+            noMinutes: 'El acta todavía no está disponible.',
+        },
         association: {
             title: 'Datos de la asociación',
             name: 'Denominación',

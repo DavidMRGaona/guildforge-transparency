@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Transparency\Application\DTOs\AssociationFactsDTO;
 use Modules\Transparency\Application\DTOs\BoardEntryDTO;
+use Modules\Transparency\Application\DTOs\HeldAssembliesDTO;
 use Modules\Transparency\Application\DTOs\MembershipFiguresDTO;
 use Modules\Transparency\Application\DTOs\OwnDocumentRequestDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
@@ -82,6 +83,7 @@ final readonly class PortalPage
                 ! $this->settings->shows($block) => [[], null],
                 $block === PortalBlock::Introduction => $this->introduction(),
                 $block === PortalBlock::Assembly => $this->assemblies(),
+                $block === PortalBlock::HeldAssemblies => $this->heldAssemblies(),
                 $block === PortalBlock::Association => $this->association(),
                 $block === PortalBlock::Board => $this->board($member),
                 $block === PortalBlock::Figures => $this->figures(),
@@ -137,6 +139,18 @@ final readonly class PortalPage
             ['assemblies' => array_map(static fn (UpcomingAssemblyDTO $assembly): array => $assembly->toArray(), $next)],
             LatestDay::of(...array_map(static fn (UpcomingAssemblyDTO $assembly): ?string => $assembly->updatedOn, $next)),
         ];
+    }
+
+    /**
+     * «Asambleas celebradas», with their published minutes; without any there is no block
+     *
+     * @return array{array<string, mixed>, string|null}
+     */
+    private function heldAssemblies(): array
+    {
+        $held = $this->assemblies->held();
+
+        return $held instanceof HeldAssembliesDTO ? [['heldAssemblies' => $held->toArray()], $held->updatedOn()] : [[], null];
     }
 
     /**

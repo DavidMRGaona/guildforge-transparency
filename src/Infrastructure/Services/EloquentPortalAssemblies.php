@@ -10,7 +10,12 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Calendar\Enums\CalendarSourceColor;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Modules\Transparency\Application\DTOs\HeldAssembliesDTO;
+use Modules\Transparency\Application\DTOs\HeldAssemblyDTO;
+use Modules\Transparency\Application\DTOs\PortalMinutesDTO;
 use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Domain\AssemblyRules;
@@ -60,6 +65,28 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
         return array_values($assemblies->map($this->toPortal(...))->all());
     }
 
+    public function held(): ?HeldAssembliesDTO
+    {
+        $assemblies = AssemblyModel::query()
+            ->where('status', AssemblyStatus::Held->value)
+            // Drafts are not even read, so nothing here can tell that there is one
+            ->with(['noticeDocument', 'minutes' => static fn (HasMany $minutes): HasMany => $minutes
+                ->where('status', DocumentStatus::Published->value)
+                // The minutes and then what was added to them later
+                ->orderBy('document_date')
+                ->orderBy('created_at')
+                ->orderBy('title')])
+            ->orderByDesc('held_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map($this->toHeld(...))
+            ->all();
+
+        $latest = array_shift($assemblies);
+
+        return $latest instanceof HeldAssemblyDTO ? new HeldAssembliesDTO($latest, array_values($assemblies)) : null;
+    }
+
     public function calendarEntry(string $id): ?CalendarEntryDTO
     {
         // PostgreSQL refuses a malformed uuid instead of finding nothing
@@ -99,6 +126,42 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
                 'ics' => route('transparency.assemblies.calendar', ['assembly' => $assembly->id], absolute: false),
             ],
             updatedOn: $this->updateDay->of($assembly->visible_changed_at, $notice === null ? null : $assembly->noticeDocument?->visible_changed_at),
+        );
+    }
+
+    private function toHeld(AssemblyModel $assembly): HeldAssemblyDTO
+    {
+        $notice = $this->notice($assembly->noticeDocument);
+        $minutes = $assembly->minutes;
+        $online = AssemblyRules::onlineUrl($assembly->online_url) !== null ? (string) __('transparency::messages.assemblies.online') : null;
+
+        return new HeldAssemblyDTO(
+            id: $assembly->id,
+            kind: $assembly->kind->value,
+            title: $assembly->kind->title(),
+            heldAt: (string) $this->timezone->iso($assembly->held_at),
+            year: (int) $this->timezone->toDisplay($assembly->held_at)->format('Y'),
+            place: AssemblyRules::place($assembly->place) ?? $online,
+            agenda: AssemblyRules::agenda($assembly->agenda),
+            notice: $notice,
+            minutes: array_values($minutes->map($this->toMinutes(...))->all()),
+            updatedOn: $this->updateDay->of(
+                $assembly->visible_changed_at,
+                $notice === null ? null : $assembly->noticeDocument?->visible_changed_at,
+                ...$minutes->map(static fn (TransparencyDocumentModel $document): ?Carbon => $document->visible_changed_at)->all(),
+            ),
+        );
+    }
+
+    private function toMinutes(TransparencyDocumentModel $document): PortalMinutesDTO
+    {
+        return new PortalMinutesDTO(
+            id: $document->id,
+            title: $document->title,
+            kind: $document->file_kind->label(),
+            bytes: $document->file_bytes,
+            url: route('transparency.documents.download', ['document' => $document->id], absolute: false),
+            approval: $document->approvalForMembers(),
         );
     }
 

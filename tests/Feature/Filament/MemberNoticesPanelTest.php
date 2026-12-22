@@ -186,6 +186,21 @@ final class MemberNoticesPanelTest extends ModuleTestCase
         $this->assertCount($silently ? 2 : 3, $this->told());
     }
 
+    public function test_marking_a_past_assembly_as_held_tells_nobody(): void
+    {
+        $assembly = $this->assemblyMembersKnow();
+        Carbon::setTestNow($assembly->held_at->addDays(2));
+
+        Livewire::test(EditAssembly::class, ['record' => $assembly->id])
+            ->fillForm(['status' => AssemblyStatus::Held->value])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->after(120);
+
+        $this->assertSame(AssemblyStatus::Held, $assembly->refresh()->status);
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+    }
+
     #[DataProvider('box')]
     public function test_calling_again_from_the_form(bool $silently): void
     {

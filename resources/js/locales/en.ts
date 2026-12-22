@@ -29,6 +29,13 @@ export default {
             agenda: 'Agenda',
             notice: 'Read the notice: {title}',
         },
+        heldAssemblies: {
+            title: 'Past assemblies',
+            earlier: 'Earlier assemblies',
+            count: '{n} assembly | {n} assemblies',
+            minutes: 'Minutes | Minutes | Minutes',
+            noMinutes: 'The minutes are not available yet.',
+        },
         association: {
             title: 'About the association',
             name: 'Name',

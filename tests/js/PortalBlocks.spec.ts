@@ -142,6 +142,19 @@ describe('Transparency/Index blocks', () => {
                 calendarLinks: { google: 'https://g', outlook: 'https://o', ics: '/a.ics' },
             },
         ],
+        heldAssemblies: {
+            latest: {
+                id: 'h',
+                kind: 'ordinary' as const,
+                title: 'Asamblea general ordinaria',
+                heldAt: '2026-03-01T19:00:00+01:00',
+                place: 'Local',
+                agenda: ['Cuentas'],
+                notice: null,
+                minutes: [],
+            },
+            earlier: [],
+        },
         association: facts,
         board: [{ position: 'Presidencia', name: 'Ana', startsOn: '2024-01-10', profileUrl: null }],
         figures,
@@ -175,6 +188,7 @@ describe('Transparency/Index blocks', () => {
             'Presentación',
             'Normas de la asociación',
             'Próxima asamblea',
+            'Asambleas celebradas',
             'Datos de la asociación',
             'Junta directiva',
             'Socios en cifras',
@@ -196,7 +210,12 @@ describe('Transparency/Index blocks', () => {
         const wrapper = mount(Index, {
             props: {
                 ...everything,
-                updates: { rules: '2027-01-10', board: '2027-02-05', documents: '2027-02-06' },
+                updates: {
+                    rules: '2027-01-10',
+                    held_assemblies: '2027-02-04',
+                    board: '2027-02-05',
+                    documents: '2027-02-06',
+                },
             },
         });
 
@@ -209,6 +228,7 @@ describe('Transparency/Index blocks', () => {
         };
 
         expect(dateIn('rules')).toBe('Actualizado el 10 de enero de 2027');
+        expect(dateIn('held-assemblies')).toBe('Actualizado el 4 de febrero de 2027');
         expect(dateIn('board')).toBe('Actualizado el 5 de febrero de 2027');
         expect(dateIn('documents')).toBe('Actualizado el 6 de febrero de 2027');
         expect(dateIn('grants')).toBeUndefined();
