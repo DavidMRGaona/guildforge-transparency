@@ -185,7 +185,7 @@ describe('Transparency/RuleBook', () => {
 
         const wrapper = mountPage();
         const button = wrapper.get('[data-testid="copy-articulo-2"]');
-        expect(button.attributes('aria-label')).toBe('Copiar enlace a «Artículo 2»');
+        expect(button.attributes('aria-label')).toBe('Copiar enlace a "Artículo 2"');
         await button.trigger('click');
         await flushPromises();
 
@@ -338,7 +338,7 @@ describe('Transparency/RuleBook highlighting', () => {
         // Still text: the <b> written in the article is not drawn
         expect(article.find('b').exists()).toBe(false);
         expect(wrapper.get('[data-testid="transparency-rules-highlight"]').text()).toContain(
-            'Resaltado: «ejemplo», «NOMBRE»'
+            'Resaltado: "ejemplo", "NOMBRE"'
         );
         expect(wrapper.find('[data-testid="transparency-rules-search"]').exists()).toBe(true);
 
@@ -371,7 +371,7 @@ describe('Transparency/RuleBook highlighting', () => {
         });
 
         expect(wrapper.get('[data-testid="transparency-rules-highlight"]').text()).toContain(
-            'Highlighted: “ejemplo”, “NOMBRE”'
+            'Highlighted: "ejemplo", "NOMBRE"'
         );
     });
 
@@ -390,7 +390,7 @@ describe('Transparency/RuleBook highlighting', () => {
             });
 
             const bar = wrapper.get('[data-testid="transparency-rules-highlight"]');
-            expect(bar.text()).toContain('Resaltado: «script», «alert», «llama»');
+            expect(bar.text()).toContain('Resaltado: "script", "alert", "llama"');
             expect(bar.text()).not.toContain('<');
             expect(wrapper.find('script').exists()).toBe(false);
             expect(

@@ -70,9 +70,9 @@ describe('help links', () => {
         const links = wrapper.findAll('section [data-testid="help-link"]');
 
         expect(links.map((link) => link.attributes('aria-label'))).toEqual([
-            'Ayuda sobre «Normas de la asociación»',
-            'Ayuda sobre «Pedir documentación»',
-            'Ayuda sobre «Proponer un punto para el orden del día»',
+            'Ayuda sobre "Normas de la asociación"',
+            'Ayuda sobre "Pedir documentación"',
+            'Ayuda sobre "Proponer un punto para el orden del día"',
         ]);
     });
 

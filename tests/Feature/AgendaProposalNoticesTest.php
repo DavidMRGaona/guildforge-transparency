@@ -156,12 +156,12 @@ final class AgendaProposalNoticesTest extends ModuleTestCase
         $proposal = $this->proposal($author = $this->member(['display_name' => str_repeat('A', 50)]), $point);
 
         $board = AgendaItemProposedNotification::forProposal($proposal);
-        $this->assertStringEndsWith('…»', $board->toSiteNotification($manager)->title);
+        $this->assertStringEndsWith('…"', $board->toSiteNotification($manager)->title);
         $this->assertStringContainsString($point, implode('', array_map(strval(...), $board->toMail($manager)->introLines)));
 
         app(AgendaProposalServiceInterface::class)->close($proposal->id, $manager->id, ProposalStatus::Accepted, 'Sí.');
         $closed = AgendaProposalClosedNotification::forProposal($proposal->refresh());
-        $this->assertStringEndsWith('…»', $closed->toSiteNotification($author)->title);
+        $this->assertStringEndsWith('…"', $closed->toSiteNotification($author)->title);
     }
 
     public function test_the_authors_notice_says_how_it_ended_and_never_the_answer(): void

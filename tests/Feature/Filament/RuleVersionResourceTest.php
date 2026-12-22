@@ -281,7 +281,7 @@ final class RuleVersionResourceTest extends ModuleTestCase
         $this->assertInstanceOf(EditRuleVersion::class, $edit);
         $description = $edit->getMountedAction()?->getModalDescription();
         $this->assertIsString($description);
-        $this->assertStringContainsString('«Estatutos de 2020», pasará a derogada', $description);
+        $this->assertStringContainsString('"Estatutos de 2020", pasará a derogada', $description);
         $page->setActionData(['approved_on' => '2027-03-01', 'confirmation' => false])
             ->callMountedAction()
             ->assertHasActionErrors(['confirmation']);

@@ -286,7 +286,7 @@ final class TransparencySettingsPageTest extends ModuleTestCase
 
         $first->fillForm(['introduction' => 'La primera'])->call('save');
         $second->fillForm(['introduction' => 'La segunda', 'association_scope' => 'Nacional'])->call('save')
-            ->assertNotified(__('transparency::messages.settings.changed_meanwhile', ['fields' => '«Texto de presentación»']))
+            ->assertNotified(__('transparency::messages.settings.changed_meanwhile', ['fields' => '"Texto de presentación"']))
             // The current value to decide on, and what else was being written, still to save
             ->assertSchemaStateSet(['introduction' => 'La primera', 'association_scope' => 'Nacional']);
 

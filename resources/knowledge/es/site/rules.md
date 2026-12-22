@@ -14,7 +14,7 @@ En el bloque **Normas de la asociación** del portal están los estatutos y las 
 
 ## Buscar un artículo
 
-1. En **Normas de la asociación**, escribe lo que buscas, por ejemplo «cuotas». Hacen falta al menos dos letras.
+1. En **Normas de la asociación**, escribe lo que buscas, por ejemplo "cuotas". Hacen falta al menos dos letras.
 2. Pulsa **Buscar**.
 3. Pulsa un resultado. Se abre en ese artículo, con las palabras resaltadas.
 
@@ -30,15 +30,15 @@ Se busca en lo que está vigente y en las propuestas, no en las versiones deroga
 
 ## Propuestas y versiones anteriores
 
-Cuando se va a votar un cambio, la junta puede publicar la propuesta para que la leas antes. El portal dice «Propuesta para la asamblea del…» con su fecha.
+Cuando se va a votar un cambio, la junta puede publicar la propuesta para que la leas antes. El portal dice **Propuesta para la asamblea del…** con su fecha.
 
 En la página de las normas, **Versiones** muestra la vigente, la propuesta y las anteriores. Pulsa una para leerla. Encima del texto siempre pone si es **Vigente**, **Propuesta** o **Derogada**: solo rige la vigente.
 
 ## Si algo no sale bien
 
-- **«Ningún artículo habla de…»**: prueba con otra palabra o con una sola. Los estatutos no siempre usan las palabras de cada día: puede que digan «baja» donde tú buscas «dejar de ser socio».
-- **«Hay más artículos»**: añade otra palabra para afinar.
-- **«Has hecho muchas búsquedas seguidas»**: espera un momento y vuelve a buscar.
+- **Ningún artículo habla de lo que buscas**: prueba con otra palabra o con una sola. Los estatutos no siempre usan las palabras de cada día: puede que digan "baja" donde tú buscas "dejar de ser socio".
+- **Hay más artículos**: añade otra palabra para afinar.
+- **Has hecho muchas búsquedas seguidas**: espera un momento y vuelve a buscar.
 - **No sale el buscador en el portal**: todavía no hay normas vigentes ni propuestas.
 
 [[action:transparency.statutes|Leer los estatutos]]

@@ -5,7 +5,7 @@ export default {
             subtitle: 'What the association makes available to its members.',
             introduction: 'Introduction',
             updatedOn: 'Updated on {date}',
-            help: 'Help on “{title}”',
+            help: 'Help on "{title}"',
         },
         documents: {
             title: 'Documents',
@@ -75,7 +75,7 @@ export default {
             received: 'Received',
             totalAwarded: 'Total awarded: {amount}',
             totalReceived: 'Total received: {amount}',
-            resolution: 'See the resolution of “{purpose}”',
+            resolution: 'See the resolution of "{purpose}"',
             resolutionLink: 'Resolution',
         },
         form: {
@@ -176,13 +176,13 @@ export default {
                 hint: 'Searches the statutes and internal rules in force and the proposals, if any.',
                 searching: 'Searching…',
                 results: 'Articles found',
-                none: 'No article mentions “{query}”.',
+                none: 'No article mentions "{query}".',
                 more: 'There are more articles: add another word to narrow the search.',
                 failed: 'The search is not available right now. Try again in a while.',
                 tooMany: 'You have searched many times in a row. Wait a moment.',
                 tooShort: 'Type at least {min} characters.',
                 highlighted: 'Highlighted: {words}',
-                quoted: '“{word}”',
+                quoted: '"{word}"',
                 clear: 'Remove the highlight',
             },
             page: {
@@ -191,7 +191,7 @@ export default {
                 inForceSince: 'In force, approved on {date}',
                 repealedOn: 'Repealed on {date}.',
                 proposalNotice: 'Proposal for the assembly of {date}: not in force yet.',
-                copyLink: 'Copy link to “{article}”',
+                copyLink: 'Copy link to "{article}"',
                 copied: 'Link copied',
                 copyFailed: 'The link could not be copied',
                 empty: {

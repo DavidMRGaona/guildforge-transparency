@@ -13,15 +13,15 @@ El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
 
 Los ficheros van al almacén privado del core, que necesita Cloudinary configurado. El planificador y el worker de colas del core tienen que estar en marcha: sin ellos no salen los avisos a los socios ni se borran a su hora los nombres de los cargos.
 
-El módulo no depende de ningún otro: si hay alguno que lleve el libro de socios o las cuotas, «Socios en cifras» lee sus datos a través del core.
+El módulo no depende de ningún otro: si hay alguno que lleve el libro de socios o las cuotas, el bloque **Socios en cifras** lee sus datos a través del core.
 
 ## Instalación
 
 1. Descarga `transparency-X.Y.Z.zip` de la última release de `DavidMRGaona/guildforge-transparency` en GitHub.
-2. En el panel, activa el modo mantenimiento (*Sistema → Configuración → Configuración del sitio*, pestaña «Mantenimiento»).
+2. En el panel, activa el modo mantenimiento (*Sistema → Configuración → Configuración del sitio*, pestaña **Mantenimiento**).
 3. En **Módulos**, pulsa **Instalar**, sube el ZIP y pulsa **Instalar / actualizar**.
-4. Pulsa **Habilitar** en el módulo. La primera vez ejecuta sus migraciones y añade a la cabecera de la web el enlace «Transparencia», que solo ven los socios.
-5. Da el permiso «Gestionar el portal de transparencia» a los roles de la junta (ver «Permiso»).
+4. Pulsa **Habilitar** en el módulo. La primera vez ejecuta sus migraciones y añade a la cabecera de la web el enlace **Transparencia**, que solo ven los socios.
+5. Da el permiso **Gestionar el portal de transparencia** a los roles de la junta (ver el apartado Permiso).
 6. Rellena los ajustes en *Sistema → Configuración → Transparencia*.
 7. Desactiva el modo mantenimiento.
 
@@ -38,62 +38,62 @@ php artisan module:enable transparency
 
 ## Permiso
 
-Un solo permiso, «Gestionar el portal de transparencia» (`transparency:transparency.manage`), abre todo el panel del módulo, borradores, solicitudes y ajustes incluidos. No se sugiere para ningún rol: la administración lo da en el editor de roles.
+Un solo permiso, **Gestionar el portal de transparencia** (`transparency:transparency.manage`), abre todo el panel del módulo, borradores, solicitudes y ajustes incluidos. No se sugiere para ningún rol: la administración lo da en el editor de roles.
 
-Leer el portal no depende de ningún permiso. El core decide en cada petición si la cuenta es socia; quien no lo es, administración incluida, ve «Esta sección es solo para socios» con un 403.
+Leer el portal no depende de ningún permiso. El core decide en cada petición si la cuenta es socia. Quien no lo es, administración incluida, ve "Esta sección es solo para socios" con un 403.
 
 ## Portal
 
-`/transparencia` muestra, en este orden: presentación, normas de la asociación, próxima asamblea, asambleas celebradas, datos de la asociación, junta directiva, socios en cifras, subvenciones, documentos, «Pedir documentación» y, si está activado, «Proponer un punto para el orden del día».
+`/transparencia` muestra, en este orden: presentación, normas de la asociación, próxima asamblea, asambleas celebradas, datos de la asociación, junta directiva, socios en cifras, subvenciones, documentos, **Pedir documentación** y, si está activado, **Proponer un punto para el orden del día**.
 
-- **Fecha de cada bloque**: «Actualizado el …» es el día, en la zona horaria del sitio, del último cambio de lo que el bloque muestra ahora.
+- **Fecha de cada bloque**: "Actualizado el …" es el día, en la zona horaria del sitio, del último cambio de lo que el bloque muestra ahora.
   - No la mueve lo que solo se ve en el panel: un borrador, la fecha futura en la que acabará un cargo, una resolución sin publicar, un acta en borrador o la copia de una propuesta de normas.
   - Tampoco la mueve que se retire algo, como despublicar un documento, borrar una subvención o quitarle la convocatoria a una asamblea.
   - La junta es la excepción, porque su composición es lo que se consulta: un cargo cuenta desde el día en que empieza y, cuando termina, desde el día siguiente al último. Corregir un final apuntado por error también cuenta.
   - Límite conocido: cambiar cualquier dato de un documento enlazado, como su descripción, mueve también la fecha de las subvenciones o de las asambleas que lo enlazan.
-  - Límite conocido: si se vincula un acta ya publicada a una asamblea y después se despublica, «Asambleas celebradas» conserva la fecha del día en que se vinculó.
-- **Datos de la asociación**: la denominación, el CIF, el registro y el domicilio salen de las páginas legales del sitio (*Sitio web → Páginas legales → Datos de la asociación*). La fecha de constitución, el ámbito, los fines y si los cargos son gratuitos o retribuidos se escriben en los ajustes del portal. No se muestra un dato vacío ni el de ejemplo con el que se instala la plataforma; sin ninguno, no hay bloque.
+  - Límite conocido: si se vincula un acta ya publicada a una asamblea y después se despublica, **Asambleas celebradas** conserva la fecha del día en que se vinculó.
+- **Datos de la asociación**: la denominación, el CIF, el registro y el domicilio salen de las páginas legales del sitio (*Sitio web → Páginas legales → Datos de la asociación*). La fecha de constitución, el ámbito, los fines y si los cargos son gratuitos o retribuidos se escriben en los ajustes del portal. No se muestra un dato vacío ni el de ejemplo con el que se instala la plataforma. Sin ninguno, no hay bloque.
 - **Socios en cifras**: el número de socios y las cuotas vigentes, de hoy, leídos a través de los contratos del core. El número dice si sale del libro de socios o de las cuentas con el rol de socio. Son independientes: si uno no se puede leer, no se muestra, nunca como un cero.
 
 ### Ajustes
 
-En *Sistema → Configuración → Transparencia*, con el permiso «Gestionar el portal de transparencia»:
+En *Sistema → Configuración → Transparencia*, con el permiso **Gestionar el portal de transparencia**:
 
 - Cada bloque se puede ocultar, todos menos las normas. Un bloque oculto ni se calcula ni se envía a la página.
 - Ocultar es solo presentación: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria, las actas o la resolución siguen enlazadas desde su asamblea o su subvención. Para retirar un documento hay que despublicarlo.
-- Con «Pedir documentación» oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta. Quien tenía el formulario abierto no pierde lo que ha escrito: la página le dice que no se ha enviado y por qué. Lo mismo pasa con las propuestas al apagar su interruptor.
+- Con **Pedir documentación** oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta. Quien tenía el formulario abierto no pierde lo que ha escrito: la página le dice que no se ha enviado y por qué. Lo mismo pasa con las propuestas al apagar su interruptor.
 - Un ajuste que falta o no se puede leer cuenta como visible.
-- «Recibir propuestas de los socios» es al revés: está apagado hasta que la junta lo enciende, también en los sitios que ya tenían el módulo, y solo cuenta como encendido un sí claro.
+- **Recibir propuestas de los socios** es al revés: está apagado hasta que la junta lo enciende, también en los sitios que ya tenían el módulo, y solo cuenta como encendido un sí claro.
 - Al guardar solo se escribe lo que se ha cambiado en esa página. Si otra persona ha cambiado ese mismo ajuste desde que se abrió, no se guarda nada y la página avisa y muestra el valor actual.
 - Si no se pueden leer los ajustes guardados, la página lo dice y no deja guardar.
 
-En el código, `PortalSettingsInterface::shows(PortalBlock $block)` dice si un bloque se muestra, y `takesAgendaProposals()`, si se reciben propuestas. `save()` recibe los ajustes y, como segundo parámetro, los que devolvió `current()` al abrir el formulario; sin ese segundo parámetro escribe todo lo que recibe.
+En el código, `PortalSettingsInterface::shows(PortalBlock $block)` dice si un bloque se muestra, y `takesAgendaProposals()`, si se reciben propuestas. `save()` recibe los ajustes y, como segundo parámetro, los que devolvió `current()` al abrir el formulario. Sin ese segundo parámetro escribe todo lo que recibe.
 
 ## Documentos
 
-En el panel, *Asociación → Transparencia*, quien tiene el permiso «Gestionar el portal de transparencia» sube los documentos de la asociación: actas de asamblea, convocatorias, cuentas anuales, presupuestos, memorias de actividades y otros. Cada documento tiene título, tipo, fecha, ejercicio (solo cuentas, presupuestos y memorias), una descripción corta opcional y un fichero, y está en borrador o publicado. Un borrador solo se ve en el panel.
+En el panel, *Asociación → Transparencia*, quien tiene el permiso **Gestionar el portal de transparencia** sube los documentos de la asociación: actas de asamblea, convocatorias, cuentas anuales, presupuestos, memorias de actividades y otros. Cada documento tiene título, tipo, fecha, ejercicio (solo cuentas, presupuestos y memorias), una descripción corta opcional y un fichero, y está en borrador o publicado. Un borrador solo se ve en el panel.
 
 - Ficheros PDF, `.xlsx`, `.ods` o `.csv` de hasta 10 MB, sin macros. El tipo se comprueba por el contenido, nunca por el nombre, y el nombre original no se guarda.
-- Se guardan en el almacén privado del core (Cloudinary con entrega privada), en la carpeta `transparency/documents/`, que la biblioteca de medios lista como «Documentos de transparencia» sin vista previa.
-- Sustituir el fichero de un documento borra el anterior; borrar un documento borra también su fichero (con confirmación). Para que los socios dejen de verlo sin borrarlo, basta con despublicarlo.
-- En `/transparencia` los socios ven los documentos publicados agrupados por tipo, del más reciente al más antiguo; las cuentas, los presupuestos y las memorias, por ejercicio.
+- Se guardan en el almacén privado del core (Cloudinary con entrega privada), en la carpeta `transparency/documents/`, que la biblioteca de medios lista como **Documentos de transparencia** sin vista previa.
+- Sustituir el fichero de un documento borra el anterior, y borrar un documento borra también su fichero (con confirmación). Para que los socios dejen de verlo sin borrarlo, basta con despublicarlo.
+- En `/transparencia` los socios ven los documentos publicados agrupados por tipo, del más reciente al más antiguo. Las cuentas, los presupuestos y las memorias, por ejercicio.
 - La descarga (`/transparencia/documentos/{id}`) comprueba en cada petición que el documento está publicado y que quien lo pide es socio, y la web entrega el fichero ella misma: el navegador nunca recibe una dirección del almacén. Límite de 30 descargas por minuto y 300 por hora por cuenta.
 
 ### Actas y su aprobación
 
-- Las actas de asamblea están «Pendientes de aprobación» hasta que se aprueban, y los socios ya las pueden leer así marcadas. Cada acta puede indicar la asamblea cuya sesión recoge, y una asamblea puede tener varias.
-- «Aprobar» (en la tabla o en la ficha del acta) pide la fecha de aprobación, hoy o antes, y, si se quiere, la asamblea que la aprobó (nunca una desconvocada). El portal muestra entonces «Aprobada el …».
+- Las actas de asamblea están pendientes de aprobación hasta que se aprueban, y los socios ya las pueden leer así marcadas. Cada acta puede indicar la asamblea cuya sesión recoge, y una asamblea puede tener varias.
+- **Aprobar** (en la tabla o en la ficha del acta) pide la fecha de aprobación, hoy o antes, y, si se quiere, la asamblea que la aprobó (nunca una desconvocada). El portal muestra entonces "Aprobada el …".
 - Un acta pendiente se puede sustituir por una versión corregida: el fichero anterior se borra y no se guarda ninguna versión. Una vez aprobada, el fichero ya no se puede cambiar y el acta sigue siendo un acta.
-- «Quitar aprobación» pide confirmación con casilla obligatoria y devuelve el acta a pendiente.
+- **Quitar aprobación** pide confirmación con casilla obligatoria y devuelve el acta a pendiente.
 - Si se borra una asamblea, las actas pierden el vínculo con ella pero conservan su aprobación y su fecha.
 
 ## Estatutos y normas de régimen interno
 
-En *Asociación → Transparencia → Normas de la asociación* se guardan las versiones de los estatutos y de las normas de régimen interno. Se pega el texto completo y el módulo reconoce los títulos, los capítulos, las secciones, los artículos (en las normas de régimen interno, también «Norma 1.» y «Regla 1.») y las disposiciones. Una vista previa enseña lo reconocido y avisa de lo que se queda fuera, de los artículos repetidos o vacíos y de los saltos de numeración.
+En *Asociación → Transparencia → Normas de la asociación* se guardan las versiones de los estatutos y de las normas de régimen interno. Se pega el texto completo y el módulo reconoce los títulos, los capítulos, las secciones, los artículos (en las normas de régimen interno, también "Norma 1." y "Regla 1.") y las disposiciones. Una vista previa enseña lo reconocido y avisa de lo que se queda fuera, de los artículos repetidos o vacíos y de los saltos de numeración.
 
-- Una versión está en borrador, propuesta, vigente o derogada. De cada tipo hay como mucho una propuesta y una vigente; al marcar otra como vigente, la anterior pasa a derogada con esa fecha.
-- «Registrar como derogada» guarda una versión antigua con sus fechas sin tocar la vigente. «Derogar» deja sin vigencia la actual sin poner otra en su lugar.
-- El texto se puede cambiar en los borradores y en las propuestas; el de una versión vigente o derogada, no. Solo se borran los borradores y las propuestas.
+- Una versión está en borrador, propuesta, vigente o derogada. De cada tipo hay como mucho una propuesta y una vigente. Al marcar otra como vigente, la anterior pasa a derogada con esa fecha.
+- **Registrar como derogada** guarda una versión antigua con sus fechas sin tocar la vigente. **Derogar** deja sin vigencia la actual sin poner otra en su lugar.
+- El texto se puede cambiar en los borradores y en las propuestas. El de una versión vigente o derogada, no. Solo se borran los borradores y las propuestas.
 - Cada versión puede llevar su copia diligenciada o inscrita, un PDF de hasta 10 MB en el almacén privado, salvo las propuestas.
 - Los socios las leen en `/transparencia/estatutos` y `/transparencia/normas-de-regimen-interno`, con índice, un enlace por artículo y las demás versiones publicadas.
 
@@ -101,44 +101,44 @@ En *Asociación → Transparencia → Normas de la asociación* se guardan las v
 
 Los artículos de los estatutos y de las normas de régimen interno se pueden buscar, solo por los socios:
 
-- Se buscan los de la versión vigente y, si la hay, los de la propuesta; nunca los borradores ni las versiones derogadas, que se leen en su página.
-- Cada artículo es un documento del buscador de la plataforma, con audiencia de socios: los socios los encuentran también en `/buscar`, en la pestaña «Normas de la asociación». Al leer los resultados se comprueba otra vez que el artículo sigue en una versión vigente o propuesta.
-- El bloque «Normas de la asociación» del portal y las páginas de estatutos y normas tienen un buscador (`/transparencia/normas/buscar`, 30 búsquedas por minuto y 300 por hora por cuenta). Cada resultado abre la página en el artículo con las palabras buscadas resaltadas.
+- Se buscan los de la versión vigente y, si la hay, los de la propuesta. Nunca los borradores ni las versiones derogadas, que se leen en su página.
+- Cada artículo es un documento del buscador de la plataforma, con audiencia de socios: los socios los encuentran también en `/buscar`, en la pestaña **Normas de la asociación**. Al leer los resultados se comprueba otra vez que el artículo sigue en una versión vigente o propuesta.
+- El bloque **Normas de la asociación** del portal y las páginas de estatutos y normas tienen un buscador (`/transparencia/normas/buscar`, 30 búsquedas por minuto y 300 por hora por cuenta). Cada resultado abre la página en el artículo con las palabras buscadas resaltadas.
 - El índice se actualiza solo con cada cambio de una versión (proponerla, retirarla, ponerla en vigor, derogarla, editarla o borrarla) y se reconstruye al habilitar o actualizar el módulo.
 
 ## Asambleas
 
-En *Asociación → Transparencia → Asambleas* se apuntan las asambleas generales: tipo (ordinaria o extraordinaria), fecha y hora, lugar o enlace para asistir en línea (al menos uno; el enlace, solo `https://`), orden del día (hasta 30 puntos de texto sin formato), la convocatoria (un documento de tipo convocatoria del archivo, opcional) y el estado: convocada, celebrada o desconvocada.
+En *Asociación → Transparencia → Asambleas* se apuntan las asambleas generales: tipo (ordinaria o extraordinaria), fecha y hora, lugar o enlace para asistir en línea (al menos uno de los dos, y el enlace solo `https://`), orden del día (hasta 30 puntos de texto sin formato), la convocatoria (un documento de tipo convocatoria del archivo, opcional) y el estado: convocada, celebrada o desconvocada.
 
 - La fecha se escribe y se muestra en la zona horaria del sitio y se guarda como instante en la de almacenamiento.
-- Desconvocar es una acción aparte con confirmación y casilla obligatoria; el formulario no desconvoca. Una asamblea desconvocada se puede volver a convocar desde su formulario. Borrar también pide la casilla y, si la asamblea tiene actas, avisa de que pierden el vínculo y siguen en «Documentos».
+- Desconvocar es una acción aparte con confirmación y casilla obligatoria. El formulario no desconvoca. Una asamblea desconvocada se puede volver a convocar desde su formulario. Borrar también pide la casilla y, si la asamblea tiene actas, avisa de que pierden el vínculo y siguen en **Documentos**.
 - Una asamblea solo puede estar celebrada si ya ha empezado: ni se marca antes ni, una vez celebrada, se le pone una fecha futura.
-- En `/transparencia`, tras las normas, el bloque «Próxima asamblea» muestra las asambleas convocadas del primer día que tenga alguna desde hoy (en la zona del sitio), ordenadas por hora: normalmente una, a veces una ordinaria y a continuación una extraordinaria. De cada una enseña fecha y hora, lugar o enlace, orden del día, la convocatoria solo si sigue siendo una convocatoria publicada y «Añadir al calendario» (Google, Outlook y un fichero `.ics`). Sin asamblea convocada, el bloque no aparece.
-- A continuación, el bloque «Asambleas celebradas» muestra las marcadas como celebradas: la última desplegada y las anteriores plegadas por año (el de la zona del sitio), de la más reciente a la más antigua. Las desconvocadas no salen nunca, y sin ninguna celebrada el bloque no aparece.
+- En `/transparencia`, tras las normas, el bloque **Próxima asamblea** muestra las asambleas convocadas del primer día que tenga alguna desde hoy (en la zona del sitio), ordenadas por hora: normalmente una, a veces una ordinaria y a continuación una extraordinaria. De cada una enseña fecha y hora, lugar o enlace, orden del día, la convocatoria solo si sigue siendo una convocatoria publicada y **Añadir al calendario** (Google, Outlook y un fichero `.ics`). Sin asamblea convocada, el bloque no aparece.
+- A continuación, el bloque **Asambleas celebradas** muestra las marcadas como celebradas: la última desplegada y las anteriores plegadas por año (el de la zona del sitio), de la más reciente a la más antigua. Las desconvocadas no salen nunca, y sin ninguna celebrada el bloque no aparece.
   - De cada una enseña fecha y hora, lugar, orden del día, la convocatoria mientras siga publicada y todas sus actas publicadas, con su estado y la descarga de siempre. Las actas siguen también en la lista de documentos.
-  - Sin acta publicada dice «El acta todavía no está disponible», haya borrador o no: ni la página ni la fecha del bloque dejan ver que existe uno.
-  - El enlace para asistir en línea ya no se envía. Si la asamblea fue solo en línea, el lugar dice «En línea».
-- «Añadir acta», en la ficha y en la lista de asambleas, abre el alta de un documento con el tipo y la asamblea ya elegidos. Se ofrece en las celebradas y en las que ya han empezado y siguen convocadas, a quien puede subir documentos. Los valores de la dirección (`tipo` y `asamblea`) se comprueban en el servidor: una asamblea que no existe o está desconvocada no se elige, y la página lo dice.
+  - Sin acta publicada dice "El acta todavía no está disponible", haya borrador o no: ni la página ni la fecha del bloque dejan ver que existe uno.
+  - El enlace para asistir en línea ya no se envía. Si la asamblea fue solo en línea, el lugar dice "En línea".
+- **Añadir acta**, en la ficha y en la lista de asambleas, abre el alta de un documento con el tipo y la asamblea ya elegidos. Se ofrece en las celebradas y en las que ya han empezado y siguen convocadas, a quien puede subir documentos. Los valores de la dirección (`tipo` y `asamblea`) se comprueban en el servidor: una asamblea que no existe o está desconvocada no se elige, y la página lo dice.
 - La lista de asambleas avisa de las de días pasados que siguen como convocadas, con un enlace a las cinco más recientes y otro a la lista filtrada si hay más: mientras nadie las marque como celebradas, los socios no las ven. Marcarlas no envía ningún aviso.
-- «Último día para proponer puntos» es opcional: hasta ese día, incluido, las propuestas de los socios son para esa asamblea (ver «Propuestas para el orden del día»). No puede ser posterior al día de la asamblea, y cambiarlo no avisa a nadie ni mueve la fecha del bloque.
+- **Último día para proponer puntos** es opcional: hasta ese día, incluido, las propuestas de los socios son para esa asamblea (ver el apartado Propuestas para el orden del día). No puede ser posterior al día de la asamblea, y cambiarlo no avisa a nadie ni mueve la fecha del bloque.
 - El fichero `.ics` (`/transparencia/asambleas/{id}/calendario.ics`) es solo para socios, solo de asambleas convocadas y nunca se guarda en caché. Las asambleas no aparecen en el calendario público.
-- El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora, lugar o enlace, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre; el aviso a los socios le dice que no se celebra.
+- El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora, lugar o enlace, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre. El aviso a los socios le dice que no se celebra.
 
 ## Solicitudes de documentación
 
-Con «Pedir documentación», un socio pide a la junta un documento que no está publicado y dice para qué lo necesita. Cada socio ve solo las suyas, con un límite de 5 por hora y 20 al día por cuenta.
+Con **Pedir documentación**, un socio pide a la junta un documento que no está publicado y dice para qué lo necesita. Cada socio ve solo las suyas, con un límite de 5 por hora y 20 al día por cuenta.
 
-En *Asociación → Transparencia → Solicitudes*, quien gestiona el portal responde a lo que piden los socios con «Atender» o «Rechazar», siempre con un texto que el socio lee en el portal (quien ya no lo sea, en el correo). Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
+En *Asociación → Transparencia → Solicitudes*, quien gestiona el portal responde a lo que piden los socios con **Atender** o **Rechazar**, siempre con un texto que el socio lee en el portal (quien ya no lo sea, en el correo). Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
 
 ## Propuestas para el orden del día
 
-Con «Recibir propuestas de los socios» encendido en los ajustes, cada socio puede sugerir a la junta un punto para el orden del día y recibe una respuesta por escrito. Es una sugerencia: no sustituye al procedimiento ni a los plazos que marquen los estatutos. La página lo dice y enlaza a los estatutos si hay una versión vigente.
+Con **Recibir propuestas de los socios** encendido en los ajustes, cada socio puede sugerir a la junta un punto para el orden del día y recibe una respuesta por escrito. Es una sugerencia: no sustituye al procedimiento ni a los plazos que marquen los estatutos. La página lo dice y enlaza a los estatutos si hay una versión vigente.
 
 - **Cuándo**: siempre que el interruptor esté encendido, aunque no haya ninguna asamblea convocada, porque el orden del día suele fijarse en la convocatoria.
-- **Para qué asamblea**: la decide el servidor al enviarla y la página lo dice antes. Es la primera asamblea convocada que aún no ha empezado, mientras no haya pasado su último día para proponer puntos. Sin asamblea convocada, o pasado ese día, es «para una próxima asamblea». Nunca se rechaza un envío por la fecha.
+- **Para qué asamblea**: la decide el servidor al enviarla y la página lo dice antes. Es la primera asamblea convocada que aún no ha empezado, mientras no haya pasado su último día para proponer puntos. Sin asamblea convocada, o pasado ese día, es para una próxima asamblea. Nunca se rechaza un envío por la fecha.
   - El último día es opcional y se incluye entero. Si es el mismo de la asamblea, se admiten propuestas hasta que empiece.
-  - Con «Próxima asamblea» oculto en los ajustes no se nombra ninguna, tampoco en las ya enviadas: solo dicen qué día se enviaron.
-  - La propuesta sigue diciendo para cuál era si después se desconvoca o se borra, y añade «(desconvocada)» en los dos casos, menos si se borró una vez celebrada. Si cambia de fecha, dice la nueva.
+  - Con **Próxima asamblea** oculto en los ajustes no se nombra ninguna, tampoco en las ya enviadas: solo dicen qué día se enviaron.
+  - La propuesta sigue diciendo para cuál era si después se desconvoca o se borra, y añade "(desconvocada)" en los dos casos, menos si se borró una vez celebrada. Si cambia de fecha, dice la nueva.
 - **Qué se escribe**: el punto, en una línea y con el máximo de un punto del orden del día (300 caracteres), y el motivo (1000). Es texto sin formato, limpiado en el servidor. Límite de 5 propuestas por hora y 20 al día por cuenta, aparte del de las solicitudes.
 - **Respuesta**: en *Asociación → Transparencia → Propuestas*, quien gestiona el portal acepta o rechaza cada una con una respuesta escrita y una casilla obligatoria. Es definitivo, y si dos personas cierran la misma, gana la primera. Aceptarla no cambia ninguna asamblea: el punto se añade a mano al orden del día, y el diálogo lo recuerda.
 - **Quién la ve**: quien la hizo, en el portal, y quien gestiona el portal, en el panel. Nadie más. No sale en la búsqueda del sitio ni dice a quien la hizo quién le respondió.
@@ -149,7 +149,7 @@ Con «Recibir propuestas de los socios» encendido en los ajustes, cada socio pu
 
 En *Asociación → Transparencia → Junta directiva* se apuntan los cargos: nombre del cargo, nombre para mostrar, cuenta del sitio (opcional), inicio, fin y orden.
 
-- El portal muestra los que están en vigor hoy, en la zona horaria del sitio; el último día cuenta. Los pasados y los futuros solo se ven en el panel.
+- El portal muestra los que están en vigor hoy, en la zona horaria del sitio. El último día cuenta. Los pasados y los futuros solo se ven en el panel.
 - El nombre enlaza al perfil público solo si quien mira puede verlo.
 - Un cargo no da ningún permiso.
 
@@ -157,16 +157,17 @@ En *Asociación → Transparencia → Junta directiva* se apuntan los cargos: no
 
 Los avisos llegan a la campana y por correo, cada tipo con su interruptor en los ajustes de la cuenta:
 
-- «Documentos y normas publicados»: la campana, activa por defecto; el correo, apagado hasta que cada persona lo encienda, con la opción de recibirlo en el resumen diario.
-- «Convocatoria de asambleas»: la campana y el correo, activos por defecto. No sustituye a la convocatoria que marquen los estatutos, y el correo lo dice.
-- «Solicitudes de documentación»: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio pide un documento, y a quien lo pidió cuando la junta responde. Quien gestiona el portal no recibe aviso de lo que pide. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
-- «Propuestas para el orden del día»: la campana y el correo, activos por defecto (ver su apartado).
+- **Documentos y normas publicados**: la campana, activa por defecto, y el correo, apagado hasta que cada persona lo encienda, con la opción de recibirlo en el resumen diario.
+- **Convocatoria de asambleas**: la campana y el correo, activos por defecto. No sustituye a la convocatoria que marquen los estatutos, y el correo lo dice.
+- **Solicitudes de documentación**: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio pide un documento, y a quien lo pidió cuando la junta responde. Quien gestiona el portal no recibe aviso de lo que pide. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
+- **Propuestas para el orden del día**: la campana y el correo, activos por defecto (ver su apartado).
 
 El aviso de que la junta ha respondido a una solicitud o a una propuesta enlaza al portal y no lleva la respuesta. El portal sigue cerrado a quien no es socio, así que a quien ha dejado de serlo le llega de otra forma:
 
 - El correo trae la respuesta entera, como texto sin formato, y no enlaza al portal. Se lee de la base de datos al entregarlo: nunca espera en la cola.
 - La campana le lleva a sus avisos y le dice que la respuesta va en el correo o, si tiene ese correo desactivado, que se la pida a la junta.
 - Si es socio o no se pregunta al core en cada entrega. Si no se puede saber, no sale nada y se reintenta durante unas dos horas. Agotados los intentos, la entrega queda entre los trabajos fallidos, cifrada, y la respuesta sigue guardada.
+- Si el envío de correos está desactivado en la plataforma o se ha agotado su límite, ese correo no sale y no se reintenta. La respuesta se puede leer en el panel, en la columna **Respuesta**, para dársela a quien la pida.
 
 Qué se avisa y cuándo:
 
@@ -175,12 +176,12 @@ Qué se avisa y cuándo:
 - El aviso dice el tipo y el título, o el tipo, la fecha, el lugar y lo que ha cambiado, y enlaza a `/transparencia`. Nunca lleva ficheros, ni la dirección de una descarga, ni el enlace para asistir en línea. Los datos se leen al entregarlo: uno que llega tarde da la fecha y el lugar de ahora.
 - **Sin avisar**: al publicar, convocar, cambiar, desconvocar o borrar hay una casilla para no avisar. Lo guardado así cuenta como ya avisado y queda en el registro de la aplicación, solo con ids. Si al guardar así una asamblea convocada ya había un aviso esperando, sale igual, con los cambios incluidos, y al momento si con ellos la asamblea empieza antes de que acabe la espera. Al desconvocarla o borrarla así no sale ninguno, tampoco el que esperaba.
 - Un bloque oculto en los ajustes no genera avisos nuevos. Las normas no se pueden ocultar, así que esto no les afecta. Ocultar un bloque no retira los avisos ya entregados: no despublica nada, y los documentos se siguen abriendo desde su enlace.
-- Los reciben quienes son socios en el momento del envío, según el core, por lotes y en cola; al entregar cada aviso se comprueba otra vez que la persona sigue siendo socia y que lo anunciado sigue visible. Quien recibe el resumen diario y deja de ser socio antes de que salga recibe la línea que se guardó cuando aún lo era. Si no se puede saber quién es socio no se envía nada y se reintenta.
+- Los reciben quienes son socios en el momento del envío, según el core, por lotes y en cola. Al entregar cada aviso se comprueba otra vez que la persona sigue siendo socia y que lo anunciado sigue visible. Quien recibe el resumen diario y deja de ser socio antes de que salga recibe la línea que se guardó cuando aún lo era. Si no se puede saber quién es socio no se envía nada y se reintenta.
 - Al despublicar o borrar un documento, al retirar o borrar una propuesta y al borrar una asamblea se quitan también los avisos que los nombraban, de la campana y del resumen diario pendiente. Se conserva solo el que dice que una asamblea está desconvocada.
 - Si el aviso retirado reunía varias publicaciones, se quita entero. Cuando salió hace menos de 48 horas, las demás que siguen visibles se avisan de nuevo, con su espera de diez minutos, y la despublicada o retirada avisa cuando se vuelva a publicar: quien no lo había leído no se queda sin saberlo, y quien ya tenía el correo puede recibirlo repetido. Si es más antiguo, no se vuelve a avisar de nada. Lo publicado sin avisar sigue sin avisarse.
 - Quien silencia una asamblea no recibe nada más de ella, tampoco si se borra. Al llegar su fecha se olvidan los silencios y los avisos de una asamblea borrada.
 
-Si la cola falla, `transparency:resume-notices` (cada cinco minutos) recupera los avisos que se quedaron por el camino, sin repetir los que siguen en marcha. Los de documentos y normas, y cualquier envío a medias, se abandonan a las 48 horas; el de una asamblea sale, aunque sea tarde, mientras no haya empezado. De un envío en curso se guardan la última cuenta a la que ha llegado, los ids de lo que anuncia y, en los cambios y las desconvocatorias, el tipo, la fecha y el lugar que conocían los socios. Se borra al terminar o a las 48 horas. Tras un corte, alguien puede recibir un aviso repetido: se prefiere a que se quede sin él. Si falla el de una sola cuenta, se registra y los demás siguen.
+Si la cola falla, `transparency:resume-notices` (cada cinco minutos) recupera los avisos que se quedaron por el camino, sin repetir los que siguen en marcha. Los de documentos y normas, y cualquier envío a medias, se abandonan a las 48 horas. El de una asamblea sale, aunque sea tarde, mientras no haya empezado. De un envío en curso se guardan la última cuenta a la que ha llegado, los ids de lo que anuncia y, en los cambios y las desconvocatorias, el tipo, la fecha y el lugar que conocían los socios. Se borra al terminar o a las 48 horas. Tras un corte, alguien puede recibir un aviso repetido: se prefiere a que se quede sin él. Si falla el de una sola cuenta, se registra y los demás siguen.
 
 ## Datos personales
 
@@ -188,21 +189,21 @@ El módulo ofrece tres fuentes al contrato de datos personales del core. El core
 
 | Fuente | Qué guarda | Al borrar la cuenta |
 |---|---|---|
-| `transparency.document-requests` | Las solicitudes de documentación de la persona: qué pidió, para qué, cuándo, el estado y la respuesta de la junta. De quien atiende solicitudes, el resultado y la fecha de cada una | Las suyas se borran, con sus avisos y silencios; las que atendió se quedan, sin decir quién lo hizo |
-| `transparency.agenda-proposals` | Las propuestas de la persona para el orden del día: el punto, el motivo, para qué asamblea, cuándo, el estado y la respuesta de la junta. De quien las atiende, el resultado y la fecha de cada una | Las suyas se borran, con sus avisos y silencios; las que atendió se quedan, sin decir quién lo hizo |
-| `transparency.board-positions` | Los cargos en la junta enlazados a su cuenta: cargo, nombre publicado y fechas | Se quita el enlace al momento; el nombre se conserva un tiempo |
+| `transparency.document-requests` | Las solicitudes de documentación de la persona: qué pidió, para qué, cuándo, el estado y la respuesta de la junta. De quien atiende solicitudes, el resultado y la fecha de cada una | Las suyas se borran, con sus avisos y silencios. Las que atendió se quedan, sin decir quién lo hizo |
+| `transparency.agenda-proposals` | Las propuestas de la persona para el orden del día: el punto, el motivo, para qué asamblea, cuándo, el estado y la respuesta de la junta. De quien las atiende, el resultado y la fecha de cada una | Las suyas se borran, con sus avisos y silencios. Las que atendió se quedan, sin decir quién lo hizo |
+| `transparency.board-positions` | Los cargos en la junta enlazados a su cuenta: cargo, nombre publicado y fechas | Se quita el enlace al momento y el nombre se conserva un tiempo |
 
 - **Quién cerró una solicitud o una propuesta** no sale en la copia de quien la hizo. En la suya, quien la cerró ve solo el resultado y la fecha: nunca de quién era, qué pedía ni qué se respondió. Si se borra la cuenta de quien la cerró, la solicitud o la propuesta y su respuesta se quedan y solo se suelta ese vínculo.
-- **El nombre de un cargo** se conserva mientras la persona siga en él y, después, el tiempo que marque «Conservación de exsocios» en *Sistema → Configuración → Privacidad*, contado desde la fecha de fin. Al cumplirse se borra: el portal y el panel dicen «Nombre borrado», en el idioma de quien lee, y se quedan el cargo y las fechas. No se puede volver a escribir en ese cargo ni enlazarle una cuenta.
+- **El nombre de un cargo** se conserva mientras la persona siga en él y, después, el tiempo que marque **Conservación de exsocios** en *Sistema → Configuración → Privacidad*, contado desde la fecha de fin. Al cumplirse se borra: el portal y el panel dicen "Nombre borrado", en el idioma de quien lee, y se quedan el cargo y las fechas. No se puede volver a escribir en ese cargo ni enlazarle una cuenta.
   - Un cargo sin fecha de fin no caduca hasta que se le pone.
-  - Mientras espera, el panel lo marca como «Pendiente de borrarse» y dice qué día se borrará, o que será en la próxima pasada diaria si ya toca. La fecha de fin se puede corregir hasta entonces; el borrado no tiene vuelta atrás. Si la fecha de fin que se escribe lo borraría en la próxima pasada diaria, hay que aceptarlo con una casilla antes de guardar.
-  - Corregir una errata no cambia nada. Si el cargo pasa a llevar el nombre de otra persona, la casilla «El nombre es de otra persona» hace que el nuevo no caduque.
+  - Mientras espera, el panel lo marca como **Pendiente de borrarse** y dice qué día se borrará, o que será en la próxima pasada diaria si ya toca. La fecha de fin se puede corregir hasta entonces. El borrado no tiene vuelta atrás. Si la fecha de fin que se escribe lo borraría en la próxima pasada diaria, hay que aceptarlo con una casilla antes de guardar.
+  - Corregir una errata no cambia nada. Si el cargo pasa a llevar el nombre de otra persona, la casilla **El nombre es de otra persona** hace que el nuevo no caduque.
   - Como el enlace se quita al borrar la cuenta, el cargo solo recuerda que su nombre está pendiente de borrarse, nunca de quién era. Por eso, borrar dos veces la misma cuenta no encuentra nada la segunda vez.
   - A quien va a borrar su cuenta se le dice hasta qué día queda su nombre. Si ese día lo da un cargo que sigue vigente, es la fecha más temprana posible, como si lo dejara hoy.
   - Un nombre que nunca estuvo enlazado a una cuenta borrada no caduca solo: se cambia o se borra desde el panel.
   - Límite conocido: si se borra una cuenta para siempre mientras el módulo está apagado, la base de datos quita el enlace sin que el módulo se entere, y el nombre se queda sin caducidad. Anonimizarla, que es lo que hace el panel, sí se recupera al volver a encenderlo.
-  - Borrar un nombre no mueve la fecha «Actualizado el …» de la junta.
-- **`transparency:sweep-anonymized`** (cada día a las 03:00) borra los nombres cuyo plazo se ha cumplido y pasa las mismas fuentes por las cuentas que se anonimizaron con el módulo apagado. Lee el plazo en cada pasada; si no se puede leer, esa pasada no borra nada, y tampoco se puede borrar mientras tanto una cuenta con cargos.
+  - Borrar un nombre no mueve la fecha "Actualizado el …" de la junta.
+- **`transparency:sweep-anonymized`** (cada día a las 03:00) borra los nombres cuyo plazo se ha cumplido y pasa las mismas fuentes por las cuentas que se anonimizaron con el módulo apagado. Lee el plazo en cada pasada. Si no se puede leer, esa pasada no borra nada, y tampoco se puede borrar mientras tanto una cuenta con cargos.
 - **Los avisos de solicitudes y de propuestas** esperan cifrados en la cola, porque llevan el nombre público de quien las hace y lo que escribió.
 - **Los envíos de avisos a los socios no tienen fuente propia.** `transparency_notice_deliveries.delivered_through` guarda el id de la última cuenta a la que ha llegado un envío en curso, solo para seguir por la siguiente si se corta. No dice nada de esa persona y la fila se borra al terminar o, como mucho, a las 48 horas (si el módulo se apaga a medias, en cuanto se vuelve a encender).
 
@@ -210,10 +211,10 @@ El módulo ofrece tres fuentes al contrato de datos personales del core. El core
 
 En *Asociación → Transparencia → Subvenciones* se registran las subvenciones y ayudas públicas que ha recibido la asociación: organismo que la concede, programa o finalidad, año, importe concedido, importe cobrado (opcional) y la resolución (opcional, un documento del archivo). Se gestiona con el mismo permiso que el resto del portal.
 
-- Los importes son siempre en euros y se escriben con coma o punto para los céntimos (`1234,56`), sin separador de miles. Se guardan como céntimos enteros, leídos cifra a cifra al guardar, sin pasar por decimales de coma flotante. El importe concedido tiene que ser mayor que cero; el cobrado puede ser cero. El cobrado no puede ser mayor que el concedido.
-- En `/transparencia` los socios ven el bloque «Subvenciones y ayudas públicas» por año, del más reciente al más antiguo, con el total concedido de cada año y el total cobrado si alguna ficha lo tiene. Sin fichas, el bloque no aparece.
-- La resolución solo se enlaza mientras ese documento está publicado; la descarga es la de los demás documentos.
-- Este bloque ordena la información para los socios; por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, porque no es público.
+- Los importes son siempre en euros y se escriben con coma o punto para los céntimos (`1234,56`), sin separador de miles. Se guardan como céntimos enteros, leídos cifra a cifra al guardar, sin pasar por decimales de coma flotante. El importe concedido tiene que ser mayor que cero. El cobrado puede ser cero, pero no mayor que el concedido.
+- En `/transparencia` los socios ven el bloque **Subvenciones y ayudas públicas** por año, del más reciente al más antiguo, con el total concedido de cada año y el total cobrado si alguna ficha lo tiene. Sin fichas, el bloque no aparece.
+- La resolución solo se enlaza mientras ese documento está publicado, y se descarga como los demás documentos.
+- Este bloque ordena la información para los socios. Por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, porque no es público.
 
 ## Comandos y planificador
 
@@ -225,7 +226,7 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
 
 ## Ayuda
 
-El módulo trae sus guías en `resources/knowledge/es/`: las del panel, para quien gestiona el portal, y las del sitio, solo para socios. Las páginas del panel tienen «Ayuda sobre esta pantalla»; el portal, sus bloques con guía propia y las páginas de normas, un «?». Compruébalas con:
+El módulo trae sus guías en `resources/knowledge/es/`: las del panel, para quien gestiona el portal, y las del sitio, solo para socios. Las páginas del panel tienen **Ayuda sobre esta pantalla**. El portal, sus bloques con guía propia y las páginas de normas, un botón **?**. Compruébalas con:
 
 ```bash
 php artisan knowledge:lint --module=transparency

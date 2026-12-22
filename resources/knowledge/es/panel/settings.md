@@ -51,9 +51,9 @@ Este bloque se calcula solo cada vez que alguien abre el portal. Muestra cuánto
 
 ## Si algo no sale bien
 
-- **«Otra persona ha cambiado…» al guardar**: alguien ha guardado ese mismo ajuste mientras tenías la página abierta. No se ha guardado nada tuyo. En ese campo se pierde lo que habías escrito y sale el valor actual; el resto de tus cambios sigue en la página. Revísalo y guarda otra vez.
-- **«No se pueden leer los ajustes guardados»**: no se puede guardar para no borrar lo que hay. Inténtalo de nuevo en un momento.
-- **Un dato legal pone «Sin rellenar: no se muestra»**: rellénalo en las páginas legales o pídeselo a quien las lleve.
+- **Al guardar dice que otra persona ha cambiado un ajuste**: alguien ha guardado ese mismo ajuste mientras tenías la página abierta. No se ha guardado nada tuyo. En ese campo se pierde lo que habías escrito y sale el valor actual. El resto de tus cambios sigue en la página. Revísalo y guarda otra vez.
+- **No se pueden leer los ajustes guardados**: no se puede guardar para no borrar lo que hay. Inténtalo de nuevo en un momento.
+- **Un dato legal pone "Sin rellenar: no se muestra"**: rellénalo en las páginas legales o pídeselo a quien las lleve.
 
 [[action:filament.admin.configuracion.pages.transparencia|Abrir los ajustes]]
 [[action:filament.admin.pages.legal-pages-settings|Abrir las páginas legales|if=pages.manage]]

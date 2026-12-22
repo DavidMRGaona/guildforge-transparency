@@ -78,7 +78,7 @@ En **Asambleas celebradas**, los socios ven la última abierta y las anteriores 
 
 ## Las que se quedan sin marcar
 
-Desde el día siguiente a una asamblea que sigue en **Convocada**, la lista de **Asambleas** muestra un aviso arriba: «Una asamblea ya pasada sigue como convocada». Si hay varias, dice cuántas son.
+Desde el día siguiente a una asamblea que sigue en **Convocada**, la lista de **Asambleas** muestra arriba el aviso **Una asamblea ya pasada sigue como convocada**. Si hay varias, dice cuántas son.
 
 Pulsa el nombre de cada una para abrirla. Márcala como **Celebrada** o, si no se celebró, desconvócala. El aviso enlaza las cinco más recientes. Si hay más, **Ver las … asambleas** abre la lista con todas ellas.
 
@@ -88,16 +88,16 @@ Puedes apuntar las de años anteriores para que los socios encuentren sus actas.
 
 ## Borrar una asamblea
 
-Hazlo solo si la creaste por error, porque no se puede recuperar. Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Si estaba convocada y aún no se ha celebrado, los socios reciben un aviso de que no se celebra, igual que al desconvocarla. Si no quieres que salga, marca **Borrar sin avisar a los socios**. Sus actas no se borran: pierden el vínculo con la asamblea y siguen en **Documentos**. El diálogo te dice cuántas tiene. Las propuestas de los socios para ella también se conservan, con «(borrada)».
+Hazlo solo si la creaste por error, porque no se puede recuperar. Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Si estaba convocada y aún no se ha celebrado, los socios reciben un aviso de que no se celebra, igual que al desconvocarla. Si no quieres que salga, marca **Borrar sin avisar a los socios**. Sus actas no se borran: pierden el vínculo con la asamblea y siguen en **Documentos**. El diálogo te dice cuántas tiene. Las propuestas de los socios para ella también se conservan, con la marca **(borrada)**.
 
 ## Si algo no sale bien
 
 - **La asamblea no sale en el portal**: tiene que estar en **Convocada** y ser hoy o más adelante. Si hay otra antes, sale la otra. Comprueba también que el bloque **Próxima asamblea** no está oculto en los ajustes.
-- **«Una asamblea solo puede estar celebrada si ya ha empezado»**: revisa la fecha o deja el estado en **Convocada**.
+- **Una asamblea solo puede estar celebrada si ya ha empezado**: revisa la fecha o deja el estado en **Convocada**.
 - **Una asamblea celebrada no sale en el portal**: comprueba que su **Estado** es **Celebrada** y que el bloque **Asambleas celebradas** no está oculto en los ajustes.
 - **Tu documento no sale en Convocatoria**: comprueba en **Transparencia** que su tipo es **Convocatoria**.
-- **«Escribe el lugar, el enlace para asistir en línea o los dos»**: falta decir dónde se celebra.
-- **«El último día para proponer puntos no puede ser posterior al de la asamblea»**: pon ese mismo día o uno anterior.
+- **Escribe el lugar, el enlace para asistir en línea o los dos**: falta decir dónde se celebra.
+- **El último día para proponer puntos no puede ser posterior al de la asamblea**: pon ese mismo día o uno anterior.
 
 [[action:filament.admin.resources.asambleas.index|Ver las asambleas]]
 [[action:filament.admin.resources.asambleas.create|Convocar una asamblea]]

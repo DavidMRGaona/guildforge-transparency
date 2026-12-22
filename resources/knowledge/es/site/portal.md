@@ -30,7 +30,7 @@ La junta decide qué bloques muestra, y la mayoría solo salen cuando hay algo q
 
 ## Abrir un documento
 
-En **Documentos**, pulsa su título. Un PDF se abre en el navegador; una hoja de cálculo se descarga.
+En **Documentos**, pulsa su título. Un PDF se abre en el navegador y una hoja de cálculo se descarga.
 
 Las actas dicen si ya están aprobadas. Una **Pendiente de aprobación** todavía puede corregirse.
 
@@ -38,7 +38,7 @@ Las actas dicen si ya están aprobadas. Una **Pendiente de aprobación** todaví
 
 En **Asambleas celebradas** está abierta la última. Para ver otra, pulsa su año en **Asambleas anteriores**.
 
-De cada una puedes leer la fecha, el lugar, el orden del día y la convocatoria, y abrir sus actas. Si pone «El acta todavía no está disponible», la junta aún no la ha publicado. Las actas están también en **Documentos**.
+De cada una puedes leer la fecha, el lugar, el orden del día y la convocatoria, y abrir sus actas. Si pone **El acta todavía no está disponible**, la junta aún no la ha publicado. Las actas están también en **Documentos**.
 
 ## Añadir la asamblea a tu calendario
 
@@ -58,7 +58,7 @@ Si la web te ofrece descargar una copia de tus datos, en ella salen los cargos e
 ## Si algo no sale bien
 
 - **No sale ninguna asamblea**: no hay ninguna convocada, o la junta no muestra ese bloque.
-- **«El documento no está disponible ahora»**: inténtalo un poco más tarde.
+- **El documento no está disponible ahora**: inténtalo un poco más tarde.
 - **Un enlace guardado ya no funciona**: la junta ha retirado ese documento. Puedes pedírselo.
 
 [[action:transparency.index|Abrir el portal]]

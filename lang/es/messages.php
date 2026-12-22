@@ -27,7 +27,7 @@ return [
         'saved' => 'Ajustes guardados',
         'nothing_to_save' => 'No hay cambios que guardar',
         'changed_meanwhile' => 'Otra persona ha cambiado :fields mientras tenías la página abierta y no se ha guardado nada. Revisa el valor actual y vuelve a guardar.',
-        'quoted' => '«:text»',
+        'quoted' => '":text"',
         'unreadable' => [
             'heading' => 'No se pueden leer los ajustes guardados',
             'description' => 'Para no escribir encima de lo que ya hay, no se guarda nada. Inténtalo de nuevo en un momento.',
@@ -83,9 +83,9 @@ return [
             'take_proposals' => 'Se reciben también sin ninguna asamblea convocada. Si las desactivas, la web no admite propuestas nuevas y cada socio sigue viendo las que ya hizo.',
             'requests' => 'Si lo ocultas, la web tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.',
             'scope' => 'Por ejemplo: local, provincial, autonómico o nacional.',
-            'purposes' => 'Un resumen de los que dicen los estatutos. Texto sin formato; las direcciones web se convierten en enlaces.',
+            'purposes' => 'Un resumen de los que dicen los estatutos. Texto sin formato. Las direcciones web se convierten en enlaces.',
             'board_pay' => 'Si los estatutos prevén que se cobre por ejercerlos.',
-            'introduction' => 'Texto sin formato que se muestra al principio del portal. Separa los párrafos con una línea en blanco; las direcciones web se convierten en enlaces. Si lo dejas vacío, no se muestra nada.',
+            'introduction' => 'Texto sin formato que se muestra al principio del portal. Separa los párrafos con una línea en blanco. Las direcciones web se convierten en enlaces. Si lo dejas vacío, no se muestra nada.',
         ],
     ],
 
@@ -194,7 +194,7 @@ return [
             'withdraw' => [
                 'label' => 'Quitar aprobación',
                 'heading' => 'Quitar la aprobación del acta',
-                'description' => 'El acta vuelve a «Pendiente de aprobación»: se borran la fecha de aprobación y la asamblea que la aprobó, y su fichero se podrá sustituir de nuevo.',
+                'description' => 'El acta vuelve a estar pendiente de aprobación: se borran la fecha de aprobación y la asamblea que la aprobó, y su fichero se podrá sustituir de nuevo.',
                 'confirmation' => 'Entiendo que el acta deja de constar como aprobada',
                 'submit' => 'Quitar aprobación',
                 'done' => 'El acta vuelve a estar pendiente de aprobación',
@@ -274,7 +274,7 @@ return [
         ],
         'helpers' => [
             'position' => 'Por ejemplo: Presidencia, Tesorería, Vocalía.',
-            'display_name' => 'El nombre que ven los socios. Si se borra la cuenta vinculada, se conserva mientras siga en el cargo y, después, el tiempo que marque «Conservación de exsocios» en «Privacidad».',
+            'display_name' => 'El nombre que ven los socios. Si se borra la cuenta vinculada, se conserva mientras siga en el cargo y, después, el tiempo que marque "Conservación de exsocios" en la página Privacidad.',
             'account' => 'Opcional. Si la persona tiene cuenta, el portal enlaza su perfil a quien pueda verlo. Se busca por nombre público.',
             'ends_on' => 'Déjalo vacío mientras siga en el cargo. El último día cuenta como vigente.',
             'sort' => 'Los cargos vigentes se muestran de menor a mayor.',
@@ -331,9 +331,9 @@ return [
             'place' => 'Dirección o sala. Si es solo en línea, déjalo vacío y escribe el enlace.',
             'online_url' => 'Opcional si hay lugar. Solo direcciones https://.',
             'agenda' => 'Un punto en cada campo, en orden y sin formato. Hasta :max puntos.',
-            'notice' => 'Opcional. Un documento de tipo convocatoria del archivo; los socios solo lo ven si está publicado.',
-            'proposals_until' => 'Opcional. Hasta el final de ese día, las propuestas son para esta asamblea (si es el mismo de la asamblea, hasta que empiece); después, para una próxima. Solo cuenta para la próxima convocada, con las propuestas activadas y «Próxima asamblea» visible en los ajustes.',
-            'status' => 'El portal muestra la próxima asamblea convocada y, con sus actas, las celebradas. Marcarla como celebrada no avisa a los socios. Para desconvocarla, usa la acción «Desconvocar».',
+            'notice' => 'Opcional. Un documento de tipo convocatoria del archivo. Los socios solo lo ven si está publicado.',
+            'proposals_until' => 'Opcional. Hasta el final de ese día, las propuestas son para esta asamblea (si es el mismo de la asamblea, hasta que empiece). Después son para una próxima. Solo cuenta para la próxima convocada, con las propuestas activadas y "Próxima asamblea" visible en los ajustes.',
+            'status' => 'El portal muestra la próxima asamblea convocada y, con sus actas, las celebradas. Marcarla como celebrada no avisa a los socios. Para desconvocarla, usa la acción Desconvocar.',
         ],
         'status_changed_meanwhile' => 'Alguien cambió el estado de la asamblea mientras la editabas: se han guardado los demás cambios, pero el estado se queda como está ahora. Revísalo.',
         'notice_option' => ':title (:date)',
@@ -350,7 +350,7 @@ return [
         ],
         'still_called' => [
             'heading' => '{1} Una asamblea ya pasada sigue como convocada|[2,*] :count asambleas ya pasadas siguen como convocadas',
-            'description' => '{1} Los socios no la ven en «Asambleas celebradas» hasta que la marques como celebrada. Si no se celebró, desconvócala.|[2,*] Los socios no las ven en «Asambleas celebradas» hasta que las marques como celebradas. Si alguna no se celebró, desconvócala.',
+            'description' => '{1} Los socios no la ven entre las asambleas celebradas hasta que la marques como celebrada. Si no se celebró, desconvócala.|[2,*] Los socios no las ven entre las asambleas celebradas hasta que las marques como celebradas. Si alguna no se celebró, desconvócala.',
             'all' => 'Ver las :count asambleas',
         ],
         'calendar' => [
@@ -369,7 +369,7 @@ return [
         ],
         'delete' => [
             'description' => 'La asamblea se borra y no se puede recuperar. Si no se va a celebrar, mejor desconvócala para que quede constancia.',
-            'minutes' => '{1} Su acta no se borra: pierde el vínculo con la asamblea y sigue en «Documentos».|[2,*] Sus :count actas no se borran: pierden el vínculo con la asamblea y siguen en «Documentos».',
+            'minutes' => '{1} Su acta no se borra: pierde el vínculo con la asamblea y sigue en Documentos.|[2,*] Sus :count actas no se borran: pierden el vínculo con la asamblea y siguen en Documentos.',
             'confirmation' => 'Entiendo que la asamblea se borra para siempre',
         ],
         'validation' => [
@@ -396,22 +396,22 @@ return [
         'notices' => [
             'a_member' => 'Un socio',
             'requested' => [
-                'notice' => ':member pide el documento «:document»',
+                'notice' => ':member pide el documento ":document"',
                 'mail' => [
                     'subject' => 'Un socio pide documentación',
                     'greeting' => 'Hola, :name',
-                    'body' => ':member pide el documento «:document».',
+                    'body' => ':member pide el documento ":document".',
                     'hint' => 'Puedes ver para qué lo pide y responder por escrito desde el panel.',
                     'action' => 'Ver la solicitud',
                 ],
             ],
             'closed' => [
-                'notice_granted' => 'La junta ha atendido tu solicitud del documento «:document»',
-                'notice_rejected' => 'La junta ha rechazado tu solicitud del documento «:document»',
+                'notice_granted' => 'La junta ha atendido tu solicitud del documento ":document"',
+                'notice_rejected' => 'La junta ha rechazado tu solicitud del documento ":document"',
                 'mail' => [
                     'subject' => 'La junta ha respondido a tu solicitud',
-                    'body_granted' => 'La junta ha atendido tu solicitud del documento «:document».',
-                    'body_rejected' => 'La junta ha rechazado tu solicitud del documento «:document».',
+                    'body_granted' => 'La junta ha atendido tu solicitud del documento ":document".',
+                    'body_rejected' => 'La junta ha rechazado tu solicitud del documento ":document".',
                     'hint' => 'Puedes leer su respuesta por escrito en el portal de transparencia. El correo no lleva ficheros.',
                     'former_member_hint' => 'Como ya no eres socio, no puedes abrir el portal de transparencia. El correo no lleva ficheros. Esta es la respuesta de la junta:',
                 ],
@@ -443,7 +443,7 @@ return [
             'actions' => [
                 'close_description' => 'La respuesta se guarda y el socio la lee en el portal. Se le avisa de que la has cerrado. Quien ya no sea socio la recibe por correo. Después, la respuesta no se puede cambiar ni la solicitud volver a abrirse. El portal no envía ficheros: si procede, publica el documento o entrégalo por otra vía.',
                 'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse',
-                'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza.',
+                'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza. El socio la lee en el portal. Quien ya no lo sea, en el correo.',
                 'closed' => 'Solicitud cerrada',
                 'gone' => 'Esta solicitud ya no existe: la cuenta que la hizo se ha anonimizado.',
                 'already_closed' => 'Otra persona ya había cerrado esta solicitud',
@@ -482,21 +482,21 @@ return [
         'notices' => [
             'a_member' => 'Un socio',
             'proposed' => [
-                'notice' => ':member propone para el orden del día «:point»',
+                'notice' => ':member propone para el orden del día ":point"',
                 'mail' => [
                     'subject' => 'Un socio propone un punto para el orden del día',
-                    'body' => ':member propone este punto para el orden del día: «:point».',
+                    'body' => ':member propone este punto para el orden del día: ":point".',
                     'hint' => 'Puedes ver por qué lo propone y responder por escrito desde el panel.',
                     'action' => 'Ver la propuesta',
                 ],
             ],
             'closed' => [
-                'notice_accepted' => 'La junta ha aceptado tu propuesta para el orden del día «:point»',
-                'notice_rejected' => 'La junta ha rechazado tu propuesta para el orden del día «:point»',
+                'notice_accepted' => 'La junta ha aceptado tu propuesta para el orden del día ":point"',
+                'notice_rejected' => 'La junta ha rechazado tu propuesta para el orden del día ":point"',
                 'mail' => [
                     'subject' => 'La junta ha respondido a tu propuesta',
-                    'body_accepted' => 'La junta ha aceptado tu propuesta para el orden del día: «:point».',
-                    'body_rejected' => 'La junta ha rechazado tu propuesta para el orden del día: «:point».',
+                    'body_accepted' => 'La junta ha aceptado tu propuesta para el orden del día: ":point".',
+                    'body_rejected' => 'La junta ha rechazado tu propuesta para el orden del día: ":point".',
                     'hint' => 'Puedes leer su respuesta por escrito en el portal de transparencia.',
                     'former_member_hint' => 'Como ya no eres socio, no puedes abrir el portal de transparencia. Esta es la respuesta de la junta:',
                 ],
@@ -558,7 +558,7 @@ return [
         'refusals' => [
             'empty' => 'Pega el texto completo de las normas.',
             'too_long' => 'El texto es demasiado largo: como máximo :max caracteres.',
-            'no_articles' => 'No se ha reconocido ningún artículo. Cada artículo debe empezar en una línea nueva con «Artículo 1.», «Art. 1.», «ART 1.» o «Artículo primero.».',
+            'no_articles' => 'No se ha reconocido ningún artículo. Cada artículo debe empezar en una línea nueva con "Artículo 1.", "Art. 1.", "ART 1." o "Artículo primero.".',
             'too_many_articles' => 'Hay demasiados artículos: como máximo :max.',
         ],
         'version_refusals' => [
@@ -590,7 +590,7 @@ return [
             'summary' => 'Se han reconocido :articles.',
             'summary_with_headings' => 'Se han reconocido :articles en :headings.',
             'ignored_at_start' => 'No forma parte de ningún artículo y no se guardará, al principio del texto:',
-            'ignored_after' => 'No forma parte de ningún artículo y no se guardará, tras «:heading»:',
+            'ignored_after' => 'No forma parte de ningún artículo y no se guardará, tras ":heading":',
             'more_lines' => '(y :count líneas más)',
             'more_ignored' => 'Y :count líneas más en otros sitios que tampoco se guardarán.',
             'numbering' => 'Numeración fuera de orden o con saltos, revisa: :gaps.',
@@ -624,14 +624,14 @@ return [
                 'repealed_on' => 'Derogada el',
             ],
             'helpers' => [
-                'name' => 'Para distinguir las versiones, por ejemplo «Estatutos de 2019» o «Reforma de 2027».',
-                'assembly_on' => 'Los socios la leerán como «Propuesta para la asamblea del …».',
+                'name' => 'Para distinguir las versiones, por ejemplo Estatutos de 2019 o Reforma de 2027.',
+                'assembly_on' => 'Los socios la leerán como "Propuesta para la asamblea del …".',
                 'registered_on' => 'Opcional: el día en que el registro de asociaciones inscribió esta versión.',
-                'text' => 'Pega el texto completo. Cada artículo empieza en una línea nueva con «Artículo 1.», «Art. 1.», «ART 1.» o «Artículo primero.», seguido de su título si lo tiene, y su texto va debajo. Los títulos, capítulos y secciones («TÍTULO I», «CAPÍTULO II. Fines») agrupan los artículos. Las listas empiezan por «-», «a)», «1.» o «1-». No admite formato: las direcciones web se convierten en enlaces.',
-                'text_internal_rules' => 'En las normas de régimen interno, cada norma puede empezar también por «Norma 1.» o «Regla 1.». Una numeración sola («1. Socios») no se reconoce como norma: así se escriben las listas.',
-                'text_locked' => 'El texto de una versión vigente o derogada ya no se puede cambiar; sus fechas, sí.',
+                'text' => 'Pega el texto completo. Cada artículo empieza en una línea nueva con "Artículo 1.", "Art. 1.", "ART 1." o "Artículo primero.", seguido de su título si lo tiene, y su texto va debajo. Los títulos, capítulos y secciones ("TÍTULO I", "CAPÍTULO II. Fines") agrupan los artículos. Las listas empiezan por "-", "a)", "1." o "1-". No admite formato: las direcciones web se convierten en enlaces.',
+                'text_internal_rules' => 'En las normas de régimen interno, cada norma puede empezar también por "Norma 1." o "Regla 1.". Una numeración sola ("1. Socios") no se reconoce como norma: así se escriben las listas.',
+                'text_locked' => 'El texto de una versión vigente o derogada ya no se puede cambiar. Sus fechas, sí.',
                 'preview' => 'Revísalo antes de guardar: así lo leerán los socios.',
-                'date' => 'La de la asamblea si es una propuesta; la de aprobación si está vigente o derogada.',
+                'date' => 'La de la asamblea si es una propuesta, o la de aprobación si está vigente o derogada.',
             ],
         ],
         'portal' => [
@@ -688,7 +688,7 @@ return [
             'bring_into_force' => [
                 'label' => 'Marcar como vigente',
                 'heading' => 'Marcar como vigente',
-                'replaces' => 'La versión vigente, «:name», pasará a derogada con la fecha de aprobación de esta.',
+                'replaces' => 'La versión vigente, ":name", pasará a derogada con la fecha de aprobación de esta.',
                 'first' => 'Será la versión vigente que leen los socios.',
                 'submit' => 'Marcar como vigente',
                 'done' => 'Versión vigente',
@@ -736,7 +736,7 @@ return [
         'open' => 'Abrir el portal',
         // Kept short: the bell shows a couple of lines under the title
         'former_member' => [
-            'bell' => 'Su respuesta va en el correo. Si no te llega, pídesela a la junta.',
+            'bell' => 'Su respuesta va en el correo. Si no la encuentras, pídesela a la junta.',
             'bell_without_mail' => 'Tienes este correo desactivado: pide la respuesta a la junta.',
         ],
         'categories' => [

@@ -27,6 +27,8 @@ La solicitud queda como **Atendida** o **Rechazada**. El socio recibe un aviso y
 
 Quien haya dejado de ser socio no puede abrir el portal, así que recibe la respuesta completa en el correo. Si tiene ese correo desactivado, la campana le dice que os la pida.
 
+Cuando el envío de correos de la web está desactivado o ha llegado a su límite, ese correo no sale y no se vuelve a intentar. Si os la pide, la tenéis en la columna **Respuesta** o en **Ver detalles**.
+
 > [!IMPORTANT]
 > El portal no envía ficheros. Antes de atender una solicitud, publica el documento o entrégalo por otra vía, y cuéntalo en la respuesta. Quien ya no es socio tampoco puede abrir lo que publiques.
 
@@ -51,8 +53,8 @@ Si preferís recibirlas por otra vía, desactiva **Pedir documentación** en los
 
 ## Si algo no sale bien
 
-- **«Otra persona ya había cerrado esta solicitud»**: alguien de la junta ha contestado antes. Su respuesta está en la columna **Respuesta** o, si no la ves, en **Ver detalles**.
-- **«Esta solicitud ya no existe»**: la cuenta que la hizo se ha anonimizado mientras contestabas.
-- **Pone «Socio sin nombre público»**: esa cuenta no tiene nombre público. Puedes contestar igual.
+- **Otra persona ya había cerrado esta solicitud**: alguien de la junta ha contestado antes. Su respuesta está en la columna **Respuesta** o, si no la ves, en **Ver detalles**.
+- **Esta solicitud ya no existe**: la cuenta que la hizo se ha anonimizado mientras contestabas.
+- **Pone "Socio sin nombre público"**: esa cuenta no tiene nombre público. Puedes contestar igual.
 
 [[action:filament.admin.resources.solicitudes-de-documentacion.index|Ver las solicitudes]]
