@@ -316,12 +316,12 @@ final class AssemblyResource extends BaseResource
      */
     public static function filterByWhen(Builder $query, array $data): Builder
     {
-        // The portal's cut: from the start of today in the display zone
+        // The portal's cut: from the start of today in the display zone, by the last call
         $cut = app(PortalAssembliesInterface::class)->stillToComeFrom();
 
         return match ($data['value'] ?? null) {
-            'upcoming' => $query->heldFrom($cut),
-            'past' => $query->heldBefore($cut),
+            'upcoming' => $query->stillToCome($cut),
+            'past' => $query->alreadyPast($cut),
             default => $query,
         };
     }
@@ -336,7 +336,7 @@ final class AssemblyResource extends BaseResource
     {
         return AssemblyModel::query()
             ->where('status', AssemblyStatus::Called->value)
-            ->heldBefore(app(PortalAssembliesInterface::class)->stillToComeFrom())
+            ->alreadyPast(app(PortalAssembliesInterface::class)->stillToComeFrom())
             ->orderByDesc('held_at')
             ->orderByDesc('id')
             ->get();

@@ -47,24 +47,24 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
 
     public function nextDay(): array
     {
-        $first = $this->called()->heldFrom($this->stillToComeFrom())->orderBy('held_at')->orderBy('id')->first();
+        $from = $this->stillToComeFrom();
+        $assemblies = $this->called()->stillToCome($from)->orderBy('held_at')->orderBy('id')->get();
 
-        if (! $first instanceof AssemblyModel) {
+        // Of one whose first call was on a day gone by, the second is the one to come
+        $next = $assemblies->map(static fn (AssemblyModel $assembly): Carbon => $assembly->held_at->gte($from)
+            ? $assembly->held_at
+            : ($assembly->second_call_at ?? $assembly->held_at))->min();
+
+        if (! $next instanceof Carbon) {
             return [];
         }
 
-        // That whole display day: it starts today at the earliest, so nothing past comes back
-        [$start, $end] = $this->timezone->displayDayRange($this->timezone->toDisplay($first->held_at));
+        // Every one called by the end of that display day: those of the day, and any still waiting for
+        // its second call
+        [, $end] = $this->timezone->displayDayRange($this->timezone->toDisplay($next));
+        $shown = $assemblies->filter(static fn (AssemblyModel $assembly): bool => $assembly->held_at->lt($end))->load('noticeDocument');
 
-        $assemblies = $this->called()
-            ->with('noticeDocument')
-            ->heldFrom($this->timezone->toStorage($start))
-            ->heldBefore($this->timezone->toStorage($end))
-            ->orderBy('held_at')
-            ->orderBy('id')
-            ->get();
-
-        return array_values($assemblies->map($this->toPortal(...))->all());
+        return array_values($shown->map($this->toPortal(...))->all());
     }
 
     public function held(): ?HeldAssembliesDTO

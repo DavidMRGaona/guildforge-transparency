@@ -144,25 +144,36 @@ final class AssemblyModel extends Model
     }
 
     /**
-     * Held at or after an instant (a storage-zone bound).
+     * Still to come from an instant on (a storage-zone bound): the one rule for the portal and the
+     * panel. The last call decides, the second one if it has it, only while the assembly is called: once
+     * held or cancelled there is no second call to wait for.
      *
      * @param  Builder<self>  $query
      * @return Builder<self>
      */
     #[Scope]
-    protected function heldFrom(Builder $query, DateTimeInterface $instant): Builder
+    protected function stillToCome(Builder $query, DateTimeInterface $from): Builder
     {
-        return $query->where('held_at', '>=', $instant);
+        return $query->where(static fn (Builder $call): Builder => $call
+            ->where('held_at', '>=', $from)
+            ->orWhere(static fn (Builder $second): Builder => $second
+                ->where('status', AssemblyStatus::Called->value)
+                ->where('second_call_at', '>=', $from)));
     }
 
     /**
+     * Over before that instant: exactly those that are not still to come
+     *
      * @param  Builder<self>  $query
      * @return Builder<self>
      */
     #[Scope]
-    protected function heldBefore(Builder $query, DateTimeInterface $instant): Builder
+    protected function alreadyPast(Builder $query, DateTimeInterface $before): Builder
     {
-        return $query->where('held_at', '<', $instant);
+        return $query->where('held_at', '<', $before)->where(static fn (Builder $call): Builder => $call
+            ->where('status', '!=', AssemblyStatus::Called->value)
+            ->orWhereNull('second_call_at')
+            ->orWhere('second_call_at', '<', $before));
     }
 
     protected function changesWhatMembersRead(): bool

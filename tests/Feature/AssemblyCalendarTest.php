@@ -116,6 +116,15 @@ final class AssemblyCalendarTest extends ModuleTestCase
         $this->assertStringContainsString('DESCRIPTION:Orden del día:', $body);
     }
 
+    public function test_the_file_can_still_be_downloaded_the_day_of_the_second_call(): void
+    {
+        $assembly = $this->assembly(['held_at' => '2027-03-01 18:00:00', 'second_call_at' => '2027-03-04 18:00:00']);
+
+        $this->travelTo(Carbon::parse('2027-03-04 12:00:00', 'UTC'));
+
+        $this->actingAs($this->member())->get($this->url($assembly->id))->assertOk();
+    }
+
     public function test_commas_semicolons_and_backslashes_are_escaped(): void
     {
         $assembly = $this->assembly(['place' => 'Local social, sala 2; planta baja \\ patio', 'agenda' => ['Cuentas; presupuesto, y ruegos']]);

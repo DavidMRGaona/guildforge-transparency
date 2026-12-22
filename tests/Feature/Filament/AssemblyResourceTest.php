@@ -787,6 +787,40 @@ final class AssemblyResourceTest extends ModuleTestCase
             ->assertCanNotSeeTableRecords([$today]);
     }
 
+    /**
+     * The day of the second call decides while the assembly is called, for the filter and for the
+     * warning above the table; once held or cancelled, only its own date.
+     */
+    public function test_the_last_call_decides_whether_a_called_assembly_is_still_to_come(): void
+    {
+        $dates = ['held_at' => '2027-03-01 18:00:00', 'second_call_at' => '2027-03-04 18:00:00'];
+        $called = $this->assembly($dates);
+        $held = $this->assembly([...$dates, 'status' => AssemblyStatus::Held->value]);
+        $cancelled = $this->assembly([...$dates, 'status' => AssemblyStatus::Cancelled->value]);
+        $alone = $this->assembly(['held_at' => '2027-03-01 18:00:00']);
+
+        $this->travelTo(Carbon::parse('2027-03-04 23:59:00', 'Europe/Madrid'));
+        Livewire::test(ListAssemblies::class)
+            ->filterTable('when', 'upcoming')
+            ->assertCanSeeTableRecords([$called])
+            ->assertCanNotSeeTableRecords([$held, $cancelled, $alone])
+            ->filterTable('when', 'past')
+            ->assertCanSeeTableRecords([$held, $cancelled, $alone])
+            ->assertCanNotSeeTableRecords([$called]);
+        $this->assertSame([$alone->id], AssemblyResource::pastStillCalled()->modelKeys());
+
+        // It could be marked as held since its first call
+        Livewire::test(EditAssembly::class, ['record' => $called->getKey()])
+            ->assertActionVisible(AssemblyResource::ADD_MINUTES_ACTION)
+            ->fillForm(['status' => AssemblyStatus::Held->value])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $called->refresh()->update(['status' => AssemblyStatus::Called]);
+
+        $this->travelTo(Carbon::parse('2027-03-05 00:00:00', 'Europe/Madrid'));
+        $this->assertEqualsCanonicalizing([$alone->id, $called->id], AssemblyResource::pastStillCalled()->modelKeys());
+    }
+
     public function test_the_list_searches_by_place(): void
     {
         $local = $this->assembly(['place' => 'Local social']);

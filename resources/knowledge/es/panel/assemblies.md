@@ -37,6 +37,8 @@ Si hay dos asambleas el mismo día, por ejemplo una ordinaria y después una ext
 
 Tiene que ser posterior a la primera. Los socios la leen debajo de la fecha: solo la hora si es el mismo día, o la fecha entera si es otro. También sale en los avisos y en la descripción del evento del calendario, que empieza siempre en la primera.
 
+Si es otro día, la asamblea sigue en **Próxima asamblea** hasta que acabe el día de la segunda. Si se celebra en la primera, márcala como **Celebrada** y deja de salir ahí.
+
 > [!TIP]
 > Algunos estatutos piden un tiempo mínimo entre las dos, por ejemplo media hora. La web solo comprueba que la segunda sea posterior: mira tú que se cumpla el plazo.
 
@@ -86,7 +88,7 @@ En **Asambleas celebradas**, los socios ven la última abierta y las anteriores 
 
 ## Las que se quedan sin marcar
 
-Desde el día siguiente a una asamblea que sigue en **Convocada**, la lista de **Asambleas** muestra arriba el aviso **Una asamblea ya pasada sigue como convocada**. Si hay varias, dice cuántas son.
+Desde el día siguiente a una asamblea que sigue en **Convocada**, o al de su segunda convocatoria si la tiene, la lista de **Asambleas** muestra arriba el aviso **Una asamblea ya pasada sigue como convocada**. Si hay varias, dice cuántas son.
 
 Pulsa el nombre de cada una para abrirla. Márcala como **Celebrada** o, si no se celebró, desconvócala. El aviso enlaza las cinco más recientes. Si hay más, **Ver las … asambleas** abre la lista con todas ellas.
 
@@ -100,7 +102,7 @@ Hazlo solo si la creaste por error, porque no se puede recuperar. Abre su menú 
 
 ## Si algo no sale bien
 
-- **La asamblea no sale en el portal**: tiene que estar en **Convocada** y ser hoy o más adelante. Si hay otra antes, sale la otra. Comprueba también que el bloque **Próxima asamblea** no está oculto en los ajustes.
+- **La asamblea no sale en el portal**: tiene que estar en **Convocada**, y su fecha o la de su segunda convocatoria, ser hoy o más adelante. Si hay otra antes, sale la otra. Comprueba también que el bloque **Próxima asamblea** no está oculto en los ajustes.
 - **Una asamblea solo puede estar celebrada si ya ha empezado**: revisa la fecha o deja el estado en **Convocada**.
 - **Una asamblea celebrada no sale en el portal**: comprueba que su **Estado** es **Celebrada** y que el bloque **Asambleas celebradas** no está oculto en los ajustes.
 - **Tu documento no sale en Convocatoria**: comprueba en **Transparencia** que su tipo es **Convocatoria**.
