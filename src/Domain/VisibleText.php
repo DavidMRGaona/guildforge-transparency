@@ -12,12 +12,21 @@ namespace Modules\Transparency\Domain;
  */
 final class VisibleText
 {
-    /** One character that is drawn by itself, to be looked for anywhere in the text */
-    public const string CHARACTER = '[^\p{Cc}\p{Cf}\p{Z}\p{M}]';
+    /**
+     * One character that is drawn by itself, anywhere in the text. The fillers of hangul, the blank
+     * braille pattern and some reserved characters draw nothing either, though Unicode files them as
+     * letters, symbols or unassigned. Not `\p{C}`: it would refuse emoji newer than the library.
+     */
+    private const string CHARACTER = '/[^\p{Cc}\p{Cf}\p{Z}\p{M}\x{115F}\x{1160}\x{3164}\x{FFA0}\x{2800}\x{2065}\x{FFF0}-\x{FFF8}]/u';
+
+    public static function isIn(string $text): bool
+    {
+        return preg_match(self::CHARACTER, $text) === 1;
+    }
 
     /** The text as it is, or empty when there is nothing to see in it */
     public static function orEmpty(string $text): string
     {
-        return preg_match('/'.self::CHARACTER.'/u', $text) === 1 ? $text : '';
+        return self::isIn($text) ? $text : '';
     }
 }

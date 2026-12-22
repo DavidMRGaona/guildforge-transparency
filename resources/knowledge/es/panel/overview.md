@@ -31,7 +31,7 @@ Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparenc
 | **Socios en cifras** | Se calcula solo |
 | **Subvenciones y ayudas públicas** | **Subvenciones** |
 | **Documentos** | **Transparencia** |
-| **Pedir documentación** | **Solicitudes de documentación** |
+| **Pedir documentación** | **Solicitudes** |
 | **Proponer un punto para el orden del día** | **Propuestas** |
 
 La mayoría de los bloques solo aparecen cuando tienen algo que mostrar. **Normas de la asociación**, **Documentos** y **Pedir documentación** salen siempre, aunque los dos últimos se pueden ocultar en los ajustes. **Proponer un punto para el orden del día** solo sale si lo activáis en los ajustes. Si más adelante desactivas las solicitudes o las propuestas, cada socio sigue viendo las suyas.

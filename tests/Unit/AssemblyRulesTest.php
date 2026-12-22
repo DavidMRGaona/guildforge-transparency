@@ -6,6 +6,7 @@ namespace Modules\Transparency\Tests\Unit;
 
 use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\ProposalRules;
+use Modules\Transparency\Domain\ValueObjects\OneLineText;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -70,10 +71,9 @@ final class AssemblyRulesTest extends TestCase
         $this->assertNull(AssemblyRules::place("\u{FE0F}"));
         $this->assertSame('', ProposalRules::point("\u{FE0F}"));
 
-        foreach (["\u{FE0F}", "\u{0301}", '   '] as $nothing) {
-            $this->assertDoesNotMatchRegularExpression(AssemblyRules::PLAIN_TEXT_PATTERN, $nothing);
-        }
-        $this->assertMatchesRegularExpression(AssemblyRules::PLAIN_TEXT_PATTERN, 'Elección de la junta');
+        $this->assertMatchesRegularExpression(OneLineText::PLAIN_PATTERN, 'Elección de la junta');
+        $this->assertDoesNotMatchRegularExpression(OneLineText::PLAIN_PATTERN, "Elección\n");
+        $this->assertDoesNotMatchRegularExpression(OneLineText::PLAIN_PATTERN, "Elección \u{202E}de la junta");
     }
 
     public function test_anything_but_a_list_is_an_empty_agenda(): void

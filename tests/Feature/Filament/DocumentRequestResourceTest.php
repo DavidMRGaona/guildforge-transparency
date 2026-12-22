@@ -30,7 +30,7 @@ use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
- * «Asociación → Transparencia → Solicitudes de documentación»: the board reads and closes the
+ * «Asociación → Transparencia → Solicitudes»: the board reads and closes the
  * requests with `transparency.manage`; nobody creates, edits or deletes them in the panel.
  */
 final class DocumentRequestResourceTest extends ModuleTestCase
@@ -63,7 +63,9 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         // The parent's own text and group, so they can never drift apart
         $this->assertSame(TransparencyDocumentResource::getNavigationLabel(), DocumentRequestResource::getNavigationParentItem());
         $this->assertSame(TransparencyDocumentResource::getNavigationGroup(), DocumentRequestResource::getNavigationGroup());
-        $this->assertSame('Solicitudes de documentación', DocumentRequestResource::getNavigationLabel());
+        // Short, so the badge leaves it room; the page keeps the whole name
+        $this->assertSame('Solicitudes', DocumentRequestResource::getNavigationLabel());
+        $this->assertSame('solicitudes de documentación', DocumentRequestResource::getPluralModelLabel());
         // Last of the siblings under «Transparencia»: rules 10, board 20, assemblies 30, grants 40, requests 50
         $this->assertSame(50, DocumentRequestResource::getNavigationSort());
         $this->assertSame(

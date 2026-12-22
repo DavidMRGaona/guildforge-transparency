@@ -22,6 +22,7 @@ use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Enums\ProposalStatus;
 use Modules\Transparency\Domain\Enums\RuleKind;
+use Modules\Transparency\Domain\ValueObjects\OneLineText;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AgendaProposalModel;
 use Modules\Transparency\Tests\Support\BuildsMembers;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
@@ -352,7 +353,7 @@ final class AgendaProposalsTest extends ModuleTestCase
         }
 
         // Only invisible characters is empty, and so are marks with nothing under them
-        foreach (["\u{202E}\u{200B}\u{0007}", "\u{FE0F}", "\u{0301}"] as $invisible) {
+        foreach (["\u{202E}\u{200B}\u{0007}", "\u{FE0F}", "\u{0301}", "\u{3164}"] as $invisible) {
             $this->actingAs($member)->post(self::URL, ['point' => $invisible, 'reason' => 'x'])->assertSessionHasErrors(['point']);
         }
         $this->actingAs($member)->post(self::URL, ['point' => 'Mesas', 'reason' => "\u{200B}\n\u{2060}"])->assertSessionHasErrors(['reason']);
@@ -376,7 +377,7 @@ final class AgendaProposalsTest extends ModuleTestCase
         $stored = AgendaProposalModel::query()->firstOrFail();
         $this->assertSame('<b>Mesas</b> nuevas', $stored->point);
         $this->assertSame([$stored->point], AssemblyRules::agenda([$stored->point]));
-        $this->assertMatchesRegularExpression(AssemblyRules::PLAIN_TEXT_PATTERN, $stored->point);
+        $this->assertMatchesRegularExpression(OneLineText::PLAIN_PATTERN, $stored->point);
         $this->assertSame("Hacen falta\n\npara jugar.", $stored->reason);
     }
 

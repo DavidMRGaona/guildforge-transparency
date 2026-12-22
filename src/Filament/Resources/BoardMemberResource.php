@@ -32,6 +32,7 @@ use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\EditBoardM
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\ListBoardMembers;
 use Modules\Transparency\Filament\Support\BoardAccountOptions;
 use Modules\Transparency\Filament\Support\PendingNameErasure;
+use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 
 /**
@@ -111,7 +112,7 @@ final class BoardMemberResource extends BaseResource
                         ->helperText(self::text('helpers.position'))
                         ->required()
                         ->maxLength(BoardEntryRules::POSITION_MAX)
-                        ->regex(BoardEntryRules::PLAIN_TEXT_PATTERN)
+                        ->rules([new VisibleTextRule(plainLine: true)])
                         ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
 
                     TextInput::make('display_name')
@@ -127,7 +128,7 @@ final class BoardMemberResource extends BaseResource
                         ->placeholder(static fn (?Model $record): ?string => $record instanceof BoardMemberModel && $record->display_name === null ? $record->shownName() : null)
                         ->required(static fn (?Model $record): bool => ! self::nameWasErased($record))
                         ->maxLength(BoardEntryRules::NAME_MAX)
-                        ->regex(BoardEntryRules::PLAIN_TEXT_PATTERN)
+                        ->rules([new VisibleTextRule(plainLine: true)])
                         ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
 
                     Checkbox::make(PendingNameErasure::SOMEBODY_ELSES)

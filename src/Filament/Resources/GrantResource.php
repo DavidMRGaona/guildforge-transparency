@@ -30,6 +30,7 @@ use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\CreateGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\EditGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\ListGrants;
+use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
@@ -109,7 +110,7 @@ final class GrantResource extends BaseResource
                         ->helperText(self::text('helpers.grantor'))
                         ->required()
                         ->maxLength(GrantRules::GRANTOR_MAX_LENGTH)
-                        ->regex(GrantRules::PLAIN_TEXT_PATTERN)
+                        ->rules([new VisibleTextRule(plainLine: true)])
                         ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
 
                     TextInput::make('purpose')
@@ -117,7 +118,7 @@ final class GrantResource extends BaseResource
                         ->helperText(self::text('helpers.purpose'))
                         ->required()
                         ->maxLength(GrantRules::PURPOSE_MAX_LENGTH)
-                        ->regex(GrantRules::PLAIN_TEXT_PATTERN)
+                        ->rules([new VisibleTextRule(plainLine: true)])
                         ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
 
                     TextInput::make('year')

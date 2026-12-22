@@ -26,6 +26,7 @@ use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Domain\RuleCopyRules;
 use Modules\Transparency\Domain\Rules\ParsedRuleText;
 use Modules\Transparency\Domain\Rules\RuleTextParser;
+use Modules\Transparency\Domain\ValueObjects\OneLineText;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleArticleModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
@@ -467,7 +468,9 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
 
     private function name(string $name): string
     {
-        return mb_substr(trim($name), 0, self::NAME_MAX_LENGTH);
+        $name = OneLineText::clean($name, self::NAME_MAX_LENGTH);
+
+        return $name !== '' ? $name : throw new RuleVersionRefusedException(RuleVersionRefusal::NameMissing);
     }
 
     private function writeArticles(string $versionId, ParsedRuleText $parsed): void

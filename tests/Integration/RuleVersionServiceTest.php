@@ -64,6 +64,20 @@ final class RuleVersionServiceTest extends ModuleTestCase
         $this->assertSame('La asociación se llama Ejemplo.', $first->body);
     }
 
+    public function test_a_version_needs_a_name_that_can_be_seen(): void
+    {
+        foreach (["\u{FE0F}", '  '] as $name) {
+            try {
+                $this->service()->create(RuleKind::Statutes, $name, "Artículo 1. Nombre.\nLa asociación se llama Ejemplo.");
+                $this->fail('A version with nothing to see in its name was kept');
+            } catch (RuleVersionRefusedException $exception) {
+                $this->assertSame(RuleVersionRefusal::NameMissing, $exception->reason);
+            }
+        }
+
+        $this->assertSame(0, RuleVersionModel::query()->count());
+    }
+
     public function test_a_text_without_articles_is_not_kept(): void
     {
         try {

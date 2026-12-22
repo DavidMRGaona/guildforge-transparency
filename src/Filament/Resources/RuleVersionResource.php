@@ -34,6 +34,7 @@ use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\ListRuleVe
 use Modules\Transparency\Filament\Support\FileSize;
 use Modules\Transparency\Filament\Support\RuleTextPreview;
 use Modules\Transparency\Filament\Support\RuleVersionActions;
+use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 
 /**
@@ -114,7 +115,8 @@ final class RuleVersionResource extends BaseResource
                         ->label(self::text('fields.name'))
                         ->helperText(self::text('helpers.name'))
                         ->required()
-                        ->maxLength(120),
+                        ->maxLength(120)
+                        ->rules([new VisibleTextRule]),
 
                     Select::make('kind')
                         ->label(self::text('fields.kind'))

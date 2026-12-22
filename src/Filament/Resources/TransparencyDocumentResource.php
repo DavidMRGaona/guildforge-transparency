@@ -52,6 +52,7 @@ use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\E
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\ListTransparencyDocuments;
 use Modules\Transparency\Filament\Support\FileSize;
 use Modules\Transparency\Filament\Support\SilentNotice;
+use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
@@ -116,6 +117,7 @@ final class TransparencyDocumentResource extends BaseResource
                         ->label(self::text('fields.title'))
                         ->required()
                         ->maxLength(DocumentRules::TITLE_MAX_LENGTH)
+                        ->rules([new VisibleTextRule])
                         ->columnSpanFull(),
 
                     Select::make('type')
@@ -148,6 +150,7 @@ final class TransparencyDocumentResource extends BaseResource
                         ->label(self::text('fields.description'))
                         ->helperText(self::text('helpers.description'))
                         ->maxLength(DocumentRules::DESCRIPTION_MAX_LENGTH)
+                        ->rules([new VisibleTextRule])
                         ->rows(2)
                         ->columnSpanFull(),
 

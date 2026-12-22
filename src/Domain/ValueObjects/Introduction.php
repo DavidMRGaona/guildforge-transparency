@@ -24,9 +24,7 @@ final readonly class Introduction
 
     public static function fromInput(?string $text): self
     {
-        $clean = trim(LinkedPlainText::withoutInvisible($text ?? ''));
-
-        return new self(rtrim(mb_substr($clean, 0, self::MAX_LENGTH)));
+        return new self(ParagraphText::clean($text, self::MAX_LENGTH));
     }
 
     public function isEmpty(): bool

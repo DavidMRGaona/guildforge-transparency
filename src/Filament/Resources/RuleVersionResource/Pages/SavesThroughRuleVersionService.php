@@ -52,7 +52,7 @@ trait SavesThroughRuleVersionService
     {
         $field = match ($exception->reason) {
             RuleVersionRefusal::TextLocked => 'source_text',
-            RuleVersionRefusal::NameTaken => 'name',
+            RuleVersionRefusal::NameMissing, RuleVersionRefusal::NameTaken => 'name',
             RuleVersionRefusal::AssemblyDateMissing => 'assembly_on',
             RuleVersionRefusal::ApprovalDateMissing, RuleVersionRefusal::ApprovalInTheFuture, RuleVersionRefusal::OlderThanTheVersionInForce,
             RuleVersionRefusal::ApprovalAfterTheVersionInForce, RuleVersionRefusal::ApprovalBeforeARepealedVersion => 'approved_on',

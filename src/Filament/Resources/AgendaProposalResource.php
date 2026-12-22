@@ -9,7 +9,6 @@ use App\Filament\Actions\RowDetailsAction;
 use App\Filament\Resources\BaseResource;
 use App\Filament\Support\PanelNavigationGroup;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Checkbox;
@@ -30,11 +29,12 @@ use Modules\Transparency\Domain\Enums\ProposalStatus;
 use Modules\Transparency\Domain\ProposalRules;
 use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\AgendaProposalResource\Pages\ListAgendaProposals;
+use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AgendaProposalModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 
 /**
- * «Asociación → Transparencia → Propuestas para el orden del día»: the items members propose to the
+ * «Asociación → Transparencia → Propuestas»: the items members propose to the
  * board. Listed with `transparency.manage` (AgendaProposalPolicy); nobody creates or edits one here,
  * the board closes it with a written answer («Aceptar» or «Rechazar»), which tells its author.
  * Accepting writes nothing in the agenda, and the dialog says so. Who proposes is shown by public
@@ -251,14 +251,7 @@ final class AgendaProposalResource extends BaseResource
                     ->required()
                     ->rows(5)
                     ->maxLength(ProposalRules::RESPONSE_MAX_LENGTH)
-                    // An answer made only of invisible characters is empty once cleaned
-                    ->rules([
-                        static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
-                            if (is_string($value) && ProposalRules::response($value) === '') {
-                                $fail(self::text('actions.response_empty'));
-                            }
-                        },
-                    ]),
+                    ->rules([new VisibleTextRule]),
                 Checkbox::make('confirmation')
                     ->label(self::text('actions.confirmation'))
                     ->accepted()

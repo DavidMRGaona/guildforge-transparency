@@ -887,4 +887,13 @@ final class RuleTextParserTest extends TestCase
         // Looking for a free anchor for each one took many seconds
         $this->assertLessThan(3.0, (hrtime(true) - $start) / 1e9);
     }
+
+    public function test_an_article_with_nothing_to_see_in_it_is_told_as_empty(): void
+    {
+        foreach (["\u{3164}", "\u{FE0F}"] as $invisible) {
+            $parsed = RuleTextParser::parse("Artículo 1. Nombre.\n{$invisible}\nArtículo 2. Fines.\nJugar.", RuleKind::Statutes);
+
+            $this->assertSame(['Artículo 1'], $parsed->emptyArticles);
+        }
+    }
 }
