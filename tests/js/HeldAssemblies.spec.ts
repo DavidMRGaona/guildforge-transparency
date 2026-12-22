@@ -64,6 +64,13 @@ describe('HeldAssemblies', () => {
         expect(wrapper.find('b').exists()).toBe(false);
         const notice = wrapper.get('[data-testid="transparency-held-notice"]');
         expect(notice.attributes('href')).toBe('/transparencia/documentos/n1');
+        // Without the document's title, and told apart from the ones of other assemblies
+        expect(notice.text()).toBe(
+            'Leer la convocatoria (Asamblea general ordinaria, 20 de enero de 2027)'
+        );
+        expect(notice.get('.sr-only').text()).toBe(
+            '(Asamblea general ordinaria, 20 de enero de 2027)'
+        );
         const row = wrapper.get('[data-testid="transparency-held-minutes"]');
         expect(row.get('a').attributes('href')).toBe('/transparencia/documentos/m1');
         expect(row.get('a').text()).toBe('Acta de enero');

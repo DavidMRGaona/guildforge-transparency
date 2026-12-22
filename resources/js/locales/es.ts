@@ -28,7 +28,7 @@ export default {
             join: 'Enlace para asistir',
             opensInNewTab: 'se abre en una pestaña nueva',
             agenda: 'Orden del día',
-            notice: 'Leer la convocatoria: {title}',
+            notice: 'Leer la convocatoria',
         },
         heldAssemblies: {
             title: 'Asambleas celebradas',
@@ -188,6 +188,7 @@ export default {
             page: {
                 index: 'Índice',
                 versions: 'Versiones',
+                readInForce: 'Leer la versión vigente',
                 inForceSince: 'Vigente, aprobada el {date}',
                 repealedOn: 'Derogada el {date}.',
                 proposalNotice: 'Propuesta para la asamblea del {date}: todavía no está vigente.',
