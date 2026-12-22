@@ -252,6 +252,29 @@ final class BoardMemberResourceTest extends ModuleTestCase
      * 00:30 in Madrid in summer is 22:30 UTC of the day before: the three states follow the
      * display zone's day, and no entry falls in two of them.
      */
+    public function test_an_erased_name_is_told_in_the_list_and_cannot_be_written_again(): void
+    {
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez', ['ends_on' => '2024-06-30']);
+        $page = Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])->assertFormFieldEnabled('display_name');
+        // Erased while the form was open with the name in it
+        BoardMemberModel::query()->whereKey($entry->id)->update(['display_name' => null]);
+
+        $page->fillForm(['position' => 'Presidencia interina'])->call('save')->assertHasNoFormErrors();
+
+        $this->assertNull($entry->refresh()->display_name);
+        $this->assertSame('Presidencia interina', $entry->position);
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->assertFormFieldDisabled('display_name')
+            ->fillForm(['display_name' => 'Luis Pérez', 'sort' => 3])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($entry->refresh()->display_name);
+        $this->assertSame(3, $entry->sort);
+
+        Livewire::test(ListBoardMembers::class)->assertSee('Nombre borrado');
+    }
+
     public function test_the_state_filter_follows_the_display_day_with_its_three_options(): void
     {
         $this->travelTo(Carbon::parse('2026-06-15 00:30:00', 'Europe/Madrid'));

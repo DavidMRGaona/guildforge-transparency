@@ -4,97 +4,116 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Services;
 
-use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
-use App\Application\SiteNotifications\Services\SiteNotificationServiceInterface;
+use App\Application\Privacy\Services\RetentionPolicyInterface;
+use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
-use Modules\Transparency\TransparencyServiceProvider;
+use Modules\Transparency\Infrastructure\PersonalData\BoardNames;
+use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataSource;
+use Modules\Transparency\Infrastructure\PersonalData\DocumentRequestsPersonalDataSource;
+use Throwable;
 
 /**
- * What an anonymized account leaves in the module: the link to the board's entries (the written
- * name and the position stay, they belong to the association) and its requests for documentation,
- * with the notices and mutes about each one; the requests it answered lose their closer.
- *
- * One logic for the listeners (one account, right when it is anonymized) and for the sweep (every
- * anonymized account, for those anonymized while the module was off, when nobody was listening).
+ * What the personal data sources of the module could not do when an account was erased. The core
+ * runs them inside every anonymization, so only two things are left: accounts anonymized while the
+ * module was off, erased here by the same sources, and names of the board whose period ends later.
  * Idempotent: a second run finds nothing left. Accounts only deactivated are never touched.
  */
 final readonly class AnonymizedAccountsSweep
 {
-    private const int CHUNK = 100;
-
     public function __construct(
-        private SiteNotificationServiceInterface $notices,
-        private MailSubjectMuteServiceInterface $mutes,
+        private RetentionPolicyInterface $retention,
+        private DocumentRequestsPersonalDataSource $requests,
+        private BoardPositionsPersonalDataSource $positions,
+        private BoardNames $names,
     ) {}
 
-    public function forAccount(string $userId): void
+    /**
+     * @return bool whether every account could be erased; one that could not is logged and tried in the next run
+     *
+     * @throws RetentionPolicyUnavailableException nothing is erased in this run
+     */
+    public function run(): bool
     {
-        $this->release(static fn (Builder $query): Builder => $query->where('user_id', $userId), $userId);
+        // Asked before anything is erased: without it, this run erases nothing at all
+        $this->retention->formerMembers();
+
+        $complete = true;
+
+        foreach ($this->missedAccounts() as $userId) {
+            $complete = $this->erase($userId) && $complete;
+        }
+
+        $this->names->eraseExpired();
+
+        return $complete;
     }
 
     /**
-     * For the moments nothing may fail because of this (the event of an account being anonymized or
-     * deleted): a failure is logged, never thrown, and the daily sweep tries again.
+     * An account deleted for good takes its links with it, and nothing is left for a later run to
+     * find: the names of the board are marked now, and a failure there stops the deletion.
      */
-    public function forAccountQuietly(string $userId): void
+    public function beforeDeletingForGood(string $userId): void
     {
+        $this->names->release($userId);
+
         try {
-            $this->forAccount($userId);
-        } catch (\Throwable $exception) {
-            Log::warning('Transparency: the traces of an erased account could not be removed, the daily sweep will retry', [
+            // In its own savepoint: a failed query must not break the deletion's transaction
+            DB::transaction(fn () => $this->requests->eraseFor(PersonalDataSubject::forAccount($userId)));
+        } catch (Throwable $exception) {
+            // The requests go with the account all the same; only their notices and mutes may stay
+            Log::warning('Transparency: the notices about the requests of a deleted account could not be removed', [
                 'user_id' => $userId,
                 'exception' => $exception::class,
             ]);
         }
     }
 
-    public function forAllAnonymized(): void
+    private function erase(string $userId): bool
     {
-        $this->release(
-            static fn (Builder $query): Builder => $query->whereIn('user_id', self::anonymizedIds()),
-            null,
-        );
+        $account = PersonalDataSubject::forAccount($userId);
+
+        try {
+            DB::transaction(function () use ($account): void {
+                $this->requests->eraseFor($account);
+                $this->positions->eraseFor($account);
+            });
+
+            return true;
+        } catch (Throwable $exception) {
+            Log::warning('Transparency: an anonymized account could not be erased, the next sweep will retry', [
+                'user_id' => $userId,
+                'exception' => $exception::class,
+            ]);
+
+            return false;
+        }
     }
 
     /**
-     * @param  \Closure(Builder<*>): Builder<*>  $ofAccounts  narrows a query on a `user_id` column
-     */
-    private function release(\Closure $ofAccounts, ?string $closedBy): void
-    {
-        $ofAccounts(BoardMemberModel::query())->update(['user_id' => null]);
-
-        // In chunks, so the sweep stays cheap on a site with many requests. Each chunk forgets its
-        // notices and mutes first and deletes after: a failure in between leaves the requests, and
-        // the next run finds them again, instead of leaving notices nobody can point to
-        do {
-            $ids = $ofAccounts(DocumentRequestModel::query())->limit(self::CHUNK)->pluck('id');
-
-            foreach ($ids as $id) {
-                $this->notices->forgetSubject(TransparencyServiceProvider::SUBJECT_REQUEST, (string) $id);
-                $this->mutes->forgetSubject(TransparencyServiceProvider::SUBJECT_REQUEST, (string) $id);
-            }
-
-            DocumentRequestModel::query()->whereIn('id', $ids)->delete();
-        } while ($ids->count() === self::CHUNK);
-
-        $closers = $closedBy === null
-            ? DocumentRequestModel::query()->whereIn('closed_by', self::anonymizedIds())
-            : DocumentRequestModel::query()->where('closed_by', $closedBy);
-        $closers->update(['closed_by' => null]);
-    }
-
-    /**
-     * Accounts that were anonymized, deactivated or not: anonymizing does not deactivate, but an
-     * account deactivated earlier can be anonymized afterwards, and it is still soft-deleted.
+     * Anonymized accounts that still have something here, deactivated or not: one deactivated
+     * earlier can be anonymized afterwards, and it is still soft-deleted.
      *
-     * @return Builder<UserModel>
+     * @return list<string>
      */
-    private static function anonymizedIds(): Builder
+    private function missedAccounts(): array
     {
-        return UserModel::query()->withTrashed()->whereNotNull('anonymized_at')->select('id');
+        return array_values(UserModel::query()
+            ->withTrashed()
+            ->whereNotNull('anonymized_at')
+            ->where(static function (Builder $left): void {
+                $left->whereIn('id', BoardMemberModel::query()->whereNotNull('user_id')->select('user_id'))
+                    ->orWhereIn('id', DocumentRequestModel::query()->select('user_id'))
+                    ->orWhereIn('id', DocumentRequestModel::query()->whereNotNull('closed_by')->select('closed_by'));
+            })
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn (mixed $id): string => (string) $id)
+            ->all());
     }
 }

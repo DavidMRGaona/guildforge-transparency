@@ -10,6 +10,7 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -20,9 +21,10 @@ use Modules\Transparency\TransparencyServiceProvider;
 /**
  * Tells a member that the board closed their request. It names the document and how it ended and
  * links to the portal, where the written answer is read: the answer itself never travels by mail,
- * and no file is ever attached. Queued after the commit.
+ * and no file is ever attached. Queued after the commit and encrypted: it carries what somebody
+ * asked for, and erasing an account does not reach the queue nor its failed jobs.
  */
-final class DocumentRequestClosedNotification extends Notification implements HasMailCategory, HasSiteNotification, ShouldQueue
+final class DocumentRequestClosedNotification extends Notification implements HasMailCategory, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

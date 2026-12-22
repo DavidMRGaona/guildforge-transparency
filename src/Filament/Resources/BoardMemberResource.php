@@ -115,6 +115,10 @@ final class BoardMemberResource extends BaseResource
                     TextInput::make('display_name')
                         ->label(self::text('fields.display_name'))
                         ->helperText(self::text('helpers.display_name'))
+                        // Asked of the stored record on every request: a name erased while the form
+                        // was open is not written back
+                        ->disabled(self::nameWasErased(...))
+                        ->placeholder(static fn (?Model $record): ?string => $record instanceof BoardMemberModel && $record->display_name === null ? $record->shownName() : null)
                         ->required()
                         ->maxLength(BoardEntryRules::NAME_MAX)
                         ->regex(BoardEntryRules::PLAIN_TEXT_PATTERN)
@@ -169,6 +173,7 @@ final class BoardMemberResource extends BaseResource
 
                 TextColumn::make('display_name')
                     ->label(self::text('columns.display_name'))
+                    ->placeholder(__('transparency::personal_data.board.erased_name'))
                     ->searchable()
                     ->wrap(),
 
@@ -272,6 +277,11 @@ final class BoardMemberResource extends BaseResource
                 $fail(self::text('validation.account'));
             }
         };
+    }
+
+    private static function nameWasErased(?Model $record): bool
+    {
+        return $record instanceof BoardMemberModel && $record->display_name === null;
     }
 
     private static function text(string $key): string

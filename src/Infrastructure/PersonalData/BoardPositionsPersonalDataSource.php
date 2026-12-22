@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Infrastructure\PersonalData;
+
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
+use App\Application\PersonalData\DTOs\PersonalDataCategoryDTO;
+use App\Application\PersonalData\DTOs\PersonalDataErasureDTO;
+use App\Application\PersonalData\DTOs\PersonalDataExportDTO;
+use App\Application\PersonalData\DTOs\PersonalDataRecordDTO;
+use App\Application\Privacy\Services\RetentionPolicyInterface;
+use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\PersonalData\PersonalDataLegalBasis;
+use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use DateTimeImmutable;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
+
+/**
+ * The positions of the board linked to an account. Erasing it drops the links at once, so nothing
+ * says any more whose positions they were; the written names stay as long as BoardNames says. A name
+ * past its period goes in the same erasure.
+ *
+ * An unreadable period fails the erasure, as the contract asks: never a default one.
+ */
+final readonly class BoardPositionsPersonalDataSource implements PersonalDataSourceInterface
+{
+    public function __construct(
+        private BoardNames $names,
+        private RetentionPolicyInterface $retention,
+        private TimezoneServiceInterface $timezone,
+    ) {}
+
+    public function key(): string
+    {
+        return 'transparency.board-positions';
+    }
+
+    public function label(): string
+    {
+        return __('transparency::personal_data.board.label');
+    }
+
+    public function describe(): array
+    {
+        return [new PersonalDataCategoryDTO(
+            __('transparency::personal_data.board.category'),
+            __('transparency::personal_data.board.purpose'),
+            PersonalDataLegalBasis::LegitimateInterests,
+        )];
+    }
+
+    public function exportFor(PersonalDataSubject $subject): PersonalDataExportDTO
+    {
+        $data = [];
+        $records = [];
+
+        foreach ($this->positionsOf($subject) as $entry) {
+            $data[] = [
+                'id' => $entry->id,
+                'position' => $entry->position,
+                'name' => $entry->display_name,
+                'starts_on' => $entry->starts_on->format('Y-m-d'),
+                'ends_on' => $entry->ends_on?->format('Y-m-d'),
+            ];
+            $records[] = new PersonalDataRecordDTO(__('transparency::personal_data.board.record'), [
+                __('transparency::personal_data.board.fields.position') => $entry->position,
+                __('transparency::personal_data.board.fields.name') => $entry->shownName(),
+                __('transparency::personal_data.board.fields.starts_on') => $entry->starts_on->format('d/m/Y'),
+                __('transparency::personal_data.board.fields.ends_on') => $entry->ends_on?->format('d/m/Y') ?? __('transparency::messages.board.in_force'),
+            ]);
+        }
+
+        return $records === [] ? PersonalDataExportDTO::nothing() : new PersonalDataExportDTO(['positions' => $data], $records);
+    }
+
+    public function eraseFor(PersonalDataSubject $subject): PersonalDataErasureDTO
+    {
+        $userId = $subject->userId();
+        $entries = $userId === null ? null : BoardMemberModel::query()->where('user_id', $userId)->orderBy('id')->lockForUpdate()->get();
+
+        if ($userId === null || $entries === null || $entries->isEmpty()) {
+            return PersonalDataErasureDTO::erased();
+        }
+
+        $period = $this->retention->formerMembers();
+        $this->names->release($userId);
+        $this->names->eraseExpiredOf($entries, $period);
+
+        $today = $this->timezone->today();
+        $latest = null;
+        $stillHeld = false;
+
+        foreach ($entries as $entry) {
+            $until = $this->names->keptUntil($entry, $period);
+
+            if ($entry->display_name === null || $until <= $today) {
+                continue;
+            }
+
+            $stillHeld = $stillHeld || $entry->ends_on === null;
+            $latest = $latest instanceof DateTimeImmutable ? max($latest, $until) : $until;
+        }
+
+        if (! $latest instanceof DateTimeImmutable) {
+            return PersonalDataErasureDTO::anonymized();
+        }
+
+        return PersonalDataErasureDTO::retainedByLaw(
+            $latest,
+            trans_choice('transparency::personal_data.board.'.($stillHeld ? 'kept_while_held' : 'kept'), $period->amount),
+        );
+    }
+
+    /**
+     * @return iterable<BoardMemberModel>
+     */
+    private function positionsOf(PersonalDataSubject $subject): iterable
+    {
+        return $subject->userId() === null
+            ? []
+            : BoardMemberModel::query()->where('user_id', $subject->userId())->orderBy('starts_on')->orderBy('id')->get();
+    }
+}

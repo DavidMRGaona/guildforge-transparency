@@ -35,7 +35,7 @@ final readonly class EloquentBoardRoster implements BoardRosterInterface
             ->get()
             ->map(fn (BoardMemberModel $entry): BoardEntryDTO => new BoardEntryDTO(
                 position: $entry->position,
-                name: $entry->display_name,
+                name: $entry->shownName(),
                 startsOn: $entry->starts_on->format('Y-m-d'),
                 profileUrl: $entry->user_id === null ? null : $this->profileUrl($entry->user_id, $viewer),
             ))
