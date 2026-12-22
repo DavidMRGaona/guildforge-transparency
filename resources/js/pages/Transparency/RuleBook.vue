@@ -392,7 +392,11 @@ const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
                     class="rounded-lg bg-surface p-6 text-center text-base-secondary shadow-sm dark:shadow-depth"
                     data-testid="transparency-rules-empty"
                 >
-                    {{ t(`transparency.rules.page.empty.${book.kind}`) }}
+                    {{
+                        book.versions.length === 0
+                            ? t(`transparency.rules.page.empty.${book.kind}`)
+                            : t('transparency.rules.block.noneInForce')
+                    }}
                 </p>
 
                 <div v-else class="space-y-4">

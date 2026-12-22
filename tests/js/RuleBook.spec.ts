@@ -237,7 +237,10 @@ describe('Transparency/RuleBook', () => {
             book({ versions: [repealed], current: null, isDefault: false, articles: [] })
         );
 
-        expect(wrapper.find('[data-testid="transparency-rules-empty"]').exists()).toBe(true);
+        // Not «none published yet»: this one was
+        expect(wrapper.get('[data-testid="transparency-rules-empty"]').text()).toBe(
+            'No hay una versión vigente publicada.'
+        );
         const links = wrapper.get('[data-testid="transparency-rules-versions"]').findAll('a');
         expect(links.map((link) => link.attributes('href'))).toEqual([
             `/transparencia/estatutos?version=${repealed.id}`,

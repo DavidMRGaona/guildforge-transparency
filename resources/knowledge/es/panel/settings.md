@@ -66,8 +66,9 @@ Este bloque se calcula solo cada vez que alguien abre el portal. Muestra cuánto
 
 - **Al guardar dice que otra persona ha cambiado un ajuste**: alguien ha guardado ese mismo ajuste mientras tenías la página abierta. No se ha guardado nada tuyo. En ese campo se pierde lo que habías escrito y sale el valor actual. El resto de tus cambios sigue en la página. Revísalo y guarda otra vez.
 - **No se pueden leer los ajustes guardados**: no se puede guardar para no borrar lo que hay. Inténtalo de nuevo en un momento.
-- **Un enlace sale con sus corchetes**: puede ser por dos motivos.
+- **Un enlace sale con sus corchetes**: puede ser por tres motivos.
   - La dirección no vale. Comprueba que empieza por `https://` o por `/` y que no tiene espacios.
+  - El nombre lleva dentro otros corchetes, como en `[Acta [2026]](/ayuda)`. Quítalos o cámbialos por paréntesis.
   - El nombre parece otra dirección web, y engañaría a quien lo pulsa. Pasa también con una palabra pegada a un punto, como "1.Bases", cuando el enlace lleva a otra web. Pon un espacio detrás del punto o cambia el nombre.
 - **Un dato legal pone "Sin rellenar: no se muestra"**: rellénalo en las páginas legales o pídeselo a quien las lleve.
 
