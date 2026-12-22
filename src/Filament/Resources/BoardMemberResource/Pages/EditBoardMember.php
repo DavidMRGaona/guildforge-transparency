@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Resources\BoardMemberResource\Pages;
 
+use App\Filament\Concerns\HasKnowledgeGuideAction;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -14,6 +15,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberM
 
 final class EditBoardMember extends EditRecord
 {
+    use HasKnowledgeGuideAction;
+
     protected static string $resource = BoardMemberResource::class;
 
     /**
@@ -21,7 +24,7 @@ final class EditBoardMember extends EditRecord
      */
     protected function getHeaderActions(): array
     {
-        return [BoardMemberResource::deleteAction(DeleteAction::make())];
+        return array_filter([BoardMemberResource::deleteAction(DeleteAction::make()), $this->knowledgeGuideAction('transparency.panel.board')]);
     }
 
     /**

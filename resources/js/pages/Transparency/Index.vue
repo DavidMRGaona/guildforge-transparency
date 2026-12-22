@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import HelpLink from '@/components/knowledge/HelpLink.vue';
 import AgendaProposals from '../../components/AgendaProposals.vue';
 import AssociationSection from '../../components/AssociationSection.vue';
 import BlockUpdated from '../../components/BlockUpdated.vue';
@@ -93,9 +94,12 @@ const { t } = useI18n();
     <div>
         <div class="bg-surface shadow dark:shadow-depth">
             <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-                <h1 class="text-3xl font-bold tracking-tight text-base-primary">
-                    {{ t('transparency.title') }}
-                </h1>
+                <div class="flex items-center gap-3">
+                    <h1 class="text-3xl font-bold tracking-tight text-base-primary">
+                        {{ t('transparency.title') }}
+                    </h1>
+                    <HelpLink guide="transparency.site.portal" class="shrink-0" />
+                </div>
                 <p class="mt-2 max-w-3xl text-lg text-base-secondary">
                     {{ t('transparency.portal.subtitle') }}
                 </p>

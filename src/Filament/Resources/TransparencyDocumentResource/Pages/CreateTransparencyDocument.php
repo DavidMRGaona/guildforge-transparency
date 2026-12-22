@@ -6,6 +6,8 @@ namespace Modules\Transparency\Filament\Resources\TransparencyDocumentResource\P
 
 use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
+use App\Filament\Concerns\HasKnowledgeGuideAction;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +25,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\Transparency
 
 final class CreateTransparencyDocument extends CreateRecord
 {
+    use HasKnowledgeGuideAction;
+
     protected static string $resource = TransparencyDocumentResource::class;
 
     /** Values the form may open with, in the address: a kind of document and, for minutes, their assembly */
@@ -66,6 +70,14 @@ final class CreateTransparencyDocument extends CreateRecord
 
         // Cancelled or deleted since the page with the link was opened
         Notification::make()->title(DocumentRefusal::AssemblyNotFound->message())->warning()->send();
+    }
+
+    /**
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return array_filter([$this->knowledgeGuideAction('transparency.panel.documents')]);
     }
 
     /**

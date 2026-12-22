@@ -5,6 +5,7 @@ export default {
             subtitle: 'What the association makes available to its members.',
             introduction: 'Introduction',
             updatedOn: 'Updated on {date}',
+            help: 'Help on “{title}”',
         },
         documents: {
             title: 'Documents',

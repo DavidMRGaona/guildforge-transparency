@@ -1,0 +1,45 @@
+---
+id: transparency.site.rules
+title: Leer y buscar en los estatutos y las normas
+summary: Encuentra un artículo por sus palabras, enlázalo y consulta las propuestas y las versiones anteriores.
+category: membership
+audience: site
+order: 120
+keywords: [estatutos, normas, normas de régimen interno, nri, reglamento, artículo, artículos, buscar, buscador, qué dicen los estatutos, enlace a un artículo, copiar enlace, propuesta, reforma, vigente, derogada, versión anterior, copia diligenciada, pdf]
+related: [transparency.site.portal, core.search.site-search]
+conditions:
+  association_member: true
+---
+En el bloque **Normas de la asociación** del portal están los estatutos y las normas de régimen interno, divididos en artículos. Pulsa **Leer los estatutos** o **Leer las normas de régimen interno** para abrir el texto completo.
+
+## Buscar un artículo
+
+1. En **Normas de la asociación**, escribe lo que buscas, por ejemplo «cuotas». Hacen falta al menos dos letras.
+2. Pulsa **Buscar**.
+3. Pulsa un resultado. Se abre en ese artículo, con las palabras resaltadas.
+
+**Quitar el resaltado** deja el texto limpio. El mismo buscador está también dentro de cada página de normas.
+
+Se busca en lo que está vigente y en las propuestas, no en las versiones derogadas. Los artículos salen además en el buscador de la web, en la pestaña **Normas de la asociación**.
+
+## Moverte por el texto
+
+- En **Índice**, pulsa un artículo para ir a él. En el móvil o la tableta, pulsa antes **Índice** para desplegarlo.
+- El botón con forma de cadena, junto al título de cada artículo, copia su dirección para que se la envíes a otra persona. Solo podrá abrirla si es socia.
+- Si la asociación ha subido la copia sellada o inscrita, la tienes en **Copia diligenciada (PDF)**.
+
+## Propuestas y versiones anteriores
+
+Cuando se va a votar un cambio, la junta puede publicar la propuesta para que la leas antes. El portal dice «Propuesta para la asamblea del…» con su fecha.
+
+En la página de las normas, **Versiones** muestra la vigente, la propuesta y las anteriores. Pulsa una para leerla. Encima del texto siempre pone si es **Vigente**, **Propuesta** o **Derogada**: solo rige la vigente.
+
+## Si algo no sale bien
+
+- **«Ningún artículo habla de…»**: prueba con otra palabra o con una sola. Los estatutos no siempre usan las palabras de cada día: puede que digan «baja» donde tú buscas «dejar de ser socio».
+- **«Hay más artículos»**: añade otra palabra para afinar.
+- **«Has hecho muchas búsquedas seguidas»**: espera un momento y vuelve a buscar.
+- **No sale el buscador en el portal**: todavía no hay normas vigentes ni propuestas.
+
+[[action:transparency.statutes|Leer los estatutos]]
+[[action:transparency.internal-rules|Leer las normas de régimen interno]]
