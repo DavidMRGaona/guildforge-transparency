@@ -38,7 +38,7 @@ Abre el menú **⋯** de su fila, pulsa **Borrar**, marca **Entiendo que se borr
 ## Si algo no sale bien
 
 - **No se admite el importe**: quita los puntos de los miles y el símbolo del euro. Escribe `1234,56`, no `1.234,56 €`.
-- **«El importe cobrado no puede ser mayor que el concedido»**: revisa los dos importes.
+- **El importe cobrado no puede ser mayor que el concedido**: revisa los dos importes.
 - **El bloque no sale en el portal**: no hay ninguna subvención registrada, o está oculto en los ajustes.
 
 [[action:filament.admin.resources.subvenciones.index|Ver las subvenciones]]

@@ -67,11 +67,11 @@ Dalo solo a los cargos de la junta que vayan a llevar el portal. Lo hace la admi
 
 ## El enlace del menú
 
-La primera vez que se activa el módulo se añade a la cabecera de la web el enlace **Transparencia**, que solo ven los socios. Desde ese momento pueden abrir el portal, aunque esté vacío. Puedes cambiar el enlace, moverlo o desactivarlo mientras preparas el portal en **Sitio web** → **Navegación**; la dirección sigue funcionando.
+La primera vez que se activa el módulo se añade a la cabecera de la web el enlace **Transparencia**, que solo ven los socios. Desde ese momento pueden abrir el portal, aunque esté vacío. Puedes cambiar el enlace, moverlo o desactivarlo mientras preparas el portal en **Sitio web** → **Navegación**. La dirección sigue funcionando.
 
 ## Si algo no sale bien
 
-- **La web dice «Esta sección es solo para socios»**: esa cuenta no es {{association_role}}.
+- **La web dice "Esta sección es solo para socios"**: esa cuenta no es {{association_role}}.
 - **Un socio no ve algo que has subido**: comprueba que el documento está en **Publicado** y que su bloque no está oculto en los ajustes.
 
 [[action:filament.admin.resources.documentos-de-transparencia.index|Ver los documentos]]

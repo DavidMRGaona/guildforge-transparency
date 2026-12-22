@@ -37,7 +37,7 @@ El correo de **Documentos y normas publicados** tiene tres opciones: **Al moment
 
 ## Dejar de recibir los de una asamblea
 
-En el pie del correo de una asamblea, pulsa **No recibir más avisos de «…»** y confírmalo en la página que se abre. Dejas de recibir todos los suyos, también en la campana y también si cambia de fecha o se desconvoca. Para volver a recibirlos, pulsa **Volver a recibir** en **Avisos silenciados**, en la misma pestaña **Avisos**.
+En el pie del correo de una asamblea, pulsa el enlace **No recibir más avisos de…**, que lleva el nombre de la asamblea, y confírmalo en la página que se abre. Dejas de recibir todos los suyos, también en la campana y también si cambia de fecha o se desconvoca. Para volver a recibirlos, pulsa **Volver a recibir** en **Avisos silenciados**, en la misma pestaña **Avisos**.
 
 ## Si algo no sale bien
 

@@ -310,7 +310,7 @@ final class BoardMemberResourceTest extends ModuleTestCase
 
         Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
             ->assertSee('Este nombre se borrará el 31/01/2032.')
-            ->assertSee('Esta fecha decide cuándo se borra el nombre. Puedes corregirla hasta entonces; una vez borrado, el nombre no se puede recuperar.')
+            ->assertSee('Esta fecha decide cuándo se borra el nombre. Puedes corregirla hasta entonces. Una vez borrado, el nombre no se puede recuperar.')
             // Follows the date being written, before saving it
             ->fillForm(['ends_on' => null])
             ->assertSee('Este nombre está pendiente de borrarse: el plazo cuenta desde la fecha de fin, que falta.')
@@ -341,7 +341,7 @@ final class BoardMemberResourceTest extends ModuleTestCase
         $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::failing());
 
         Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
-            ->assertSee('Este nombre se borrará cuando se cumpla el plazo de «Conservación de exsocios».')
+            ->assertSee('Este nombre se borrará cuando se cumpla el plazo de "Conservación de exsocios".')
             ->fillForm(['sort' => 2])
             ->call('save')
             ->assertHasNoFormErrors();

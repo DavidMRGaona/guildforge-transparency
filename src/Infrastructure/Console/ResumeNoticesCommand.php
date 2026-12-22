@@ -22,7 +22,7 @@ final class ResumeNoticesCommand extends Command
             return self::SUCCESS;
         }
 
-        $this->components->error('Some notices could not be taken up again; the next run tries them. See the log.');
+        $this->components->error('Some notices could not be taken up again. The next run tries them. See the log.');
 
         return self::FAILURE;
     }

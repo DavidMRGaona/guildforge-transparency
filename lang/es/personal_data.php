@@ -75,8 +75,8 @@ return [
             'on' => 'Este nombre se borrará el :date.',
             'next_sweep' => 'Este nombre se borrará en la próxima pasada diaria.',
             'no_end' => 'Este nombre está pendiente de borrarse: el plazo cuenta desde la fecha de fin, que falta.',
-            'unknown' => 'Este nombre se borrará cuando se cumpla el plazo de «Conservación de exsocios».',
-            'decides' => 'Esta fecha decide cuándo se borra el nombre. Puedes corregirla hasta entonces; una vez borrado, el nombre no se puede recuperar.',
+            'unknown' => 'Este nombre se borrará cuando se cumpla el plazo de "Conservación de exsocios".',
+            'decides' => 'Esta fecha decide cuándo se borra el nombre. Puedes corregirla hasta entonces. Una vez borrado, el nombre no se puede recuperar.',
         ],
         'erase_now' => [
             'label' => 'Entiendo que el nombre se borrará y no se puede recuperar',

@@ -32,7 +32,7 @@ También puedes subirla desde **Transparencia** y elegir tú la **Asamblea del a
 
 Un acta publicada sale en el bloque **Documentos**, si no lo habéis ocultado. Si además tiene elegida su asamblea, y esa asamblea está en **Celebrada**, sale también junto a ella en **Asambleas celebradas**.
 
-Una asamblea puede tener varias actas. Mientras no haya ninguna publicada, los socios leen «El acta todavía no está disponible», aunque tengas un borrador: el portal no dice que existe.
+Una asamblea puede tener varias actas. Mientras no haya ninguna publicada, los socios leen **El acta todavía no está disponible**, aunque tengas un borrador: el portal no dice que existe.
 
 ## Corregir un acta pendiente
 
@@ -66,9 +66,9 @@ En la lista de documentos, abre los filtros y elige **Pendiente de aprobación**
 
 ## Si algo no sale bien
 
-- **La asamblea no sale en «Asamblea que la aprobó»**: ábrela en **Asambleas** y cambia su **Estado** a **Celebrada**.
-- **«La fecha de aprobación no puede ser anterior al día de la asamblea que la aprobó»**: revisa la fecha o la asamblea elegida.
-- **«Alguien sustituyó el fichero del acta mientras la aprobabas»**: otra persona ha subido otra versión. Revísala y vuelve a aprobar.
+- **La asamblea no sale en el campo Asamblea que la aprobó**: ábrela en **Asambleas** y cambia su **Estado** a **Celebrada**.
+- **La fecha de aprobación no puede ser anterior al día de la asamblea que la aprobó**: revisa la fecha o la asamblea elegida.
+- **Alguien sustituyó el fichero del acta mientras la aprobabas**: otra persona ha subido otra versión. Revísala y vuelve a aprobar.
 - **No ves Aprobar**: el documento no es un acta o ya está aprobada.
 - **El acta no sale junto a su asamblea**: comprueba que está en **Publicado**, que tiene elegida la **Asamblea del acta** y que esa asamblea está en **Celebrada**.
 

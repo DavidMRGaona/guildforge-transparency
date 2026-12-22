@@ -25,7 +25,7 @@ Cada vez que las normas cambian se crea una versión nueva. La vigente no se toc
 ## Pegar el texto
 
 1. En **Normas de la asociación**, pulsa **Crear versión de las normas**.
-2. Escribe un **Nombre** que la distinga, por ejemplo «Estatutos de 2019».
+2. Escribe un **Nombre** que la distinga, por ejemplo Estatutos de 2019.
 3. Elige el **Tipo**: **Estatutos** o **Normas de régimen interno**. Después no se puede cambiar.
 4. En **Texto**, pega el texto completo, sin preocuparte del formato.
 5. Pulsa fuera del campo y revisa **Lo que se ha reconocido**.
@@ -33,11 +33,11 @@ Cada vez que las normas cambian se crea una versión nueva. La vigente no se toc
 
 Para que se reconozca la estructura:
 
-- Cada artículo empieza en una línea nueva con «Artículo 1.», «Art. 1.», «ART 1.» o «Artículo primero.», seguido de su título si lo tiene. Su texto va debajo.
-- En las normas de régimen interno también valen «Norma 1.» y «Regla 1.».
-- «TÍTULO I», «CAPÍTULO II. Fines» y «SECCIÓN 1» agrupan los artículos que van detrás.
-- Las disposiciones, como «Disposición transitoria primera», también se reconocen.
-- Las listas empiezan por «-», «a)», «1.» o «1-».
+- Cada artículo empieza en una línea nueva con "Artículo 1.", "Art. 1.", "ART 1." o "Artículo primero.", seguido de su título si lo tiene. Su texto va debajo.
+- En las normas de régimen interno también valen "Norma 1." y "Regla 1.".
+- "TÍTULO I", "CAPÍTULO II. Fines" y "SECCIÓN 1" agrupan los artículos que van detrás.
+- Las disposiciones, como "Disposición transitoria primera", también se reconocen.
+- Las listas empiezan por "-", "a)", "1." o "1-".
 
 > [!IMPORTANT]
 > Lo que no pertenece a ningún artículo no se guarda, por ejemplo una portada o un preámbulo. **Lo que se ha reconocido** te dice qué líneas se quedan fuera, y avisa si hay artículos repetidos, vacíos o con saltos en la numeración. Corrige el texto hasta que salga bien.
@@ -60,7 +60,7 @@ El texto de una versión vigente ya no se puede cambiar. Su nombre y sus fechas,
 2. Abre su menú **⋯** y pulsa **Proponer para una asamblea**.
 3. Elige la **Fecha de la asamblea** y pulsa **Proponer**.
 
-Los socios la ven junto a la vigente, como «Propuesta para la asamblea del…», y reciben un aviso salvo que marques **Publicar sin avisar a los socios**. Solo puede haber una propuesta de cada tipo a la vez.
+Los socios la ven junto a la vigente, como **Propuesta para la asamblea del…**, y reciben un aviso salvo que marques **Publicar sin avisar a los socios**. Solo puede haber una propuesta de cada tipo a la vez.
 
 Si después cambias el texto o la fecha de la propuesta, los socios ven lo nuevo al momento, pero no reciben ningún aviso. Si el cambio importa, avísales por otra vía.
 
@@ -99,9 +99,9 @@ Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Se borran 
 
 ## Si algo no sale bien
 
-- **«No se ha reconocido ningún artículo»**: comprueba que cada artículo empieza en una línea nueva con «Artículo», «Art.» o «ART» y su número. Una numeración sola, como «1. Socios», no vale, porque así se escriben las listas.
-- **«Ya hay otra versión de este tipo propuesta»**: retira la otra o márcala como vigente antes.
-- **«La versión vigente se aprobó después de esa fecha»**: estás guardando una versión antigua. Usa **Registrar como derogada**.
+- **No se ha reconocido ningún artículo**: comprueba que cada artículo empieza en una línea nueva con "Artículo", "Art." o "ART" y su número. Una numeración sola, como "1. Socios", no vale, porque así se escriben las listas.
+- **Ya hay otra versión de este tipo propuesta**: retira la otra o márcala como vigente antes.
+- **La versión vigente se aprobó después de esa fecha**: estás guardando una versión antigua. Usa **Registrar como derogada**.
 - **Hay una errata en el texto vigente**: crea una versión con otro nombre y el texto corregido. Márcala como vigente con las mismas fechas y con **Publicar sin avisar a los socios**, y vuelve a subir la copia diligenciada si la había. La anterior no se borra: queda como derogada.
 
 [[action:filament.admin.resources.normas-de-la-asociacion.index|Ver las normas]]

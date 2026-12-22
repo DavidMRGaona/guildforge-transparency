@@ -6,8 +6,10 @@ namespace Modules\Transparency\Tests\Feature;
 
 use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
+use App\Application\Mail\Services\MailPauseServiceInterface;
 use App\Application\Mail\Services\MailPreferenceServiceInterface;
 use App\Domain\Impersonation\Enums\ImpersonationMode;
+use App\Domain\Mail\Enums\MailPauseDuration;
 use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\SiteNotificationModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -115,7 +117,7 @@ final class AnswerForFormerMembersTest extends ModuleTestCase
     {
         $asker = $this->formerMember();
         $this->answer($kind, $asker);
-        $this->assertSame(['/avisos', 'Su respuesta va en el correo. Si no te llega, pídesela a la junta.'], $this->bellOf($asker));
+        $this->assertSame(['/avisos', 'Su respuesta va en el correo. Si no la encuentras, pídesela a la junta.'], $this->bellOf($asker));
         $this->actingAs($asker)->get('/avisos')->assertOk();
 
         $silent = $this->formerMember();
@@ -127,6 +129,18 @@ final class AnswerForFormerMembersTest extends ModuleTestCase
 
         $this->assertSame([], $this->mails);
         $this->assertSame(['/avisos', 'Tienes este correo desactivado: pide la respuesta a la junta.'], $this->bellOf($silent));
+    }
+
+    #[DataProvider('kinds')]
+    public function test_the_bell_sends_a_former_member_who_paused_every_mail_to_the_board(string $kind): void
+    {
+        $asker = $this->formerMember();
+        app(MailPauseServiceInterface::class)->pause($asker, MailPauseDuration::Indefinite);
+
+        $this->answer($kind, $asker);
+
+        $this->assertSame([], $this->mails);
+        $this->assertSame(['/avisos', 'Tienes este correo desactivado: pide la respuesta a la junta.'], $this->bellOf($asker));
     }
 
     /**
@@ -153,7 +167,7 @@ final class AnswerForFormerMembersTest extends ModuleTestCase
         $this->assertStringNotContainsString('Los martes', serialize($this->notification($kind, $leaving)));
 
         $this->leave($leaving);
-        app(AuthorizationServiceInterface::class)->assignRole($joining, AssociationMembershipServiceInterface::DEFAULT_ROLE);
+        $this->join($joining);
         $this->work();
 
         $this->assertCount(2, $this->mails);
@@ -161,6 +175,36 @@ final class AnswerForFormerMembersTest extends ModuleTestCase
         $this->assertStringNotContainsString('Los martes', $this->onlyMailTo($joining)[1]);
         $this->assertSame('/avisos', $this->bellOf($leaving)[0]);
         $this->assertSame('/transparencia', $this->bellOf($joining)[0]);
+    }
+
+    /**
+     * The mail and the bell are two deliveries, and each one asks. Whoever leaves in between got a mail
+     * without the answer: their bell points at the mail and, if it is not there, at the board.
+     */
+    #[DataProvider('kinds')]
+    public function test_each_delivery_goes_by_who_is_a_member_then_when_it_changes_between_the_mail_and_the_bell(string $kind): void
+    {
+        $leaving = $this->member();
+        $joining = $this->formerMember();
+        config(['queue.default' => 'database']);
+
+        $this->answer($kind, $leaving);
+        $this->deliverNext();
+        $this->assertStringNotContainsString('Los martes', $this->onlyMailTo($leaving)[1]);
+        $this->assertDatabaseMissing('site_notifications', ['user_id' => $leaving->id]);
+        $this->leave($leaving);
+        $this->work();
+
+        $this->answer($kind, $joining);
+        $this->deliverNext();
+        $this->assertStringContainsString('Los martes', $this->onlyMailTo($joining)[1]);
+        $this->assertDatabaseMissing('site_notifications', ['user_id' => $joining->id]);
+        $this->join($joining);
+        $this->work();
+
+        $this->assertCount(2, $this->mails);
+        $this->assertSame(['/avisos', 'Su respuesta va en el correo. Si no la encuentras, pídesela a la junta.'], $this->bellOf($leaving));
+        $this->assertSame(['/transparencia', null], $this->bellOf($joining));
     }
 
     /**
@@ -223,6 +267,11 @@ final class AnswerForFormerMembersTest extends ModuleTestCase
         app(AuthorizationServiceInterface::class)->removeRole($account, AssociationMembershipServiceInterface::DEFAULT_ROLE);
     }
 
+    private function join(UserModel $account): void
+    {
+        app(AuthorizationServiceInterface::class)->assignRole($account, AssociationMembershipServiceInterface::DEFAULT_ROLE);
+    }
+
     private function answer(string $kind, UserModel $asker): void
     {
         $this->close($kind, $this->ask($kind, $asker));
@@ -266,8 +315,25 @@ final class AnswerForFormerMembersTest extends ModuleTestCase
         $due = DB::table('jobs')->where('available_at', '<=', Carbon::now()->getTimestamp())->count();
 
         for ($job = 0; $job < $due; $job++) {
-            Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0]);
+            $this->workOnce();
         }
+    }
+
+    /**
+     * Up to the next delivery of the answer, the mail or the bell: the core queues jobs of its own
+     */
+    private function deliverNext(): void
+    {
+        do {
+            $payload = DB::table('jobs')->orderBy('id')->value('payload');
+            $this->assertIsString($payload, 'No delivery is waiting');
+            $this->workOnce();
+        } while (! str_contains($payload, 'ClosedNotification'));
+    }
+
+    private function workOnce(): void
+    {
+        Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0]);
     }
 
     /**

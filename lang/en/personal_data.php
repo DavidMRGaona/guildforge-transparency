@@ -75,8 +75,8 @@ return [
             'on' => 'This name will be erased on :date.',
             'next_sweep' => 'This name will be erased in the next daily run.',
             'no_end' => 'This name is waiting to be erased: the period counts from the end date, which is missing.',
-            'unknown' => 'This name will be erased once the period in “Former members kept” is over.',
-            'decides' => 'This date decides when the name is erased. You can correct it until then; once erased, the name cannot be recovered.',
+            'unknown' => 'This name will be erased once the period in "Former members kept" is over.',
+            'decides' => 'This date decides when the name is erased. You can correct it until then. Once erased, the name cannot be recovered.',
         ],
         'erase_now' => [
             'label' => 'I understand that the name will be erased and cannot be recovered',

@@ -57,7 +57,7 @@ final class RuleTextPreview
         $warnings = [];
 
         foreach ($parsed->ignored as $place) {
-            $lines = implode(' · ', array_map(static fn (string $line): string => '«'.mb_strimwidth($line, 0, 80, '…').'»', $place->lines));
+            $lines = implode(' · ', array_map(static fn (string $line): string => '"'.mb_strimwidth($line, 0, 80, '…').'"', $place->lines));
             $more = $place->count > count($place->lines) ? ' '.self::text('more_lines', ['count' => $place->count - count($place->lines)]) : '';
             $where = $place->after === null ? self::text('ignored_at_start') : self::text('ignored_after', ['heading' => $place->after]);
             $warnings[] = $where.' '.$lines.$more;

@@ -27,7 +27,7 @@ return [
         'saved' => 'Settings saved',
         'nothing_to_save' => 'There are no changes to save',
         'changed_meanwhile' => 'Somebody else has changed :fields while you had the page open, so nothing has been saved. Check the current value and save again.',
-        'quoted' => '“:text”',
+        'quoted' => '":text"',
         'unreadable' => [
             'heading' => 'The saved settings cannot be read',
             'description' => 'So as not to overwrite what is there, nothing is saved. Try again in a moment.',
@@ -83,9 +83,9 @@ return [
             'take_proposals' => 'They are also taken with no assembly called. When turned off, the site takes no new proposals and members still see the ones they made.',
             'requests' => 'When hidden, the site takes no new requests either. Members still see the ones they made.',
             'scope' => 'For instance: local, provincial, regional or national.',
-            'purposes' => 'A summary of those in the statutes. Plain text; web addresses become links.',
+            'purposes' => 'A summary of those in the statutes. Plain text. Web addresses become links.',
             'board_pay' => 'Whether the statutes let them be paid for.',
-            'introduction' => 'Plain text shown at the top of the portal. Separate paragraphs with a blank line; web addresses become links. Left empty, nothing is shown.',
+            'introduction' => 'Plain text shown at the top of the portal. Separate paragraphs with a blank line. Web addresses become links. Left empty, nothing is shown.',
         ],
     ],
 
@@ -194,7 +194,7 @@ return [
             'withdraw' => [
                 'label' => 'Withdraw approval',
                 'heading' => 'Withdraw the approval of the minutes',
-                'description' => 'The minutes go back to “Pending approval”: the approval date and the assembly that approved them are removed, and their file can be replaced again.',
+                'description' => 'The minutes go back to pending approval: the approval date and the assembly that approved them are removed, and their file can be replaced again.',
                 'confirmation' => 'I understand that the minutes no longer count as approved',
                 'submit' => 'Withdraw approval',
                 'done' => 'The minutes are pending approval again',
@@ -274,7 +274,7 @@ return [
         ],
         'helpers' => [
             'position' => 'For example: President, Treasurer, Member at large.',
-            'display_name' => 'The name members see. If the linked account is erased, it is kept while they hold the position and, after that, for the time set in “Former members kept” in “Privacy”.',
+            'display_name' => 'The name members see. If the linked account is erased, it is kept while they hold the position and, after that, for the time set in "Former members kept" on the Privacy page.',
             'account' => 'Optional. If the person has an account, the portal links their profile for whoever may see it. Search by public name.',
             'ends_on' => 'Leave empty while they hold the position. The last day still counts as in force.',
             'sort' => 'Positions in force are shown from lowest to highest.',
@@ -331,9 +331,9 @@ return [
             'place' => 'Address or room. If it is online only, leave it empty and write the link.',
             'online_url' => 'Optional when there is a place. https:// addresses only.',
             'agenda' => 'One item in each field, in order and without formatting. Up to :max items.',
-            'notice' => 'Optional. A notice from the archive; members only see it when it is published.',
-            'proposals_until' => 'Optional. Until the end of that day, proposals are for this assembly (if it is the day of the assembly, until it starts); afterwards, for a coming one. It only counts for the next one called, with proposals turned on and “Next assembly” shown in the settings.',
-            'status' => 'The portal shows the next called assembly and, with their minutes, those already held. Marking it as held does not notify members. To cancel it, use the “Cancel” action.',
+            'notice' => 'Optional. A notice from the archive. Members only see it when it is published.',
+            'proposals_until' => 'Optional. Until the end of that day, proposals are for this assembly (if it is the day of the assembly, until it starts). After that, they are for a coming one. It only counts for the next one called, with proposals turned on and "Next assembly" shown in the settings.',
+            'status' => 'The portal shows the next called assembly and, with their minutes, those already held. Marking it as held does not notify members. To cancel it, use the Cancel action.',
         ],
         'status_changed_meanwhile' => 'Somebody changed the status of the assembly while you were editing it: your other changes were saved, but the status stays as it is now. Please check it.',
         'notice_option' => ':title (:date)',
@@ -350,7 +350,7 @@ return [
         ],
         'still_called' => [
             'heading' => '{1} One past assembly is still marked as called|[2,*] :count past assemblies are still marked as called',
-            'description' => '{1} Members do not see it under “Past assemblies” until you mark it as held. If it did not take place, cancel it.|[2,*] Members do not see them under “Past assemblies” until you mark them as held. If one did not take place, cancel it.',
+            'description' => '{1} Members do not see it among the past assemblies until you mark it as held. If it did not take place, cancel it.|[2,*] Members do not see them among the past assemblies until you mark them as held. If one did not take place, cancel it.',
             'all' => 'See the :count assemblies',
         ],
         'calendar' => [
@@ -369,7 +369,7 @@ return [
         ],
         'delete' => [
             'description' => 'The assembly is deleted and cannot be recovered. If it will not be held, cancel it instead so there is a record of it.',
-            'minutes' => '{1} Its minutes are not deleted: they lose the link with the assembly and stay under “Documents”.|[2,*] Its :count minutes are not deleted: they lose the link with the assembly and stay under “Documents”.',
+            'minutes' => '{1} Its minutes are not deleted: they lose the link with the assembly and stay under Documents.|[2,*] Its :count minutes are not deleted: they lose the link with the assembly and stay under Documents.',
             'confirmation' => 'I understand that the assembly is deleted for good',
         ],
         'validation' => [
@@ -396,22 +396,22 @@ return [
         'notices' => [
             'a_member' => 'A member',
             'requested' => [
-                'notice' => ':member asks for the document “:document”',
+                'notice' => ':member asks for the document ":document"',
                 'mail' => [
                     'subject' => 'A member asks for documentation',
                     'greeting' => 'Hello, :name',
-                    'body' => ':member asks for the document “:document”.',
+                    'body' => ':member asks for the document ":document".',
                     'hint' => 'You can see what it is for and answer in writing from the panel.',
                     'action' => 'See the request',
                 ],
             ],
             'closed' => [
-                'notice_granted' => 'The board granted your request for the document “:document”',
-                'notice_rejected' => 'The board rejected your request for the document “:document”',
+                'notice_granted' => 'The board granted your request for the document ":document"',
+                'notice_rejected' => 'The board rejected your request for the document ":document"',
                 'mail' => [
                     'subject' => 'The board answered your request',
-                    'body_granted' => 'The board granted your request for the document “:document”.',
-                    'body_rejected' => 'The board rejected your request for the document “:document”.',
+                    'body_granted' => 'The board granted your request for the document ":document".',
+                    'body_rejected' => 'The board rejected your request for the document ":document".',
                     'hint' => 'You can read their written answer in the transparency portal. The email carries no files.',
                     'former_member_hint' => 'As you are no longer a member, you cannot open the transparency portal. The email carries no files. This is the answer from the board:',
                 ],
@@ -443,7 +443,7 @@ return [
             'actions' => [
                 'close_description' => 'The answer is saved and the member reads it in the portal. They are told you closed it. Whoever is no longer a member gets it by email. After that the answer cannot be changed nor the request opened again. The portal sends no files: publish the document or hand it over some other way.',
                 'confirmation' => 'I understand that the answer cannot be changed nor the request opened again',
-                'response_helper' => 'Plain text. Say what is handed over, where, or why it is rejected.',
+                'response_helper' => 'Plain text. Say what is handed over, where, or why it is rejected. Members read the answer in the portal, and whoever is no longer one, in the email.',
                 'closed' => 'Request closed',
                 'gone' => 'This request no longer exists: the account that made it was anonymized.',
                 'already_closed' => 'Somebody else had already closed this request',
@@ -482,21 +482,21 @@ return [
         'notices' => [
             'a_member' => 'A member',
             'proposed' => [
-                'notice' => ':member proposes for the agenda “:point”',
+                'notice' => ':member proposes for the agenda ":point"',
                 'mail' => [
                     'subject' => 'A member proposes an item for the agenda',
-                    'body' => ':member proposes this item for the agenda: “:point”.',
+                    'body' => ':member proposes this item for the agenda: ":point".',
                     'hint' => 'You can see why they propose it and answer in writing from the panel.',
                     'action' => 'See the proposal',
                 ],
             ],
             'closed' => [
-                'notice_accepted' => 'The board accepted your proposal for the agenda “:point”',
-                'notice_rejected' => 'The board rejected your proposal for the agenda “:point”',
+                'notice_accepted' => 'The board accepted your proposal for the agenda ":point"',
+                'notice_rejected' => 'The board rejected your proposal for the agenda ":point"',
                 'mail' => [
                     'subject' => 'The board answered your proposal',
-                    'body_accepted' => 'The board accepted your proposal for the agenda: “:point”.',
-                    'body_rejected' => 'The board rejected your proposal for the agenda: “:point”.',
+                    'body_accepted' => 'The board accepted your proposal for the agenda: ":point".',
+                    'body_rejected' => 'The board rejected your proposal for the agenda: ":point".',
                     'hint' => 'You can read their written answer in the transparency portal.',
                     'former_member_hint' => 'As you are no longer a member, you cannot open the transparency portal. This is the answer from the board:',
                 ],
@@ -527,7 +527,7 @@ return [
             ],
             'actions' => [
                 'confirmation' => 'I understand that the answer cannot be changed nor the proposal opened again',
-                'response_helper' => 'Plain text. The member reads it in the portal. Whoever is no longer one, in the email.',
+                'response_helper' => 'Plain text. Members read the answer in the portal, and whoever is no longer one, in the email.',
                 'closed' => 'Proposal closed',
                 'gone' => 'This proposal no longer exists: the account that made it was anonymized.',
                 'already_closed' => 'Somebody else had already closed this proposal',
@@ -558,7 +558,7 @@ return [
         'refusals' => [
             'empty' => 'Paste the whole text of the rules.',
             'too_long' => 'The text is too long: :max characters at most.',
-            'no_articles' => 'No article was recognised. Each article must start on a new line with «Artículo 1.», «Art. 1.», «ART 1.» or «Artículo primero.».',
+            'no_articles' => 'No article was recognised. Each article must start on a new line with "Artículo 1.", "Art. 1.", "ART 1." or "Artículo primero.".',
             'too_many_articles' => 'There are too many articles: :max at most.',
         ],
         'version_refusals' => [
@@ -590,7 +590,7 @@ return [
             'summary' => ':articles recognised.',
             'summary_with_headings' => ':articles recognised under :headings.',
             'ignored_at_start' => 'Not part of any article and not kept, at the start of the text:',
-            'ignored_after' => 'Not part of any article and not kept, after “:heading”:',
+            'ignored_after' => 'Not part of any article and not kept, after ":heading":',
             'more_lines' => '(and :count more lines)',
             'more_ignored' => 'And :count more lines elsewhere that will not be kept either.',
             'numbering' => 'Numbering out of order or skipping some, check: :gaps.',
@@ -624,14 +624,14 @@ return [
                 'repealed_on' => 'Repealed on',
             ],
             'helpers' => [
-                'name' => 'To tell versions apart, for instance “Statutes of 2019” or “2027 reform”.',
-                'assembly_on' => 'Members will read it as “Proposal for the assembly of …”.',
+                'name' => 'To tell versions apart, for instance Statutes of 2019 or 2027 reform.',
+                'assembly_on' => 'Members will read it as "Proposal for the assembly of …".',
                 'registered_on' => 'Optional: the day the register of associations inscribed this version.',
-                'text' => 'Paste the whole text. Each article starts on a new line with «Artículo 1.», «Art. 1.», «ART 1.» or «Artículo primero.», followed by its title if it has one, and its text goes below. Titles, chapters and sections («TÍTULO I», «CAPÍTULO II. Fines») group the articles. Lists start with «-», «a)», «1.» or «1-». No formatting: web addresses become links.',
-                'text_internal_rules' => 'In the internal rules, each rule may also start with «Norma 1.» or «Regla 1.». A plain numbering («1. Socios») is not recognised as a rule: lists are written that way.',
-                'text_locked' => 'The text of a version in force or repealed can no longer change; its dates can.',
+                'text' => 'Paste the whole text. Each article starts on a new line with "Artículo 1.", "Art. 1.", "ART 1." or "Artículo primero.", followed by its title if it has one, and its text goes below. Titles, chapters and sections ("TÍTULO I", "CAPÍTULO II. Fines") group the articles. Lists start with "-", "a)", "1." or "1-". No formatting: web addresses become links.',
+                'text_internal_rules' => 'In the internal rules, each rule may also start with "Norma 1." or "Regla 1.". A plain numbering ("1. Socios") is not recognised as a rule: lists are written that way.',
+                'text_locked' => 'The text of a version in force or repealed can no longer change. Its dates can.',
                 'preview' => 'Check it before saving: members will read it this way.',
-                'date' => 'The assembly\'s for a proposal; the approval\'s for a version in force or repealed.',
+                'date' => 'The assembly\'s for a proposal, or the approval\'s for a version in force or repealed.',
             ],
         ],
         'portal' => [
@@ -688,7 +688,7 @@ return [
             'bring_into_force' => [
                 'label' => 'Bring into force',
                 'heading' => 'Bring into force',
-                'replaces' => 'The version in force, “:name”, will be repealed on this one\'s approval date.',
+                'replaces' => 'The version in force, ":name", will be repealed on this one\'s approval date.',
                 'first' => 'It will be the version in force members read.',
                 'submit' => 'Bring into force',
                 'done' => 'Version in force',
@@ -736,7 +736,7 @@ return [
         'open' => 'Open the portal',
         // Kept short: the bell shows a couple of lines under the title
         'former_member' => [
-            'bell' => 'Their answer is in the email. If it does not arrive, ask the board.',
+            'bell' => 'Their answer is in the email. If you cannot find it, ask the board.',
             'bell_without_mail' => 'You have this email turned off: ask the board for the answer.',
         ],
         'categories' => [

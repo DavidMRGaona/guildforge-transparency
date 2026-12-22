@@ -18,7 +18,7 @@ El portal avisa solo a los socios de lo que publicas. El aviso lleva a `/transpa
 
 ## Qué avisa
 
-- **Documentos y normas publicados**: la primera vez que publicas un documento, al proponer unas normas y al marcarlas como vigentes. Llega a la campana; por correo, solo a quien lo active.
+- **Documentos y normas publicados**: la primera vez que publicas un documento, al proponer unas normas y al marcarlas como vigentes. Llega a la campana y, por correo, solo a quien lo active.
 - **Convocatoria de asambleas**: al convocar, al cambiar la fecha, la hora, el lugar o el enlace, y al desconvocar. Llega a la campana y por correo, salvo a quien lo desactive.
 
 Nada más avisa a los socios: ni sustituir un fichero, aprobar un acta, marcar una asamblea como celebrada, cambiar su tipo o su orden del día, cambiar una propuesta de normas ya publicada, derogar unas normas o registrar una versión antigua, ni apuntar un cargo o una subvención.
@@ -34,7 +34,7 @@ Lo que publicas se ve en el portal al momento. Solo espera el aviso, por si te h
 - **Documentos y normas**: sale diez minutos después de lo último que publiques, y como mucho una hora después de lo primero. Reúne en un solo aviso todo lo publicado en ese rato.
 - **Asambleas**: sale diez minutos después del último cambio y cuenta cómo ha quedado. Si la asamblea empieza antes, sale al momento.
 
-Si en ese rato despublicas un documento, el aviso no lo nombra; si no había nada más esperando, no sale. Si desconvocas una asamblea cuya convocatoria aún no se había avisado, tampoco sale nada. Si los socios ya la conocían, reciben el aviso de que no se celebra.
+Si en ese rato despublicas un documento, el aviso no lo nombra, y si no había nada más esperando, no sale. Si desconvocas una asamblea cuya convocatoria aún no se había avisado, tampoco sale nada. Si los socios ya la conocían, reciben el aviso de que no se celebra.
 
 ## Publicar sin avisar
 

@@ -37,6 +37,8 @@ Cuando la junta contesta, te llega un aviso en la campana y por correo, si los t
 
 Si dejas de ser socio antes de que conteste, no podrás abrir el portal, pero te llegará la respuesta completa por correo. Si tienes desactivado el correo de **Propuestas para el orden del día**, pídesela a la junta.
 
+Si la junta contestó cuando aún eras socio y te vas sin haber leído la respuesta, pídesela también: ya no podrás abrirla en el portal.
+
 | Estado | Qué significa |
 |---|---|
 | **Pendiente** | La junta aún no ha contestado. |
@@ -45,7 +47,7 @@ Si dejas de ser socio antes de que conteste, no podrás abrir el portal, pero te
 
 Una propuesta enviada no se puede cambiar ni retirar. Si te equivocas, envía otra. Si no estás de acuerdo con la respuesta, mira en los estatutos cómo se incluye un punto en el orden del día.
 
-Si la asamblea se desconvoca, tu propuesta sigue ahí y añade «(desconvocada)».
+Si la asamblea se desconvoca, tu propuesta sigue ahí y añade **(desconvocada)**.
 
 ## Qué pasa con tus propuestas
 
@@ -55,8 +57,8 @@ Si la asamblea se desconvoca, tu propuesta sigue ahí y añade «(desconvocada)�
 ## Si algo no sale bien
 
 - **No sale el botón Proponer un punto**: la junta no recibe propuestas desde el portal. Habla con ella. Las que ya hiciste siguen en **Tus propuestas para el orden del día**.
-- **«Tu propuesta no se ha enviado…»**: la junta ha dejado de recibirlas mientras escribías. Tu texto sigue ahí para que lo copies.
-- **«Hay demasiadas propuestas seguidas»**: puedes enviar hasta 5 por hora y 20 al día. Inténtalo más tarde.
+- **Tu propuesta no se ha enviado**: la junta ha dejado de recibirlas mientras escribías. Tu texto sigue ahí para que lo copies.
+- **Hay demasiadas propuestas seguidas**: puedes enviar hasta 5 por hora y 20 al día. Inténtalo más tarde.
 - **No deja enviarla**: rellena los dos campos y comprueba que no te sobran caracteres. Debajo de cada uno pone cuántos te quedan.
 
 [[action:transparency.index|Abrir el portal]]

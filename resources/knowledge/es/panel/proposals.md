@@ -30,6 +30,8 @@ La propuesta queda como **Aceptada** o **Rechazada**. El socio recibe un aviso y
 
 Quien haya dejado de ser socio no puede abrir el portal, así que recibe la respuesta completa en el correo. Si tiene ese correo desactivado, la campana le dice que os la pida.
 
+Si la web detiene ese correo, por ejemplo porque se ha agotado el límite de envíos, no sale ni se vuelve a intentar. Si os la pide, la tenéis en la columna **Respuesta** o en **Ver detalles**.
+
 > [!IMPORTANT]
 > Aceptar una propuesta no cambia el orden del día. Si el punto se va a tratar, edita la asamblea y añádelo tú. Si ya estaba convocada, añadirlo no avisa a los socios: comprueba antes si vuestros estatutos lo permiten.
 
@@ -43,7 +45,7 @@ Lo dice **Para**. Se decide al enviarla:
 > [!TIP]
 > Muchos estatutos piden que la convocatoria lleve ya el orden del día. Si es vuestro caso, pon como **Último día para proponer puntos** el de la convocatoria, o uno anterior. Lo que llegue después queda para una próxima asamblea.
 
-Si después desconvocas o borras la asamblea, la propuesta no se pierde: sigue diciendo para cuál era y añade «(desconvocada)» o «(borrada)».
+Si después desconvocas o borras la asamblea, la propuesta no se pierde: sigue diciendo para cuál era y añade **(desconvocada)** o **(borrada)**.
 
 ## Quién las ve
 
@@ -59,10 +61,10 @@ Desactiva **Recibir propuestas de los socios** en los ajustes. La web deja de ad
 
 ## Si algo no sale bien
 
-- **La lista está vacía y dice «El portal no recibe propuestas»**: actívalas en los ajustes.
-- **«Otra persona ya había cerrado esta propuesta»**: alguien de la junta ha contestado antes. Su respuesta está en la columna **Respuesta** o, si no la ves, en **Ver detalles**.
-- **«Esta propuesta ya no existe»**: la cuenta que la hizo se ha anonimizado mientras contestabas.
-- **Pone «Socio sin nombre público»**: esa cuenta no tiene nombre público. Puedes contestar igual.
+- **La lista está vacía y dice "El portal no recibe propuestas"**: actívalas en los ajustes.
+- **Otra persona ya había cerrado esta propuesta**: alguien de la junta ha contestado antes. Su respuesta está en la columna **Respuesta** o, si no la ves, en **Ver detalles**.
+- **Esta propuesta ya no existe**: la cuenta que la hizo se ha anonimizado mientras contestabas.
+- **Pone "Socio sin nombre público"**: esa cuenta no tiene nombre público. Puedes contestar igual.
 
 [[action:filament.admin.resources.propuestas-para-el-orden-del-dia.index|Ver las propuestas]]
 [[action:filament.admin.configuracion.pages.transparencia|Abrir los ajustes]]

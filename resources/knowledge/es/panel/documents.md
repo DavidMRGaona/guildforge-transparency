@@ -65,7 +65,7 @@ Si era la resolución de una subvención, o la convocatoria o el acta de una asa
 
 - **No se admite el fichero**: comprueba el formato y el tamaño. El tipo se mira por el contenido, así que cambiar la extensión del nombre no sirve. Si es un documento de texto, guárdalo antes como PDF.
 - **Falta el campo Ejercicio**: solo sale en **Cuentas anuales**, **Presupuesto** y **Memoria de actividades**.
-- **«No se ha podido abrir el fichero»**: el almacén de ficheros no ha respondido. Prueba más tarde.
+- **No se ha podido abrir el fichero**: el almacén de ficheros no ha respondido. Prueba más tarde.
 - **Está publicado y los socios no lo ven**: comprueba que el bloque **Documentos** no está oculto en los ajustes.
 
 [[action:filament.admin.resources.documentos-de-transparencia.index|Ver los documentos]]

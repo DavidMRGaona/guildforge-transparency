@@ -81,7 +81,7 @@ describe('RulesSearch', () => {
 
     it('says when nothing was found, and when there is more', async () => {
         respond(200, answer({ hits: [] }));
-        expect(status(await searchFor('nada'))).toBe('Ningún artículo habla de «nada».');
+        expect(status(await searchFor('nada'))).toBe('Ningún artículo habla de "nada".');
 
         respond(200, answer({ more: true }));
         expect((await searchFor('cuotas')).text()).toContain('Hay más artículos');

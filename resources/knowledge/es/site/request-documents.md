@@ -16,7 +16,7 @@ Si necesitas un documento de la asociación que no está publicado en el portal,
 
 1. Abre el portal de transparencia y baja hasta **Pedir documentación**.
 2. Pulsa **Pedir documentación**.
-3. En **Documento que pides**, di cuál es, por ejemplo «Acta de la asamblea de marzo de 2024».
+3. En **Documento que pides**, di cuál es, por ejemplo el acta de la asamblea de marzo de 2024.
 4. En **Para qué lo necesitas**, explícalo en pocas palabras.
 5. Pulsa **Enviar la solicitud**.
 
@@ -30,6 +30,8 @@ La solicitud aparece en **Tus solicitudes** como **Pendiente**, y la junta recib
 Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus solicitudes**, debajo de lo que pediste, en **Respuesta de la junta**.
 
 Si dejas de ser socio antes de que conteste, no podrás abrir el portal, pero te llegará la respuesta completa por correo. Si tienes desactivado el correo de **Solicitudes de documentación**, pídesela a la junta.
+
+Si la junta contestó cuando aún eras socio y te vas sin haber leído la respuesta, pídesela también: ya no podrás abrirla en el portal.
 
 | Estado | Qué significa |
 |---|---|
@@ -49,8 +51,8 @@ Una solicitud enviada no se puede cambiar ni retirar. Si te equivocas, envía ot
 ## Si algo no sale bien
 
 - **No sale el botón Pedir documentación**: la junta no admite solicitudes desde el portal. Pídeselo por otra vía. Las que ya hiciste siguen en **Tus solicitudes de documentación**.
-- **«Tu solicitud no se ha enviado…»**: la junta ha dejado de admitirlas mientras escribías. Tu texto sigue ahí para que lo copies.
-- **«Hay demasiadas solicitudes seguidas»**: puedes enviar hasta 5 por hora y 20 al día. Inténtalo más tarde.
+- **Tu solicitud no se ha enviado**: la junta ha dejado de admitirlas mientras escribías. Tu texto sigue ahí para que lo copies.
+- **Hay demasiadas solicitudes seguidas**: puedes enviar hasta 5 por hora y 20 al día. Inténtalo más tarde.
 - **No deja enviarla**: rellena los dos campos y comprueba que no te sobran caracteres. Debajo de cada uno pone cuántos te quedan.
 
 [[action:transparency.index|Abrir el portal]]

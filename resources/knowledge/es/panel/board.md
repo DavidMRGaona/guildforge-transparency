@@ -19,7 +19,7 @@ El bloque **Junta directiva** del portal muestra los cargos en vigor hoy, con el
 ## Añadir un cargo
 
 1. Pulsa **Crear cargo de la junta**.
-2. Escribe el **Cargo**, por ejemplo «Presidencia».
+2. Escribe el **Cargo**, por ejemplo Presidencia.
 3. Escribe el **Nombre para mostrar**: el que verán los socios.
 4. Si la persona tiene cuenta en la web, búscala por su nombre público en **Cuenta del sitio**. Es opcional: el portal enlaza entonces su perfil a quien pueda verlo.
 5. Elige el **Inicio**. Deja el **Fin** vacío mientras siga en el cargo.
@@ -66,7 +66,7 @@ Si el cargo no tenía la cuenta enlazada cuando se anonimizó, su nombre no cadu
 
 ## Si algo no sale bien
 
-- **«Escribe el nombre de la otra persona o desmarca esta casilla»**: has marcado **El nombre es de otra persona** sin cambiar el nombre.
+- **Escribe el nombre de la otra persona o desmarca esta casilla**: has marcado **El nombre es de otra persona** sin cambiar el nombre.
 - **No puedes escribir el nombre**: ya se ha borrado. Crea un cargo nuevo si hace falta.
 - **La cuenta no aparece al buscarla**: se busca por el nombre público, no por el email. Una cuenta sin nombre público no sale.
 - **El nombre no enlaza al perfil**: no hay ninguna cuenta en **Cuenta del sitio**, o quien mira no puede ver ese perfil por la privacidad que ha elegido la persona.

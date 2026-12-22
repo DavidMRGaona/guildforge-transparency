@@ -5,7 +5,7 @@ export default {
             subtitle: 'Lo que la asociación pone a disposición de sus socios.',
             introduction: 'Presentación',
             updatedOn: 'Actualizado el {date}',
-            help: 'Ayuda sobre «{title}»',
+            help: 'Ayuda sobre "{title}"',
         },
         documents: {
             title: 'Documentos',
@@ -75,7 +75,7 @@ export default {
             received: 'Cobrado',
             totalAwarded: 'Total concedido: {amount}',
             totalReceived: 'Total cobrado: {amount}',
-            resolution: 'Ver la resolución de «{purpose}»',
+            resolution: 'Ver la resolución de "{purpose}"',
             resolutionLink: 'Resolución',
         },
         form: {
@@ -176,13 +176,13 @@ export default {
                 hint: 'Busca en los estatutos y las normas de régimen interno vigentes y en las propuestas, si las hay.',
                 searching: 'Buscando…',
                 results: 'Artículos encontrados',
-                none: 'Ningún artículo habla de «{query}».',
+                none: 'Ningún artículo habla de "{query}".',
                 more: 'Hay más artículos: añade otra palabra para afinar la búsqueda.',
                 failed: 'No se ha podido buscar ahora. Inténtalo dentro de un rato.',
                 tooMany: 'Has hecho muchas búsquedas seguidas. Espera un momento.',
                 tooShort: 'Escribe al menos {min} caracteres.',
                 highlighted: 'Resaltado: {words}',
-                quoted: '«{word}»',
+                quoted: '"{word}"',
                 clear: 'Quitar el resaltado',
             },
             page: {
@@ -191,7 +191,7 @@ export default {
                 inForceSince: 'Vigente, aprobada el {date}',
                 repealedOn: 'Derogada el {date}.',
                 proposalNotice: 'Propuesta para la asamblea del {date}: todavía no está vigente.',
-                copyLink: 'Copiar enlace a «{article}»',
+                copyLink: 'Copiar enlace a "{article}"',
                 copied: 'Enlace copiado',
                 copyFailed: 'No se ha podido copiar el enlace',
                 empty: {
