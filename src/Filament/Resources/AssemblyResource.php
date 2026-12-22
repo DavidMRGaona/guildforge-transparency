@@ -47,6 +47,7 @@ use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\EditAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblies;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Support\SilentNotice;
+use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
@@ -156,7 +157,7 @@ final class AssemblyResource extends BaseResource
                         ->label(self::text('fields.place'))
                         ->helperText(self::text('helpers.place'))
                         ->maxLength(AssemblyRules::PLACE_MAX_LENGTH)
-                        ->regex(AssemblyRules::PLAIN_TEXT_PATTERN)
+                        ->rules([new VisibleTextRule(plainLine: true)])
                         ->requiredWithout('online_url')
                         ->validationMessages(['required_without' => self::text('validation.place_or_link')]),
 
@@ -176,7 +177,7 @@ final class AssemblyResource extends BaseResource
                                 ->label(self::text('fields.agenda_item'))
                                 ->required()
                                 ->maxLength(AssemblyRules::AGENDA_ITEM_MAX_LENGTH)
-                                ->regex(AssemblyRules::PLAIN_TEXT_PATTERN),
+                                ->rules([new VisibleTextRule(plainLine: true)]),
                         )
                         ->addActionLabel(self::text('actions.add_item'))
                         ->required()

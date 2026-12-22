@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    // Any text field of the panel (VisibleTextRule)
+    'nothing_to_see' => 'Este texto no se ve porque solo tiene espacios o caracteres invisibles.',
     'title' => 'Transparencia',
 
     'permissions' => [
@@ -417,7 +419,7 @@ return [
             ],
         ],
         'panel' => [
-            'navigation' => 'Solicitudes de documentación',
+            'navigation' => 'Solicitudes',
             'model' => [
                 'singular' => 'solicitud de documentación',
                 'plural' => 'solicitudes de documentación',
@@ -444,7 +446,6 @@ return [
                 'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse',
                 'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza.',
                 'closed' => 'Solicitud cerrada',
-                'response_empty' => 'Escribe una respuesta con texto.',
                 'gone' => 'Esta solicitud ya no existe: la cuenta que la hizo se ha anonimizado.',
                 'already_closed' => 'Otra persona ya había cerrado esta solicitud',
                 'granted' => [
@@ -527,7 +528,6 @@ return [
             'actions' => [
                 'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la propuesta volver a abrirse',
                 'response_helper' => 'Texto sin formato. El socio la lee en el portal.',
-                'response_empty' => 'Escribe una respuesta con texto.',
                 'closed' => 'Propuesta cerrada',
                 'gone' => 'Esta propuesta ya no existe: la cuenta que la hizo se ha anonimizado.',
                 'already_closed' => 'Otra persona ya había cerrado esta propuesta',
@@ -572,6 +572,7 @@ return [
             'approval_after_the_version_in_force' => 'Una versión derogada no puede haberse aprobado después que la vigente.',
             'repeal_after_the_version_in_force' => 'Una versión derogada no puede derogarse después de la aprobación de la vigente.',
             'approval_before_a_repealed_version' => 'La versión vigente no puede haberse aprobado antes que una versión derogada.',
+            'name_missing' => 'Escribe un nombre para esta versión.',
             'name_taken' => 'Ya hay otra versión de este tipo con ese nombre.',
             'registration_not_applicable' => 'Solo los estatutos se inscriben en el registro.',
             'registration_before_approval' => 'La inscripción no puede ser anterior a la aprobación.',

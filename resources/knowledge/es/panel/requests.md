@@ -11,7 +11,7 @@ conditions:
   permissions:
     all: ['transparency:transparency.manage']
 ---
-Los socios pueden pedir a la junta un documento que no está publicado. Sus solicitudes llegan a **Asociación** → **Transparencia** → **Solicitudes de documentación**. El número junto a esa entrada dice cuántas están pendientes.
+Los socios pueden pedir a la junta un documento que no está publicado. Sus solicitudes llegan a **Asociación** → **Transparencia** → **Solicitudes**. El número junto a esa entrada dice cuántas están pendientes.
 
 Cuando llega una, quien tiene el permiso **Gestionar el portal de transparencia** recibe un aviso en la campana y por correo, menos de las que hace esa misma persona.
 

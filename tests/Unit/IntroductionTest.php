@@ -23,6 +23,7 @@ final class IntroductionTest extends TestCase
     {
         $this->assertTrue(Introduction::fromInput(null)->isEmpty());
         $this->assertTrue(Introduction::fromInput("  \n ")->isEmpty());
+        $this->assertTrue(Introduction::fromInput("\u{FE0F}\n\u{0301}")->isEmpty());
         $this->assertSame([], Introduction::fromInput('')->lines());
     }
 

@@ -36,6 +36,7 @@ use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileExcepti
 use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
+use Modules\Transparency\Filament\Support\VisibleTextRule;
 
 /**
  * «Sistema → Configuración → Transparencia»: the portal's settings, behind the module's own
@@ -140,7 +141,8 @@ final class TransparencySettings extends Page implements HasForms
                             ->label(__('transparency::messages.settings.fields.introduction'))
                             ->helperText(__('transparency::messages.settings.helpers.introduction'))
                             ->rows(8)
-                            ->maxLength(Introduction::MAX_LENGTH),
+                            ->maxLength(Introduction::MAX_LENGTH)
+                            ->rules([new VisibleTextRule]),
                     ]),
 
                 Section::make(__('transparency::messages.settings.sections.association'))
@@ -170,12 +172,14 @@ final class TransparencySettings extends Page implements HasForms
                         TextInput::make(AssociationDetails::SCOPE)
                             ->label(__('transparency::messages.settings.fields.scope'))
                             ->helperText(__('transparency::messages.settings.helpers.scope'))
-                            ->maxLength(AssociationDetails::SCOPE_MAX_LENGTH),
+                            ->maxLength(AssociationDetails::SCOPE_MAX_LENGTH)
+                            ->rules([new VisibleTextRule]),
                         Textarea::make(AssociationDetails::PURPOSES)
                             ->label(__('transparency::messages.settings.fields.purposes'))
                             ->helperText(__('transparency::messages.settings.helpers.purposes'))
                             ->rows(5)
                             ->maxLength(AssociationDetails::PURPOSES_MAX_LENGTH)
+                            ->rules([new VisibleTextRule])
                             ->columnSpanFull(),
                         Select::make(AssociationDetails::BOARD_PAY)
                             ->label(__('transparency::messages.settings.fields.board_pay'))

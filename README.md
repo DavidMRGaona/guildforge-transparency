@@ -128,7 +128,7 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 
 Con «Pedir documentación», un socio pide a la junta un documento que no está publicado y dice para qué lo necesita. Cada socio ve solo las suyas, con un límite de 5 por hora y 20 al día por cuenta.
 
-En *Asociación → Transparencia → Solicitudes de documentación*, quien gestiona el portal responde a lo que piden los socios con «Atender» o «Rechazar», siempre con un texto que el socio lee en el portal. Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
+En *Asociación → Transparencia → Solicitudes*, quien gestiona el portal responde a lo que piden los socios con «Atender» o «Rechazar», siempre con un texto que el socio lee en el portal. Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
 
 ## Propuestas para el orden del día
 

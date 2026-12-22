@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    // Any text field of the panel (VisibleTextRule)
+    'nothing_to_see' => 'This text cannot be seen because it only has spaces or invisible characters.',
     'title' => 'Transparency',
 
     'permissions' => [
@@ -417,7 +419,7 @@ return [
             ],
         ],
         'panel' => [
-            'navigation' => 'Requests for documentation',
+            'navigation' => 'Requests',
             'model' => [
                 'singular' => 'request for documentation',
                 'plural' => 'requests for documentation',
@@ -444,7 +446,6 @@ return [
                 'confirmation' => 'I understand that the answer cannot be changed nor the request opened again',
                 'response_helper' => 'Plain text. Say what is handed over, where, or why it is rejected.',
                 'closed' => 'Request closed',
-                'response_empty' => 'Write an answer with some text.',
                 'gone' => 'This request no longer exists: the account that made it was anonymized.',
                 'already_closed' => 'Somebody else had already closed this request',
                 'granted' => [
@@ -527,7 +528,6 @@ return [
             'actions' => [
                 'confirmation' => 'I understand that the answer cannot be changed nor the proposal opened again',
                 'response_helper' => 'Plain text. The member reads it in the portal.',
-                'response_empty' => 'Write an answer with some text.',
                 'closed' => 'Proposal closed',
                 'gone' => 'This proposal no longer exists: the account that made it was anonymized.',
                 'already_closed' => 'Somebody else had already closed this proposal',
@@ -572,6 +572,7 @@ return [
             'approval_after_the_version_in_force' => 'A repealed version cannot have been approved after the version in force.',
             'repeal_after_the_version_in_force' => 'A repealed version cannot be repealed after the version in force was approved.',
             'approval_before_a_repealed_version' => 'The version in force cannot have been approved before a repealed version.',
+            'name_missing' => 'Write a name for this version.',
             'name_taken' => 'Another version of this kind already has that name.',
             'registration_not_applicable' => 'Only the statutes are inscribed in the register.',
             'registration_before_approval' => 'The registration cannot be earlier than the approval.',

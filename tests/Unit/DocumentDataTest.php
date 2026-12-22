@@ -43,6 +43,7 @@ final class DocumentDataTest extends TestCase
         $data = DocumentDataDTO::fromInput('Presupuesto', DocumentType::Budget, '2026-01-10', 2026, " \n\u{200B} ", DocumentStatus::Draft, 2026);
 
         $this->assertNull($data->description);
+        $this->assertNull(DocumentDataDTO::fromInput('Acta', DocumentType::Other, '2026-01-10', null, "\u{FE0F}", DocumentStatus::Draft, 2026)->description);
     }
 
     public function test_a_blank_title_is_refused(): void
@@ -50,6 +51,13 @@ final class DocumentDataTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         DocumentDataDTO::fromInput(" \u{200B} ", DocumentType::Other, '2026-03-15', null, null, DocumentStatus::Draft, 2026);
+    }
+
+    public function test_a_title_with_nothing_to_see_is_refused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        DocumentDataDTO::fromInput("\u{FE0F}\u{0301}", DocumentType::Other, '2026-03-15', null, null, DocumentStatus::Draft, 2026);
     }
 
     public function test_a_date_that_does_not_exist_is_refused(): void

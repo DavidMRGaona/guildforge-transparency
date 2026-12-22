@@ -42,7 +42,7 @@ final readonly class AssociationDetails
         return new self(
             self::day($foundedOn),
             OneLineText::clean($scope, self::SCOPE_MAX_LENGTH),
-            rtrim(mb_substr(trim(LinkedPlainText::withoutInvisible($purposes ?? '')), 0, self::PURPOSES_MAX_LENGTH)),
+            ParagraphText::clean($purposes, self::PURPOSES_MAX_LENGTH),
             $boardPay,
         );
     }

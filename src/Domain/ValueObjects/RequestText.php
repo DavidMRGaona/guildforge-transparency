@@ -37,7 +37,7 @@ final readonly class RequestText
     {
         $clean = preg_replace('/\n{3,}/', "\n\n", self::clean($text)) ?? '';
 
-        return self::visible(rtrim(mb_substr(trim($clean), 0, $maxLength)));
+        return new self(ParagraphText::clean($clean, $maxLength));
     }
 
     public function isEmpty(): bool

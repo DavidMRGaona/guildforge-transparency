@@ -12,12 +12,17 @@ namespace Modules\Transparency\Domain;
  */
 final class VisibleText
 {
-    /** One character that is drawn by itself, to be looked for anywhere in the text */
-    public const string CHARACTER = '[^\p{Cc}\p{Cf}\p{Z}\p{M}]';
+    /** One character that is drawn by itself, anywhere in the text */
+    private const string CHARACTER = '/[^\p{Cc}\p{Cf}\p{Z}\p{M}]/u';
+
+    public static function isIn(string $text): bool
+    {
+        return preg_match(self::CHARACTER, $text) === 1;
+    }
 
     /** The text as it is, or empty when there is nothing to see in it */
     public static function orEmpty(string $text): string
     {
-        return preg_match('/'.self::CHARACTER.'/u', $text) === 1 ? $text : '';
+        return self::isIn($text) ? $text : '';
     }
 }

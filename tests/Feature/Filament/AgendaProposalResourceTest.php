@@ -34,7 +34,7 @@ use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
- * «Asociación → Transparencia → Propuestas para el orden del día»: the board reads and closes them
+ * «Asociación → Transparencia → Propuestas»: the board reads and closes them
  * with `transparency.manage`; nobody creates, edits or deletes them in the panel.
  */
 final class AgendaProposalResourceTest extends ModuleTestCase

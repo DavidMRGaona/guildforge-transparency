@@ -22,6 +22,7 @@ use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Enums\ProposalStatus;
 use Modules\Transparency\Domain\Enums\RuleKind;
+use Modules\Transparency\Domain\ValueObjects\OneLineText;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AgendaProposalModel;
 use Modules\Transparency\Tests\Support\BuildsMembers;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
@@ -376,7 +377,7 @@ final class AgendaProposalsTest extends ModuleTestCase
         $stored = AgendaProposalModel::query()->firstOrFail();
         $this->assertSame('<b>Mesas</b> nuevas', $stored->point);
         $this->assertSame([$stored->point], AssemblyRules::agenda([$stored->point]));
-        $this->assertMatchesRegularExpression(AssemblyRules::PLAIN_TEXT_PATTERN, $stored->point);
+        $this->assertMatchesRegularExpression(OneLineText::PLAIN_PATTERN, $stored->point);
         $this->assertSame("Hacen falta\n\npara jugar.", $stored->reason);
     }
 

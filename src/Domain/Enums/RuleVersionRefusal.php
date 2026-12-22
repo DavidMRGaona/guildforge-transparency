@@ -37,6 +37,9 @@ enum RuleVersionRefusal: string
     /** The version in force approved before a repealed one */
     case ApprovalBeforeARepealedVersion = 'approval_before_a_repealed_version';
 
+    /** Nothing to see in it */
+    case NameMissing = 'name_missing';
+
     /** Another version of the same kind has that name */
     case NameTaken = 'name_taken';
 

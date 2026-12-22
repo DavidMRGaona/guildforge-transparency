@@ -8,7 +8,6 @@ use App\Filament\Actions\RowDetailsAction;
 use App\Filament\Resources\BaseResource;
 use App\Filament\Support\PanelNavigationGroup;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Checkbox;
@@ -27,10 +26,11 @@ use Modules\Transparency\Domain\Enums\RequestStatus;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
 use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\DocumentRequestResource\Pages\ListDocumentRequests;
+use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
 
 /**
- * «Asociación → Transparencia → Solicitudes de documentación»: what members ask the board for
+ * «Asociación → Transparencia → Solicitudes»: what members ask the board for
  * (LO 1/2002, art. 14.2). Listed with `transparency.manage` (DocumentRequestPolicy); nobody creates
  * or edits a request here, the board closes it with a written answer («Atender» or «Rechazar»),
  * which tells the member. Who asked is shown by public name, never by email.
@@ -242,14 +242,7 @@ final class DocumentRequestResource extends BaseResource
                     ->required()
                     ->rows(5)
                     ->maxLength(RequestText::RESPONSE_MAX_LENGTH)
-                    // An answer made only of invisible characters is empty once cleaned
-                    ->rules([
-                        static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
-                            if (is_string($value) && RequestText::paragraphs($value, RequestText::RESPONSE_MAX_LENGTH)->isEmpty()) {
-                                $fail(self::text('actions.response_empty'));
-                            }
-                        },
-                    ]),
+                    ->rules([new VisibleTextRule]),
                 Checkbox::make('confirmation')
                     ->label(self::text('actions.confirmation'))
                     ->accepted()
