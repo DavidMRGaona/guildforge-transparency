@@ -167,7 +167,7 @@ El aviso de que la junta ha respondido a una solicitud o a una propuesta enlaza 
 - El correo trae la respuesta entera, como texto sin formato, y no enlaza al portal. Se lee de la base de datos al entregarlo: nunca espera en la cola.
 - La campana le lleva a sus avisos y le dice que la respuesta va en el correo o, si tiene ese correo desactivado, que se la pida a la junta.
 - Si es socio o no se pregunta al core en cada entrega. Si no se puede saber, no sale nada y se reintenta durante unas dos horas. Agotados los intentos, la entrega queda entre los trabajos fallidos, cifrada, y la respuesta sigue guardada.
-- Si el envío de correos está desactivado en la plataforma o se ha agotado su límite, ese correo no sale y no se reintenta. La respuesta se puede leer en el panel, en la columna **Respuesta**, para dársela a quien la pida.
+- Si la plataforma detiene ese correo, por ejemplo porque se ha agotado el límite de envíos, no sale ni se reintenta. La respuesta se puede leer en el panel, en la columna **Respuesta**, para dársela a quien la pida.
 
 Qué se avisa y cuándo:
 
@@ -226,7 +226,7 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
 
 ## Ayuda
 
-El módulo trae sus guías en `resources/knowledge/es/`: las del panel, para quien gestiona el portal, y las del sitio, solo para socios. Las páginas del panel tienen **Ayuda sobre esta pantalla**. El portal, sus bloques con guía propia y las páginas de normas, un botón **?**. Compruébalas con:
+El módulo trae sus guías en `resources/knowledge/es/`: las del panel, para quien gestiona el portal, y las del sitio, solo para socios. Las páginas del panel tienen **Ayuda sobre esta pantalla**. En el portal, en sus bloques con guía propia y en las páginas de normas hay un botón **?**. Compruébalas con:
 
 ```bash
 php artisan knowledge:lint --module=transparency

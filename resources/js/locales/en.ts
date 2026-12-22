@@ -84,7 +84,7 @@ export default {
             tooLong: 'The text is too long: shorten it to be able to send it.',
             discard: 'Discard',
             cancel: 'Cancel',
-            response: 'The board’s answer',
+            response: "The board's answer",
         },
         proposals: {
             refused:

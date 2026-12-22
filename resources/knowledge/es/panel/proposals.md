@@ -30,7 +30,7 @@ La propuesta queda como **Aceptada** o **Rechazada**. El socio recibe un aviso y
 
 Quien haya dejado de ser socio no puede abrir el portal, así que recibe la respuesta completa en el correo. Si tiene ese correo desactivado, la campana le dice que os la pida.
 
-Cuando el envío de correos de la web está desactivado o ha llegado a su límite, ese correo no sale y no se vuelve a intentar. Si os la pide, la tenéis en la columna **Respuesta** o en **Ver detalles**.
+Si la web detiene ese correo, por ejemplo porque se ha agotado el límite de envíos, no sale ni se vuelve a intentar. Si os la pide, la tenéis en la columna **Respuesta** o en **Ver detalles**.
 
 > [!IMPORTANT]
 > Aceptar una propuesta no cambia el orden del día. Si el punto se va a tratar, edita la asamblea y añádelo tú. Si ya estaba convocada, añadirlo no avisa a los socios: comprueba antes si vuestros estatutos lo permiten.

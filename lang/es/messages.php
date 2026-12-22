@@ -443,7 +443,7 @@ return [
             'actions' => [
                 'close_description' => 'La respuesta se guarda y el socio la lee en el portal. Se le avisa de que la has cerrado. Quien ya no sea socio la recibe por correo. Después, la respuesta no se puede cambiar ni la solicitud volver a abrirse. El portal no envía ficheros: si procede, publica el documento o entrégalo por otra vía.',
                 'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse',
-                'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza. El socio la lee en el portal. Quien ya no lo sea, en el correo.',
+                'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza. El socio lee la respuesta en el portal y, quien ya no lo sea, en el correo.',
                 'closed' => 'Solicitud cerrada',
                 'gone' => 'Esta solicitud ya no existe: la cuenta que la hizo se ha anonimizado.',
                 'already_closed' => 'Otra persona ya había cerrado esta solicitud',
@@ -527,7 +527,7 @@ return [
             ],
             'actions' => [
                 'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la propuesta volver a abrirse',
-                'response_helper' => 'Texto sin formato. El socio la lee en el portal. Quien ya no lo sea, en el correo.',
+                'response_helper' => 'Texto sin formato. El socio lee la respuesta en el portal y, quien ya no lo sea, en el correo.',
                 'closed' => 'Propuesta cerrada',
                 'gone' => 'Esta propuesta ya no existe: la cuenta que la hizo se ha anonimizado.',
                 'already_closed' => 'Otra persona ya había cerrado esta propuesta',

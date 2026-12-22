@@ -27,7 +27,7 @@ La solicitud queda como **Atendida** o **Rechazada**. El socio recibe un aviso y
 
 Quien haya dejado de ser socio no puede abrir el portal, así que recibe la respuesta completa en el correo. Si tiene ese correo desactivado, la campana le dice que os la pida.
 
-Cuando el envío de correos de la web está desactivado o ha llegado a su límite, ese correo no sale y no se vuelve a intentar. Si os la pide, la tenéis en la columna **Respuesta** o en **Ver detalles**.
+Si la web detiene ese correo, por ejemplo porque se ha agotado el límite de envíos, no sale ni se vuelve a intentar. Si os la pide, la tenéis en la columna **Respuesta** o en **Ver detalles**.
 
 > [!IMPORTANT]
 > El portal no envía ficheros. Antes de atender una solicitud, publica el documento o entrégalo por otra vía, y cuéntalo en la respuesta. Quien ya no es socio tampoco puede abrir lo que publiques.

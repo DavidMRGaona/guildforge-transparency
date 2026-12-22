@@ -443,7 +443,7 @@ return [
             'actions' => [
                 'close_description' => 'The answer is saved and the member reads it in the portal. They are told you closed it. Whoever is no longer a member gets it by email. After that the answer cannot be changed nor the request opened again. The portal sends no files: publish the document or hand it over some other way.',
                 'confirmation' => 'I understand that the answer cannot be changed nor the request opened again',
-                'response_helper' => 'Plain text. Say what is handed over, where, or why it is rejected. The member reads it in the portal. Whoever is no longer one, in the email.',
+                'response_helper' => 'Plain text. Say what is handed over, where, or why it is rejected. Members read the answer in the portal, and whoever is no longer one, in the email.',
                 'closed' => 'Request closed',
                 'gone' => 'This request no longer exists: the account that made it was anonymized.',
                 'already_closed' => 'Somebody else had already closed this request',
@@ -527,7 +527,7 @@ return [
             ],
             'actions' => [
                 'confirmation' => 'I understand that the answer cannot be changed nor the proposal opened again',
-                'response_helper' => 'Plain text. The member reads it in the portal. Whoever is no longer one, in the email.',
+                'response_helper' => 'Plain text. Members read the answer in the portal, and whoever is no longer one, in the email.',
                 'closed' => 'Proposal closed',
                 'gone' => 'This proposal no longer exists: the account that made it was anonymized.',
                 'already_closed' => 'Somebody else had already closed this proposal',
