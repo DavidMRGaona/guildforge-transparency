@@ -2,13 +2,14 @@
 import { useI18n } from 'vue-i18n';
 
 /**
- * Something the member sent to the board (a request for a document, a proposal for the agenda): what
+ * Something the member sent to the board (a request, a proposal for the agenda): what
  * it was, when, how it stands and the board's written answer. Everything is plain text, drawn as
  * text (never HTML).
  */
 defineProps<{
     title: string;
-    text: string;
+    /** Null when there is nothing more than the title */
+    text: string | null;
     /** Day it was sent and whatever goes with it, already written */
     details: string;
     status: string;
@@ -42,7 +43,9 @@ const toneClasses = {
         <p class="mt-1 text-sm text-base-muted" :data-testid="`${testid}-details`">
             {{ details }}
         </p>
-        <p class="mt-2 whitespace-pre-line break-words text-base text-base-secondary">{{ text }}</p>
+        <p v-if="text" class="mt-2 whitespace-pre-line break-words text-base text-base-secondary">
+            {{ text }}
+        </p>
         <div
             v-if="response"
             class="mt-3 rounded-md bg-muted p-3"

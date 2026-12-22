@@ -9,7 +9,7 @@ return [
 
     'permissions' => [
         'manage' => 'Gestionar el portal de transparencia',
-        'manage_description' => 'Gestionar desde el panel los documentos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de documentación, las propuestas para el orden del día y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
+        'manage_description' => 'Gestionar desde el panel los documentos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de los socios, sus propuestas para el orden del día y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
     ],
 
     'portal' => [
@@ -51,7 +51,7 @@ return [
             'figures' => 'Socios en cifras',
             'grants' => 'Subvenciones y ayudas públicas',
             'documents' => 'Documentos',
-            'requests' => 'Pedir documentación',
+            'requests' => 'Preguntar a la junta',
         ],
         'legal' => [
             'title' => 'De los textos legales del sitio',
@@ -380,38 +380,38 @@ return [
         ],
     ],
     'requests' => [
-        'closed' => 'Ahora no se admiten solicitudes de documentación desde el portal.',
+        'closed' => 'Ahora no se admiten solicitudes desde el portal.',
         'too_many' => 'Hay demasiadas solicitudes seguidas. Inténtalo de nuevo más tarde.',
-        'subject_type' => 'Solicitud de documentación',
+        'subject_type' => 'Solicitud a la junta',
         'sent' => 'Solicitud enviada. La junta te responderá por escrito.',
         'fields' => [
-            'document' => 'Documento que pides',
-            'purpose' => 'Para qué lo necesitas',
+            'document' => 'Qué necesitas',
+            'purpose' => 'Más detalles',
         ],
         'mail_category' => [
             'section' => 'Transparencia',
-            'label' => 'Solicitudes de documentación',
-            'description' => 'Aviso a la junta cuando un socio pide un documento, y al socio cuando la junta cierra su solicitud.',
+            'label' => 'Solicitudes a la junta',
+            'description' => 'Aviso a la junta cuando un socio pide un documento o una información, y al socio cuando la junta cierra su solicitud.',
         ],
         'notices' => [
             'a_member' => 'Un socio',
             'requested' => [
-                'notice' => ':member pide el documento ":document"',
+                'notice' => ':member ha hecho una solicitud a la junta: ":document"',
                 'mail' => [
-                    'subject' => 'Un socio pide documentación',
+                    'subject' => 'Nueva solicitud a la junta',
                     'greeting' => 'Hola, :name',
-                    'body' => ':member pide el documento ":document".',
-                    'hint' => 'Puedes ver para qué lo pide y responder por escrito desde el panel.',
+                    'body' => ':member ha hecho una solicitud a la junta: ":document".',
+                    'hint' => 'Puedes leerla y responder por escrito desde el panel.',
                     'action' => 'Ver la solicitud',
                 ],
             ],
             'closed' => [
-                'notice_granted' => 'La junta ha atendido tu solicitud del documento ":document"',
-                'notice_rejected' => 'La junta ha rechazado tu solicitud del documento ":document"',
+                'notice_granted' => 'La junta ha atendido tu solicitud ":document"',
+                'notice_rejected' => 'La junta ha rechazado tu solicitud ":document"',
                 'mail' => [
                     'subject' => 'La junta ha respondido a tu solicitud',
-                    'body_granted' => 'La junta ha atendido tu solicitud del documento ":document".',
-                    'body_rejected' => 'La junta ha rechazado tu solicitud del documento ":document".',
+                    'body_granted' => 'La junta ha atendido tu solicitud ":document".',
+                    'body_rejected' => 'La junta ha rechazado tu solicitud ":document".',
                     'hint' => 'Puedes leer su respuesta por escrito en el portal de transparencia. El correo no lleva ficheros.',
                     'former_member_hint' => 'Como ya no eres socio, no puedes abrir el portal de transparencia. El correo no lleva ficheros. Esta es la respuesta de la junta:',
                 ],
@@ -420,15 +420,16 @@ return [
         'panel' => [
             'navigation' => 'Solicitudes',
             'model' => [
-                'singular' => 'solicitud de documentación',
-                'plural' => 'solicitudes de documentación',
+                'singular' => 'solicitud a la junta',
+                'plural' => 'solicitudes a la junta',
             ],
             'pending_badge' => 'Solicitudes pendientes',
             'unknown_member' => 'Socio sin nombre público',
+            'no_details' => 'No ha dado más detalles',
             'fields' => [
-                'document' => 'Documento',
+                'document' => 'Qué necesita',
                 'requester' => 'Quién lo pide',
-                'purpose' => 'Para qué',
+                'purpose' => 'Más detalles',
                 'status' => 'Estado',
                 'response' => 'Respuesta',
                 'created_at' => 'Fecha',
@@ -441,9 +442,9 @@ return [
                 'rejected' => 'Rechazada',
             ],
             'actions' => [
-                'close_description' => 'La respuesta se guarda y el socio la lee en el portal. Se le avisa de que la has cerrado. Quien ya no sea socio la recibe por correo. Después, la respuesta no se puede cambiar ni la solicitud volver a abrirse. El portal no envía ficheros: si procede, publica el documento o entrégalo por otra vía.',
+                'close_description' => 'La respuesta se guarda y el socio la lee en el portal. Se le avisa de que la has cerrado. Quien ya no sea socio la recibe por correo. Después, la respuesta no se puede cambiar ni la solicitud volver a abrirse. El portal no envía ficheros: si pide un documento, publícalo antes o entrégalo por otra vía.',
                 'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse',
-                'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza. El socio lee la respuesta en el portal y, quien ya no lo sea, en el correo.',
+                'response_helper' => 'Texto sin formato. Da la información que pide, di qué se entrega y dónde, o explica por qué se rechaza. El socio lee la respuesta en el portal y, quien ya no lo sea, en el correo.',
                 'closed' => 'Solicitud cerrada',
                 'gone' => 'Esta solicitud ya no existe: la cuenta que la hizo se ha anonimizado.',
                 'already_closed' => 'Otra persona ya había cerrado esta solicitud',

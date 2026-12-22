@@ -38,6 +38,8 @@ const props = defineProps<{
     sendLabel: string;
     /** Said when it cannot be sent because they are no longer taken */
     refusedText: string;
+    /** The button goes at the right of what is before it from `lg` on, in a row its parent makes */
+    buttonBeside?: boolean;
     /** Prefix of the test ids of its parts */
     testid: string;
 }>();
@@ -128,7 +130,7 @@ async function finish(): Promise<void> {
 </script>
 
 <template>
-    <div v-if="!open" class="mt-4">
+    <div v-if="!open" :class="buttonBeside ? 'shrink-0 max-lg:mt-4 lg:mt-2' : 'mt-4'">
         <BaseButton ref="openButton" :data-testid="`${testid}-open`" @click="show">
             {{ openLabel }}
         </BaseButton>

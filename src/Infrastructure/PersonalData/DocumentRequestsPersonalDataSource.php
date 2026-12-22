@@ -73,7 +73,7 @@ final readonly class DocumentRequestsPersonalDataSource implements PersonalDataS
             $data['requests'][] = [
                 'id' => $request->id,
                 'document' => $request->document,
-                'purpose' => $request->purpose,
+                'purpose' => $request->details(),
                 'asked_at' => $this->timezone->iso($request->created_at),
                 'status' => $request->status->value,
                 'response' => $request->response,
@@ -81,7 +81,7 @@ final readonly class DocumentRequestsPersonalDataSource implements PersonalDataS
             ];
             $records[] = new PersonalDataRecordDTO(__('transparency::personal_data.requests.record'), [
                 __('transparency::personal_data.requests.fields.document') => $request->document,
-                __('transparency::personal_data.requests.fields.purpose') => $request->purpose,
+                ...($request->details() === null ? [] : [__('transparency::personal_data.requests.fields.purpose') => $request->details()]),
                 __('transparency::personal_data.requests.fields.asked_at') => $request->created_at === null ? '' : $this->timezone->format($request->created_at),
                 __('transparency::personal_data.requests.fields.status') => __('transparency::messages.requests.panel.statuses.'.$request->status->value),
                 __('transparency::personal_data.requests.fields.response') => $request->response ?? $notYet,

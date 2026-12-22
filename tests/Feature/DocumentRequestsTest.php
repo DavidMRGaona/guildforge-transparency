@@ -29,13 +29,14 @@ use Modules\Transparency\Notifications\DocumentRequestClosedNotification;
 use Modules\Transparency\Notifications\DocumentRequestedNotification;
 use Modules\Transparency\Tests\Support\BuildsMembers;
 use Modules\Transparency\TransparencyServiceProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
- * «Pedir documentación» (LO 1/2002, art. 14.2): members ask the board for a document that is not
- * published, see only their own requests, and the board and the member are told.
+ * «Preguntar a la junta» (LO 1/2002, arts. 14.2 and 21): members ask the board for a document that is
+ * not published or for information, see only their own requests, and the board and the member are told.
  */
 final class DocumentRequestsTest extends ModuleTestCase
 {
@@ -102,23 +103,103 @@ final class DocumentRequestsTest extends ModuleTestCase
         $this->assertSame(0, DocumentRequestModel::query()->count());
     }
 
-    public function test_both_texts_are_required_and_limited(): void
+    public function test_what_is_needed_is_required_and_both_texts_are_limited(): void
     {
         $member = $this->member();
 
         $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => '', 'purpose' => ''])
-            ->assertSessionHasErrors(['document', 'purpose']);
+            ->assertSessionHasErrors(['document'])
+            ->assertSessionDoesntHaveErrors(['purpose']);
         $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => str_repeat('a', 201), 'purpose' => str_repeat('b', 1001)])
             ->assertSessionHasErrors(['document', 'purpose']);
         // Only invisible characters is empty
         $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{202E}\u{0007}", 'purpose' => 'x'])
             ->assertSessionHasErrors(['document']);
         $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{200B}", 'purpose' => "\u{200B}\u{2060}"])
-            ->assertSessionHasErrors(['document', 'purpose']);
+            ->assertSessionHasErrors(['document']);
         $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{3164}", 'purpose' => "\u{2800}"])
-            ->assertSessionHasErrors(['document', 'purpose']);
+            ->assertSessionHasErrors(['document']);
 
         $this->assertSame(0, DocumentRequestModel::query()->count());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string|null>}>
+     */
+    public static function withoutDetails(): iterable
+    {
+        yield 'not sent' => [[]];
+        yield 'empty' => [['purpose' => '']];
+        yield 'null' => [['purpose' => null]];
+        yield 'blanks' => [['purpose' => " \n\t "]];
+        yield 'only characters nobody sees' => [['purpose' => "\u{200B}\u{2060}\u{2800}"]];
+    }
+
+    /**
+     * @param  array<string, string|null>  $details
+     */
+    #[DataProvider('withoutDetails')]
+    public function test_the_details_are_optional(array $details): void
+    {
+        $manager = $this->manager();
+        $member = $this->member(['display_name' => 'Ana']);
+
+        $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => 'Cuánto se gastó en el local', ...$details])
+            ->assertRedirect(route('transparency.index'))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success');
+
+        $request = DocumentRequestModel::query()->sole();
+        $this->assertSame('', $request->purpose);
+
+        $this->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
+            ->where('documentRequests.0.document', 'Cuánto se gastó en el local')
+            ->where('documentRequests.0.purpose', null));
+
+        // Neither the mail nor the bell speak of details that are not there
+        $notification = DocumentRequestedNotification::forRequest($request);
+        $this->assertSame([
+            'Ana ha hecho una solicitud a la junta: "Cuánto se gastó en el local".',
+            'Puedes leerla y responder por escrito desde el panel.',
+        ], array_map(strval(...), $notification->toMail($manager)->introLines));
+        $this->assertSame('Ana ha hecho una solicitud a la junta: "Cuánto se gastó en el local"', $notification->toSiteNotification($manager)->title);
+    }
+
+    public function test_the_error_of_the_details_names_them_as_the_form_does(): void
+    {
+        $response = $this->actingAs($this->member())->post('/transparencia/solicitudes', ['document' => 'Acta', 'purpose' => str_repeat('b', 1001)]);
+
+        $response->assertSessionHasErrors(['purpose'])->assertSessionDoesntHaveErrors(['document']);
+        $this->assertStringContainsStringIgnoringCase('más detalles', (string) session('errors')?->first('purpose'));
+        $this->assertSame(0, DocumentRequestModel::query()->count());
+    }
+
+    public function test_the_service_takes_a_request_without_details_and_refuses_one_that_asks_for_nothing(): void
+    {
+        Notification::fake();
+        $service = app(DocumentRequestServiceInterface::class);
+        $member = $this->member();
+
+        $id = $service->submit($member->id, 'Presupuesto', null);
+        $this->assertNull($service->ownRequests($member->id)[0]->purpose);
+        $this->assertSame('', DocumentRequestModel::query()->findOrFail($id)->purpose);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $service->submit($member->id, " \u{200B} ", 'Verlo');
+    }
+
+    public function test_the_texts_speak_of_requests_to_the_board_not_of_documents_alone(): void
+    {
+        $member = $this->member();
+        $request = $this->pending($member, 'Cuánto se gastó en el local');
+        $request->forceFill(['status' => RequestStatus::Granted, 'response' => 'Unos 300 euros.'])->save();
+        $closed = DocumentRequestClosedNotification::forRequest($request);
+
+        $this->assertSame('La junta ha atendido tu solicitud "Cuánto se gastó en el local"', $closed->toSiteNotification($member)->title);
+        $this->assertSame('La junta ha atendido tu solicitud "Cuánto se gastó en el local".', (string) $closed->toMail($member)->introLines[0]);
+        $this->assertSame('Solicitudes a la junta', __('transparency::messages.requests.mail_category.label'));
+        $this->assertSame('Solicitud a la junta', __('transparency::messages.requests.subject_type'));
+        $this->assertSame('Preguntar a la junta', __('transparency::messages.settings.blocks.requests'));
     }
 
     public function test_texts_are_stored_as_plain_text_without_controls_or_bidi_marks(): void
@@ -145,7 +226,7 @@ final class DocumentRequestsTest extends ModuleTestCase
         // Forms sent with errors count for nothing
         for ($i = 0; $i < TransparencyServiceProvider::REQUESTS_PER_HOUR + 2; $i++) {
             $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => '', 'purpose' => ''])
-                ->assertSessionHasErrors(['document', 'purpose']);
+                ->assertSessionHasErrors(['document']);
         }
 
         for ($i = 0; $i < TransparencyServiceProvider::REQUESTS_PER_HOUR; $i++) {

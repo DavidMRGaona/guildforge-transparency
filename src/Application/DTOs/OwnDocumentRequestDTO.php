@@ -11,8 +11,10 @@ final readonly class OwnDocumentRequestDTO
 {
     public function __construct(
         public string $id,
+        /** What is needed: a document or some information */
         public string $document,
-        public string $purpose,
+        /** More details; null when none were given */
+        public ?string $purpose,
         public string $status,
         public ?string $response,
         public string $createdAt,

@@ -25,11 +25,11 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequ
 use Modules\Transparency\TransparencyServiceProvider;
 
 /**
- * Tells whoever manages the portal that a member asked for a document. It names the document and
- * the member's public name (never the account's name or email) and links to the panel; the reason
- * the member gave is read there. Queued after the commit; it carries plain values and checks, when
- * the bell notice is delivered, that the request is still there and still waiting. Encrypted in the
- * queue: erasing an account reaches neither the queue nor its failed jobs.
+ * Tells whoever manages the portal that a member asked the board for something. It names what is
+ * needed and the member's public name (never the account's name or email) and links to the panel; the
+ * details the member gave, if any, are read there. Queued after the commit; it carries plain values and
+ * checks, when the bell notice is delivered, that the request is still there and still waiting.
+ * Encrypted in the queue: erasing an account reaches neither the queue nor its failed jobs.
  */
 final class DocumentRequestedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {

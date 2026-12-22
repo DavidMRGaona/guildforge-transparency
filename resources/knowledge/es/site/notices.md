@@ -18,7 +18,7 @@ La web te avisa cuando hay novedades en el portal de transparencia. Tú eliges q
 |---|---|---|
 | **Documentos y normas publicados** | Al publicarse por primera vez un documento, una propuesta de estatutos o normas, o una versión que entra en vigor. | La campana, activada. El correo, apagado. |
 | **Convocatoria de asambleas** | Al convocarse una asamblea, al cambiar su fecha, su hora, su lugar o el enlace para asistir en línea, y al desconvocarse. | La campana y el correo, activados. |
-| **Solicitudes de documentación** | Cuando la junta contesta a una solicitud tuya. | La campana y el correo, activados. |
+| **Solicitudes a la junta** | Cuando la junta contesta a una solicitud tuya. | La campana y el correo, activados. |
 | **Propuestas para el orden del día** | Cuando la junta contesta a una propuesta tuya. | La campana y el correo, activados. |
 
 > [!WARNING]

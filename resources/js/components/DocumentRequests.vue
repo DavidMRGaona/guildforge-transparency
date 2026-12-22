@@ -15,10 +15,10 @@ import type {
 } from '../types/transparency';
 
 /**
- * «Pedir documentación» (LO 1/2002, art. 14.2): the member asks the board for a document that is
- * not published and reads, below, only their own requests with their state and the board's written
- * answer. The portal sends no files. Nothing is drawn while they are not taken, but for the ones
- * already made and a form somebody is writing.
+ * «Preguntar a la junta» (LO 1/2002, arts. 14.2 and 21): the member asks the board for a document
+ * that is not published or for information, and reads, below, only their own requests with their state
+ * and the board's written answer. The portal sends no files. Nothing is drawn while they are not taken,
+ * but for the ones already made and a form somebody is writing.
  */
 const props = defineProps<{
     requests: DocumentRequest[];
@@ -56,48 +56,53 @@ const tooLong = computed(
         :title="
             t(taken || open ? 'transparency.requests.title' : 'transparency.requests.mineTitle')
         "
-        :intro="
-            taken || !open
-                ? t(taken ? 'transparency.requests.intro' : 'transparency.requests.closed')
-                : undefined
-        "
+        :intro="!taken && !open ? t('transparency.requests.closed') : undefined"
         :updated-on="updatedOn"
         guide="transparency.site.request-documents"
         data-testid="transparency-requests"
     >
-        <BoardForm
-            v-if="taken || open"
-            v-model:open="open"
-            :form="form"
-            :url="taken ? url : undefined"
-            :too-long="tooLong"
-            :open-label="t('transparency.requests.open')"
-            :send-label="t('transparency.requests.send')"
-            :refused-text="t('transparency.requests.refused')"
-            testid="transparency-request"
-        >
-            <CountedField
-                id="request-document"
-                v-model="form.document"
-                name="document"
-                :label="t('transparency.requests.document')"
-                :limit="kept?.document ?? 0"
-                :error="form.errors.document"
-                :disabled="form.processing"
-            />
-            <CountedField
-                id="request-purpose"
-                v-model="form.purpose"
-                name="purpose"
-                :label="t('transparency.requests.purpose')"
-                :limit="kept?.purpose ?? 0"
-                :error="form.errors.purpose"
-                :disabled="form.processing"
-                multiline
-            />
+        <!-- The form, once open, takes the whole width under the text -->
+        <div v-if="taken || open" :class="{ 'lg:flex lg:justify-between lg:gap-x-8': !open }">
+            <p v-if="taken" class="mt-1 min-w-0 text-sm text-base-secondary">
+                {{ t('transparency.requests.intro') }}
+            </p>
+            <BoardForm
+                v-model:open="open"
+                :form="form"
+                :url="taken ? url : undefined"
+                :too-long="tooLong"
+                :open-label="t('transparency.requests.open')"
+                :send-label="t('transparency.requests.send')"
+                :refused-text="t('transparency.requests.refused')"
+                button-beside
+                testid="transparency-request"
+            >
+                <CountedField
+                    id="request-document"
+                    v-model="form.document"
+                    name="document"
+                    :label="t('transparency.requests.document')"
+                    :hint="t('transparency.requests.documentHint')"
+                    :limit="kept?.document ?? 0"
+                    :error="form.errors.document"
+                    :disabled="form.processing"
+                />
+                <CountedField
+                    id="request-purpose"
+                    v-model="form.purpose"
+                    name="purpose"
+                    :label="t('transparency.requests.purpose')"
+                    :hint="t('transparency.requests.purposeHint')"
+                    optional
+                    :limit="kept?.purpose ?? 0"
+                    :error="form.errors.purpose"
+                    :disabled="form.processing"
+                    multiline
+                />
 
-            <p class="text-sm text-base-muted">{{ t('transparency.requests.noFiles') }}</p>
-        </BoardForm>
+                <p class="text-sm text-base-muted">{{ t('transparency.requests.noFiles') }}</p>
+            </BoardForm>
+        </div>
 
         <div v-if="taken || requests.length > 0" :class="taken || open ? 'mt-8' : 'mt-4'">
             <h3 v-if="taken || open" class="text-lg font-semibold text-base-primary">

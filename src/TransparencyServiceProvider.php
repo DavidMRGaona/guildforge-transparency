@@ -98,7 +98,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
 
     public const int DOWNLOADS_PER_HOUR = 300;
 
-    /** Requests for documentation: the board's notice when one arrives, the member's when it is closed */
+    /** Requests to the board: its notice when one arrives, the member's when it is closed */
     public const string MAIL_REQUESTS = 'transparency.requests';
 
     /** Documents and versions of the rules published, to the members: the bell, and mail only for whoever turns it on */
@@ -110,13 +110,13 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     /** Proposals for the agenda: the board's notice when one arrives, its author's when it is closed */
     public const string MAIL_PROPOSALS = 'transparency.proposals';
 
-    /** Mail subject type of a request for documentation */
+    /** Mail subject type of a request to the board */
     public const string SUBJECT_REQUEST = 'transparency.request';
 
     /** Mail subject type of a proposal for the agenda */
     public const string SUBJECT_PROPOSAL = 'transparency.proposal';
 
-    /** Name of the limiter of «Pedir documentación», per account */
+    /** Name of the limiter of «Preguntar a la junta», per account */
     public const string REQUESTS_LIMITER = 'transparency-requests';
 
     /** Requests one account may send in an hour and in a day */
@@ -269,7 +269,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * What the module keeps of an account: its requests for documentation, its proposals for the
+     * What the module keeps of an account: its requests to the board, its proposals for the
      * agenda and its positions on the board
      *
      * @return array<class-string<PersonalDataSourceInterface>>
@@ -340,7 +340,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Members ask for documents and whoever manages the portal answers them. Somebody who asked and
+     * Members send requests to the board and whoever manages the portal answers them. Somebody who asked and
      * is no longer a member is still told of the answer, so they keep the switch too: without it the
      * link of that mail to unsubscribe would not work.
      */

@@ -4,15 +4,20 @@ import { useI18n } from 'vue-i18n';
 import { codePoints } from '../utils/codePoints';
 
 /**
- * A text of a form of the portal with its label, how many characters are left and the server's
- * error, both announced with it. Counted in code points, as the server counts (a native maxlength
- * counts UTF-16 units), so nothing is cut while writing: the form is not sent while it is too long.
+ * A text of a form of the portal with its label, a line of help if it has one, how many characters are
+ * left and the server's error, all announced with it. Counted in code points, as the server counts (a
+ * native maxlength counts UTF-16 units), so nothing is cut while writing: the form is not sent while
+ * it is too long.
  */
 const props = defineProps<{
     /** Id of the field, unique in the page; its name is `name` */
     id: string;
     name: string;
     label: string;
+    /** Help read before writing, under the label */
+    hint?: string;
+    /** It may be left empty: its label says so */
+    optional?: boolean;
     limit: number;
     error?: string;
     disabled?: boolean;
@@ -32,13 +37,19 @@ const countText = computed(() =>
 );
 const over = computed(() => left.value < 0);
 const describedBy = computed(() =>
-    props.error ? `${props.id}-count ${props.id}-error` : `${props.id}-count`
+    [props.hint && 'hint', 'count', props.error && 'error']
+        .filter(Boolean)
+        .map((part) => `${props.id}-${part}`)
+        .join(' ')
 );
 </script>
 
 <template>
     <div>
         <label :for="id" class="block text-sm font-medium text-base-primary">{{ label }}</label>
+        <p v-if="hint" :id="`${id}-hint`" class="mt-0.5 text-sm text-base-secondary">
+            {{ hint }}
+        </p>
         <component
             :is="multiline ? 'textarea' : 'input'"
             :id="id"
@@ -46,7 +57,7 @@ const describedBy = computed(() =>
             :type="multiline ? undefined : 'text'"
             :rows="multiline ? 4 : undefined"
             :name="name"
-            required
+            :required="!optional"
             :disabled="disabled"
             :aria-invalid="!!error || over"
             :aria-describedby="describedBy"

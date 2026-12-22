@@ -76,11 +76,13 @@ export interface PortalGrantYear {
 
 export type DocumentRequestStatus = 'pending' | 'granted' | 'rejected';
 
-/** One of the member's own requests for documentation: never anybody else's */
+/** One of the member's own requests to the board: never anybody else's */
 export interface DocumentRequest {
     id: string;
+    /** What is needed: a document or some information */
     document: string;
-    purpose: string;
+    /** More details; null when none were given */
+    purpose: string | null;
     status: DocumentRequestStatus;
     /** The board's written answer, plain text */
     response: string | null;

@@ -37,19 +37,20 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
         private UpdateDay $updateDay,
     ) {}
 
-    public function submit(string $userId, string $document, string $purpose): string
+    public function submit(string $userId, string $document, ?string $purpose): string
     {
         $what = RequestText::line($document);
-        $why = RequestText::paragraphs($purpose, RequestText::PURPOSE_MAX_LENGTH);
+        $details = RequestText::paragraphs($purpose, RequestText::PURPOSE_MAX_LENGTH);
 
-        if ($what->isEmpty() || $why->isEmpty()) {
-            throw new InvalidArgumentException('A request needs the document asked for and what it is for.');
+        if ($what->isEmpty()) {
+            throw new InvalidArgumentException('A request says what is needed.');
         }
 
         $request = DocumentRequestModel::query()->create([
             'user_id' => $userId,
             'document' => $what->value,
-            'purpose' => $why->value,
+            // Empty without details: the column takes no null
+            'purpose' => $details->value,
             'status' => RequestStatus::Pending,
         ]);
 
@@ -108,7 +109,7 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
             ->map(fn (DocumentRequestModel $request): OwnDocumentRequestDTO => new OwnDocumentRequestDTO(
                 id: $request->id,
                 document: $request->document,
-                purpose: $request->purpose,
+                purpose: $request->details(),
                 status: $request->status->value,
                 response: $request->response,
                 createdAt: $this->timezone->iso($request->created_at) ?? '',

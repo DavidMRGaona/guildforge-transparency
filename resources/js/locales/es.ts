@@ -122,18 +122,21 @@ export default {
         requests: {
             refused:
                 'Tu solicitud no se ha enviado: ahora no se admiten solicitudes desde el portal. Lo que has escrito sigue aquí, por si quieres copiarlo.',
-            mineTitle: 'Tus solicitudes de documentación',
+            mineTitle: 'Tus solicitudes a la junta',
             closed: 'Ahora no se admiten solicitudes nuevas desde el portal. Aquí sigues viendo las que hiciste.',
-            title: 'Pedir documentación',
-            intro: 'Si necesitas un documento que no está publicado, pídeselo a la junta. Te responderá por escrito.',
-            open: 'Pedir documentación',
-            document: 'Documento que pides',
-            purpose: 'Para qué lo necesitas',
+            title: 'Preguntar a la junta',
+            intro: 'Pide un documento que no está publicado o la información que necesites sobre la asociación. La junta te responderá por escrito.',
+            open: 'Hacer una solicitud',
+            document: 'Qué necesitas',
+            documentHint:
+                'Por ejemplo: el acta de la asamblea de marzo de 2024, o cuánto se gastó en el local el año pasado.',
+            purpose: 'Más detalles (opcional)',
+            purposeHint: 'Si pides datos de otras personas, explica para qué los necesitas.',
             noFiles:
-                'El portal no envía ficheros: la junta te responde por escrito y, si procede, publica el documento.',
+                'El portal no envía ficheros: si te facilita un documento, la junta te dirá en su respuesta dónde está o cómo te lo entrega.',
             send: 'Enviar la solicitud',
             mine: 'Tus solicitudes',
-            none: 'Todavía no has pedido nada.',
+            none: 'Todavía no has hecho ninguna solicitud.',
             statuses: {
                 pending: 'Pendiente',
                 granted: 'Atendida',

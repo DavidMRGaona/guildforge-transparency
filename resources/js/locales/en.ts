@@ -122,18 +122,21 @@ export default {
         requests: {
             refused:
                 'Your request was not sent: the portal is not taking requests now. What you wrote is still here, in case you want to copy it.',
-            mineTitle: 'Your requests for documentation',
+            mineTitle: 'Your requests to the board',
             closed: 'The portal is not taking new requests now. The ones you made are still here.',
-            title: 'Ask for documentation',
-            intro: 'If you need a document that is not published, ask the board for it. They will answer you in writing.',
-            open: 'Ask for documentation',
-            document: 'Document you are asking for',
-            purpose: 'What you need it for',
+            title: 'Ask the board',
+            intro: 'Ask for a document that is not published or for the information you need about the association. The board will answer you in writing.',
+            open: 'Make a request',
+            document: 'What you need',
+            documentHint:
+                'For example: the minutes of the March 2024 assembly, or how much was spent on the premises last year.',
+            purpose: 'More details (optional)',
+            purposeHint: 'If you ask for data about other people, say what you need it for.',
             noFiles:
-                'The portal sends no files: the board answers in writing and, when it applies, publishes the document.',
+                'The portal sends no files: if the board gives you a document, its answer will say where it is or how you will get it.',
             send: 'Send the request',
             mine: 'Your requests',
-            none: 'You have not asked for anything yet.',
+            none: 'You have not made any request yet.',
             statuses: {
                 pending: 'Pending',
                 granted: 'Granted',

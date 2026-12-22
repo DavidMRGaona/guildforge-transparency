@@ -40,7 +40,7 @@ final class ListHeadingsTest extends ModuleTestCase
         yield 'board' => [BoardMemberResource::class, 'Cargos de la junta'];
         yield 'assemblies' => [AssemblyResource::class, 'Asambleas'];
         yield 'grants' => [GrantResource::class, 'Subvenciones'];
-        yield 'requests' => [DocumentRequestResource::class, 'Solicitudes de documentación'];
+        yield 'requests' => [DocumentRequestResource::class, 'Solicitudes a la junta'];
     }
 
     /**

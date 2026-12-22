@@ -385,7 +385,7 @@ final class AgendaProposalsTest extends ModuleTestCase
     {
         $member = $this->member();
 
-        // Neither forms with errors nor requests for documents count
+        // Neither forms with errors nor requests to the board count
         for ($i = 0; $i < TransparencyServiceProvider::PROPOSALS_PER_HOUR + 2; $i++) {
             $this->actingAs($member)->post(self::URL, ['point' => '', 'reason' => ''])->assertSessionHasErrors(['point', 'reason']);
         }

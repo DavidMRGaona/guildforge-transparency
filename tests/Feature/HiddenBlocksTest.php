@@ -36,7 +36,7 @@ use Tests\Support\Modules\ModuleTestCase;
 /**
  * Blocks hidden in the settings: neither worked out nor sent. Hiding is presentation only, so
  * published documents still open from their address and from the blocks that link them; the one
- * exception is «Pedir documentación», which the server stops taking.
+ * exception is «Preguntar a la junta», which the server stops taking.
  */
 final class HiddenBlocksTest extends ModuleTestCase
 {
