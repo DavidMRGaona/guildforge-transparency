@@ -23,10 +23,12 @@ Cuando llega una, quien tiene el permiso **Gestionar el portal de transparencia*
 4. Marca **Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse**.
 5. Pulsa **Atender** o **Rechazar**.
 
-La solicitud queda como **Atendida** o **Rechazada**. El socio recibe un aviso y, mientras siga siendo socio, lee la respuesta en el portal.
+La solicitud queda como **Atendida** o **Rechazada**. El socio recibe un aviso y lee la respuesta en el portal.
+
+Quien haya dejado de ser socio no puede abrir el portal, así que recibe la respuesta completa en el correo. Si tiene ese correo desactivado, la campana le dice que os la pida.
 
 > [!IMPORTANT]
-> El portal no envía ficheros. Antes de atender una solicitud, publica el documento o entrégalo por otra vía, y cuéntalo en la respuesta.
+> El portal no envía ficheros. Antes de atender una solicitud, publica el documento o entrégalo por otra vía, y cuéntalo en la respuesta. Quien ya no es socio tampoco puede abrir lo que publiques.
 
 > [!WARNING]
 > Revisa bien la respuesta antes de enviarla. Después no se puede cambiar, ni la solicitud volver a abrirse.

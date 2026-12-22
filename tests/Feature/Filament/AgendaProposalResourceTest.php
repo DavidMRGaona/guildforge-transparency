@@ -187,6 +187,10 @@ final class AgendaProposalResourceTest extends ModuleTestCase
         $this->assertStringNotContainsString('añádelo tú al orden del día', $description(AgendaProposalResource::REJECT_ACTION));
         foreach ([AgendaProposalResource::ACCEPT_ACTION, AgendaProposalResource::REJECT_ACTION] as $action) {
             $this->assertStringContainsString('no se puede cambiar', $description($action));
+            $this->assertStringContainsString('Quien ya no sea socio la recibe por correo', $description($action));
+        }
+        foreach (['accepted.description', 'rejected.description', 'response_helper'] as $key) {
+            $this->assertStringContainsString('no longer', trans('transparency::messages.proposals.panel.actions.'.$key, locale: 'en'));
         }
     }
 

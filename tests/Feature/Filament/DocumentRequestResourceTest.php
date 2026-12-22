@@ -183,6 +183,7 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         $description = $list->getMountedAction()?->getModalDescription();
         $this->assertIsString($description);
         $this->assertStringContainsString('no se puede cambiar', $description);
+        $this->assertStringContainsString('Quien ya no sea socio la recibe por correo', $description);
 
         foreach ([[], ['confirmation' => false]] as $unticked) {
             Livewire::test(ListDocumentRequests::class)
@@ -210,6 +211,7 @@ final class DocumentRequestResourceTest extends ModuleTestCase
 
             $this->assertStringContainsString('the answer cannot be changed nor the request opened again', $text);
         }
+        $this->assertStringContainsString('no longer a member gets it by email', (string) __('transparency::messages.requests.panel.actions.close_description', [], 'en'));
     }
 
     public function test_rejecting_closes_it_with_the_reason(): void
