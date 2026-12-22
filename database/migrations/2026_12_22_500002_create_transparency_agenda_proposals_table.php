@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Items members propose to the board for an agenda, with its written answer. The assembly each one
- * was sent for, if any, is kept twice: linked while it exists, and by its kind and date, so a
- * proposal still says which it was once the assembly is deleted.
+ * was sent for, if any, is kept twice: linked while it exists, and by its kind, date and
+ * status, so a proposal still says which it was once the assembly is deleted.
  */
 return new class extends Migration
 {
@@ -25,6 +25,7 @@ return new class extends Migration
             $table->foreignUuid('assembly_id')->nullable()->index()->constrained('transparency_assemblies')->nullOnDelete();
             $table->string('assembly_kind', 20)->nullable();
             $table->dateTime('assembly_held_at')->nullable();
+            $table->string('assembly_status', 20)->nullable();
             $table->string('status', 16)->default('pending');
             $table->text('response')->nullable();
             // Who closed it: kept as an id only, read as a public name when shown

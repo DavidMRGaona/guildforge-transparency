@@ -10,6 +10,7 @@ use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use InvalidArgumentException;
@@ -73,7 +74,8 @@ final class AgendaProposalsTest extends ModuleTestCase
             ->assertInertia(fn (Assert $page): Assert => $page->missingAll(['agendaProposals', 'proposalUrl', 'proposalLimits', 'proposalAssembly', 'statutesUrl']));
         $this->actingAs($member)->post(self::URL, $this->valid())
             ->assertRedirect(route('transparency.index'))
-            ->assertSessionHas('warning', __('transparency::messages.proposals.closed'))
+            // An error, so the page keeps what was written and says it was not sent
+            ->assertSessionHasErrors(['closed' => __('transparency::messages.proposals.closed')])
             ->assertSessionMissing('success');
         $this->actingAs($member)->postJson(self::URL, $this->valid())
             ->assertForbidden()
@@ -129,7 +131,8 @@ final class AgendaProposalsTest extends ModuleTestCase
                 'status' => 'pending',
                 'response' => null,
                 'assembly' => null,
-                'createdOn' => '15/02/2027',
+                'forComing' => true,
+                'createdOn' => '2027-02-15',
             ])
             ->where('proposalUrl', self::URL)
             ->where('proposalLimits', ['point' => 300, 'reason' => 1000])
@@ -148,14 +151,15 @@ final class AgendaProposalsTest extends ModuleTestCase
         $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
             ->where('proposalAssembly', ['name' => 'asamblea general ordinaria', 'day' => '2027-03-01', 'until' => '2027-02-20', 'open' => true]));
         $this->actingAs($member)->post(self::URL, $this->valid())
-            ->assertSessionHas('success', __('transparency::messages.proposals.sent_for', ['assembly' => 'asamblea general ordinaria', 'date' => '01/03/2027']));
+            ->assertSessionHas('success', __('transparency::messages.proposals.sent_for', ['assembly' => 'asamblea general ordinaria', 'date' => '1 de marzo de 2027']));
 
         $stored = AgendaProposalModel::query()->firstOrFail();
         $this->assertSame($assembly->id, $stored->assembly_id);
         $this->assertSame(AssemblyKind::Ordinary, $stored->assembly_kind);
         $this->assertEquals($assembly->held_at, $stored->assembly_held_at);
         $this->actingAs($member)->get('/transparencia')
-            ->assertInertia(fn (Assert $page): Assert => $page->where('agendaProposals.0.assembly', ['name' => 'asamblea general ordinaria', 'day' => '2027-03-01']));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('agendaProposals.0.assembly', ['name' => 'asamblea general ordinaria', 'day' => '2027-03-01', 'calledOff' => false])
+                ->where('agendaProposals.0.forComing', false));
 
         // A minute later it is still taken, for another assembly
         $this->travelTo(Carbon::parse('2027-02-21 00:01:00', 'Europe/Madrid'));
@@ -216,7 +220,7 @@ final class AgendaProposalsTest extends ModuleTestCase
         $this->assertSame(ProposalStatus::Pending, $stored->status);
     }
 
-    public function test_a_proposal_outlives_its_assembly_and_still_says_which_it_was(): void
+    public function test_a_proposal_outlives_its_assembly_and_says_when_it_is_not_held(): void
     {
         $assembly = $this->assembly();
         $member = $this->member();
@@ -225,15 +229,90 @@ final class AgendaProposalsTest extends ModuleTestCase
 
         // Moved: the day it is now
         $assembly->update(['held_at' => '2027-03-08 18:00:00']);
-        $moved = ['name' => 'asamblea general ordinaria', 'day' => '2027-03-08'];
+        $moved = ['name' => 'asamblea general ordinaria', 'day' => '2027-03-08', 'calledOff' => false];
         $this->assertSame($moved, $service->ownProposals($member->id)[0]->toArray()['assembly']);
 
+        // Told alike whether it was cancelled or deleted
         $assembly->update(['status' => AssemblyStatus::Cancelled]);
-        $this->assertSame($moved, $service->ownProposals($member->id)[0]->toArray()['assembly']);
+        $this->assertSame([...$moved, 'calledOff' => true], $service->ownProposals($member->id)[0]->toArray()['assembly']);
 
+        $assembly->update(['status' => AssemblyStatus::Called]);
         $assembly->delete();
         $this->assertNull($proposal->refresh()->assembly_id);
-        $this->assertSame($moved, $service->ownProposals($member->id)[0]->toArray()['assembly']);
+        $this->assertSame([...$moved, 'calledOff' => true], $service->ownProposals($member->id)[0]->toArray()['assembly']);
+    }
+
+    /**
+     * Deleting the record of an assembly that was held does not mean it was not
+     */
+    public function test_an_assembly_deleted_after_it_was_held_is_not_told_as_cancelled(): void
+    {
+        $assembly = $this->assembly();
+        $member = $this->member();
+        $this->proposal($member);
+        $this->travelTo($assembly->held_at->addDay());
+        $assembly->update(['status' => AssemblyStatus::Held]);
+        $assembly->delete();
+
+        $this->assertFalse(app(AgendaProposalServiceInterface::class)->ownProposals($member->id)[0]->assembly?->calledOff);
+    }
+
+    /**
+     * Hidden, the portal tells nothing of any assembly: neither the ones already named, nor that one
+     * was cancelled, nor that a proposal is for a coming one.
+     */
+    public function test_with_the_next_assembly_hidden_the_own_ones_name_none(): void
+    {
+        $assembly = $this->assembly();
+        $member = $this->member();
+        $this->proposal($member);
+        $assembly->update(['status' => AssemblyStatus::Cancelled]);
+        $this->proposal($member, 'Sin asamblea');
+        $this->takeProposals(true, PortalBlock::Assembly);
+
+        $response = $this->actingAs($member)->get('/transparencia');
+
+        $response->assertInertia(fn (Assert $page): Assert => $page
+            ->has('agendaProposals', 2)
+            ->where('agendaProposals.0.assembly', null)
+            ->where('agendaProposals.0.forComing', false)
+            ->where('agendaProposals.1.assembly', null)
+            ->where('agendaProposals.1.forComing', false));
+    }
+
+    /**
+     * Only the next one counts: a later assembly still open does not take what came late for it
+     */
+    public function test_with_the_time_of_the_first_assembly_over_a_later_one_open_does_not_take_them(): void
+    {
+        $this->assembly(['proposals_until' => '2027-02-14']);
+        $this->assembly(['held_at' => '2027-06-01 18:00:00', 'proposals_until' => '2027-05-20']);
+
+        $next = app(AgendaProposalServiceInterface::class)->nextAssembly();
+        $this->assertSame('2027-03-01', $next?->assembly->day);
+        $this->assertFalse($next->open);
+        $this->assertNull($this->proposal($this->member())->assembly_id);
+    }
+
+    /**
+     * Held until the proposal is saved, so the assembly it names cannot be deleted meanwhile
+     */
+    public function test_the_assembly_is_locked_while_the_proposal_is_saved(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Only PostgreSQL locks rows.');
+        }
+
+        $this->assembly();
+        $member = $this->member();
+        DB::enableQueryLog();
+        $this->proposal($member);
+
+        $locking = array_filter(
+            DB::getQueryLog(),
+            static fn (array $query): bool => str_contains((string) $query['query'], 'transparency_assemblies') && str_ends_with((string) $query['query'], 'for share'),
+        );
+        $this->assertCount(1, $locking);
     }
 
     public function test_the_statutes_are_linked_only_with_a_version_in_force(): void
@@ -272,8 +351,10 @@ final class AgendaProposalsTest extends ModuleTestCase
             $this->actingAs($member)->post(self::URL, $input)->assertSessionHasErrors(['point', 'reason']);
         }
 
-        // Only invisible characters is empty
-        $this->actingAs($member)->post(self::URL, ['point' => "\u{202E}\u{200B}\u{0007}", 'reason' => 'x'])->assertSessionHasErrors(['point']);
+        // Only invisible characters is empty, and so are marks with nothing under them
+        foreach (["\u{202E}\u{200B}\u{0007}", "\u{FE0F}", "\u{0301}"] as $invisible) {
+            $this->actingAs($member)->post(self::URL, ['point' => $invisible, 'reason' => 'x'])->assertSessionHasErrors(['point']);
+        }
         $this->actingAs($member)->post(self::URL, ['point' => 'Mesas', 'reason' => "\u{200B}\n\u{2060}"])->assertSessionHasErrors(['reason']);
         $this->actingAs($member)->postJson(self::URL, ['point' => ['x'], 'reason' => 7])->assertUnprocessable();
         $this->assertSame(0, AgendaProposalModel::query()->count());

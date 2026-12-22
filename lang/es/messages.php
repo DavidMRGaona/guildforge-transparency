@@ -330,7 +330,7 @@ return [
             'online_url' => 'Opcional si hay lugar. Solo direcciones https://.',
             'agenda' => 'Un punto en cada campo, en orden y sin formato. Hasta :max puntos.',
             'notice' => 'Opcional. Un documento de tipo convocatoria del archivo; los socios solo lo ven si está publicado.',
-            'proposals_until' => 'Opcional. Hasta ese día, incluido, las propuestas de los socios son para esta asamblea; después se siguen recibiendo, pero para una próxima. Solo se usa si las propuestas están activadas en los ajustes de Transparencia.',
+            'proposals_until' => 'Opcional. Hasta el final de ese día, las propuestas son para esta asamblea (si es el mismo de la asamblea, hasta que empiece); después, para una próxima. Solo cuenta para la próxima convocada, con las propuestas activadas y «Próxima asamblea» visible en los ajustes.',
             'status' => 'El portal muestra la próxima asamblea convocada y, con sus actas, las celebradas. Marcarla como celebrada no avisa a los socios. Para desconvocarla, usa la acción «Desconvocar».',
         ],
         'status_changed_meanwhile' => 'Alguien cambió el estado de la asamblea mientras la editabas: se han guardado los demás cambios, pero el estado se queda como está ahora. Revísalo.',
@@ -502,7 +502,7 @@ return [
             ],
         ],
         'panel' => [
-            'navigation' => 'Propuestas para el orden del día',
+            'navigation' => 'Propuestas',
             'model' => [
                 'singular' => 'propuesta para el orden del día',
                 'plural' => 'propuestas para el orden del día',

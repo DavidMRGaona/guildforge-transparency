@@ -22,6 +22,11 @@ final readonly class NextProposalAssemblyDTO
      */
     public function toArray(): array
     {
-        return [...$this->assembly->toArray(), 'until' => $this->until, 'open' => $this->open];
+        return [
+            'name' => $this->assembly->name,
+            'day' => $this->assembly->day,
+            'until' => $this->until,
+            'open' => $this->open,
+        ];
     }
 }

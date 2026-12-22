@@ -72,6 +72,21 @@ final class AgendaProposalNoticesTest extends ModuleTestCase
     }
 
     /**
+     * Neither the bell nor the mail tells somebody of the board of what they wrote themselves
+     */
+    public function test_whoever_manages_the_portal_is_not_told_of_their_own(): void
+    {
+        Notification::fake();
+        $author = $this->manager();
+        $other = $this->manager();
+
+        $this->proposal($author);
+
+        Notification::assertSentTo($other, AgendaItemProposedNotification::class);
+        Notification::assertNotSentTo($author, AgendaItemProposedNotification::class);
+    }
+
+    /**
      * Told in the bell for real: the rest of the board have nothing left to do once somebody closes it
      */
     public function test_closing_it_leaves_the_boards_notices_read(): void

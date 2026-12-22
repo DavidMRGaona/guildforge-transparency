@@ -16,16 +16,18 @@ final readonly class OwnAgendaProposalDTO
         public string $reason,
         public string $status,
         public ?string $response,
-        /** Null when it was sent for no assembly in particular */
+        /** Null when it was sent for none in particular, or while the portal does not show the next assembly */
         public ?ProposalAssemblyDTO $assembly,
-        /** Display-zone day, written out */
+        /** It was sent for a coming assembly, none called then, and the portal may say so */
+        public bool $forComing,
+        /** Display-zone day, `Y-m-d` */
         public string $createdOn,
         /** Display-zone day of the last change to it (sent or closed), `Y-m-d`; never sent with it */
         public ?string $updatedOn = null,
     ) {}
 
     /**
-     * @return array{id: string, point: string, reason: string, status: string, response: string|null, assembly: array{name: string, day: string}|null, createdOn: string}
+     * @return array{id: string, point: string, reason: string, status: string, response: string|null, assembly: array{name: string, day: string, calledOff: bool}|null, forComing: bool, createdOn: string}
      */
     public function toArray(): array
     {
@@ -36,6 +38,7 @@ final readonly class OwnAgendaProposalDTO
             'status' => $this->status,
             'response' => $this->response,
             'assembly' => $this->assembly?->toArray(),
+            'forComing' => $this->forComing,
             'createdOn' => $this->createdOn,
         ];
     }

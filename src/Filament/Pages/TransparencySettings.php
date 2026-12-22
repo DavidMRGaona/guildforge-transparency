@@ -267,7 +267,10 @@ final class TransparencySettings extends Page implements HasForms
      */
     private function labels(array $keys): string
     {
-        $labels = ['introduction' => __('transparency::messages.settings.fields.introduction')];
+        $labels = [
+            'introduction' => __('transparency::messages.settings.fields.introduction'),
+            PortalSettingsDTO::TAKE_PROPOSALS => __('transparency::messages.settings.fields.take_proposals'),
+        ];
 
         foreach (PortalBlock::cases() as $block) {
             $labels[$block->settingKey()] = $block->label();

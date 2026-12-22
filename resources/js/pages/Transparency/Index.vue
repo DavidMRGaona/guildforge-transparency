@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
-import { usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import { useNotifications } from '@/composables/useNotifications';
 import AgendaProposals from '../../components/AgendaProposals.vue';
 import AssociationSection from '../../components/AssociationSection.vue';
 import BlockUpdated from '../../components/BlockUpdated.vue';
@@ -77,10 +74,10 @@ withDefaults(
         figures: undefined,
         grants: () => [],
         documents: undefined,
-        documentRequests: undefined,
+        documentRequests: () => [],
         requestLimits: undefined,
         requestUrl: undefined,
-        agendaProposals: undefined,
+        agendaProposals: () => [],
         proposalLimits: undefined,
         proposalUrl: undefined,
         proposalAssembly: null,
@@ -90,19 +87,6 @@ withDefaults(
 );
 
 const { t } = useI18n();
-const page = usePage<{ flash?: { success?: string } }>();
-const notifications = useNotifications();
-
-// The layout only shows warnings: that a request or a proposal was sent is said here
-watch(
-    () => page.props.flash?.success,
-    (message) => {
-        if (message) {
-            notifications.success(message);
-        }
-    },
-    { immediate: true }
-);
 </script>
 
 <template>
@@ -167,8 +151,8 @@ watch(
 
             <DocumentsBlock v-if="documents" :groups="documents" :updated-on="updates.documents" />
 
+            <!-- Always there, each one decides whether it draws anything: a form being written outlives its block -->
             <DocumentRequests
-                v-if="documentRequests"
                 :requests="documentRequests"
                 :limits="requestLimits"
                 :url="requestUrl"
@@ -176,7 +160,6 @@ watch(
             />
 
             <AgendaProposals
-                v-if="agendaProposals"
                 :proposals="agendaProposals"
                 :limits="proposalLimits"
                 :url="proposalUrl"

@@ -23,7 +23,7 @@ final class ProposalRules
     /** The item in one line, empty when nothing visible is left; `$maxLength` in code points */
     public static function point(string $text, int $maxLength = self::POINT_MAX_LENGTH): string
     {
-        return OneLineText::clean($text, $maxLength);
+        return VisibleText::orEmpty(OneLineText::clean($text, $maxLength));
     }
 
     /** Why, in paragraphs, empty when nothing is left */

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\ProposalStatus;
 
 /**
@@ -21,8 +22,9 @@ use Modules\Transparency\Domain\Enums\ProposalStatus;
  * @property string $point
  * @property string $reason
  * @property string|null $assembly_id the assembly it was sent for, while it exists
- * @property AssemblyKind|null $assembly_kind the kind and the instant of that assembly, for when it no longer does
+ * @property AssemblyKind|null $assembly_kind the kind, the instant and the status of that assembly, for when it no longer does
  * @property Carbon|null $assembly_held_at
+ * @property AssemblyStatus|null $assembly_status
  * @property ProposalStatus $status
  * @property string|null $response
  * @property string|null $closed_by
@@ -49,7 +51,7 @@ final class AgendaProposalModel extends Model
      */
     protected $fillable = [
         'user_id', 'point', 'reason', 'assembly_id', 'assembly_kind', 'assembly_held_at',
-        'status', 'response', 'closed_by', 'closed_at',
+        'assembly_status', 'status', 'response', 'closed_by', 'closed_at',
     ];
 
     /**
@@ -60,6 +62,7 @@ final class AgendaProposalModel extends Model
         return [
             'assembly_kind' => AssemblyKind::class,
             'assembly_held_at' => 'datetime',
+            'assembly_status' => AssemblyStatus::class,
             'status' => ProposalStatus::class,
             'closed_at' => 'datetime',
         ];
@@ -78,6 +81,17 @@ final class AgendaProposalModel extends Model
         return $this->assembly_kind instanceof AssemblyKind && $this->assembly_held_at instanceof Carbon
             ? new AssemblyModel(['kind' => $this->assembly_kind, 'held_at' => $this->assembly_held_at])
             : null;
+    }
+
+    /**
+     * It was sent for an assembly that is not going to be held: cancelled, or deleted. One deleted
+     * after it was held is not said to be cancelled.
+     */
+    public function isAssemblyCalledOff(): bool
+    {
+        return $this->assembly instanceof AssemblyModel
+            ? $this->assembly->status === AssemblyStatus::Cancelled
+            : $this->assembly_kind instanceof AssemblyKind && $this->assembly_status !== AssemblyStatus::Held;
     }
 
     /**

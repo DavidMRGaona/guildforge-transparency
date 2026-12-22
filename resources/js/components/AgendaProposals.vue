@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import BaseButton from '@/components/ui/BaseButton.vue';
 import AnsweredItem from './AnsweredItem.vue';
+import BoardForm from './BoardForm.vue';
 import CountedField from './CountedField.vue';
 import PortalSection from './PortalSection.vue';
 import { formatCalendarDay } from '../utils/calendarDay';
 import { codePoints } from '../utils/codePoints';
+import { lastKnown } from '../utils/lastKnown';
 import type {
     AgendaProposal,
     AgendaProposalAssembly,
@@ -18,7 +19,8 @@ import type {
 /**
  * «Proponer un punto para el orden del día»: the member suggests an item to the board, told which
  * assembly it would be for, and reads below only their own with the board's written answer. It says
- * it is a suggestion and leads to the statutes, which are what sets the procedure.
+ * it is a suggestion and leads to the statutes, which are what sets the procedure. Nothing is drawn
+ * while they are not taken, but for the ones already sent and a form somebody is writing.
  */
 const props = defineProps<{
     proposals: AgendaProposal[];
@@ -36,7 +38,7 @@ const { t, locale } = useI18n();
 
 const taken = computed(() => props.limits !== undefined && props.url !== undefined);
 const open = ref(false);
-const pointField = ref<InstanceType<typeof CountedField> | null>(null);
+const kept = lastKnown(() => props.limits);
 const form = useForm({ point: '', reason: '' });
 
 const tones: Record<AgendaProposalStatus, 'waiting' | 'yes' | 'no'> = {
@@ -59,6 +61,10 @@ const destination = computed(() => {
         return t('transparency.proposals.forNext', named);
     }
 
+    if (next.open && next.until === next.day) {
+        return t('transparency.proposals.forNextUntilStart', named);
+    }
+
     return t(next.open ? 'transparency.proposals.forNextUntil' : 'transparency.proposals.tooLate', {
         ...named,
         until: formatCalendarDay(next.until, locale.value),
@@ -67,56 +73,51 @@ const destination = computed(() => {
 
 const tooLong = computed(
     () =>
-        codePoints(form.point) > (props.limits?.point ?? 0) ||
-        codePoints(form.reason) > (props.limits?.reason ?? 0)
+        codePoints(form.point) > (kept.value?.point ?? 0) ||
+        codePoints(form.reason) > (kept.value?.reason ?? 0)
 );
 
 function details(proposal: AgendaProposal): string {
-    return proposal.assembly === null
-        ? t('transparency.proposals.sentForComing', { date: proposal.createdOn })
-        : t('transparency.proposals.sentFor', {
-              date: proposal.createdOn,
-              assembly: proposal.assembly.name,
-              day: formatCalendarDay(proposal.assembly.day, locale.value),
-          });
-}
+    const date = formatCalendarDay(proposal.createdOn, locale.value);
 
-async function show(): Promise<void> {
-    open.value = true;
-    await nextTick();
-    pointField.value?.focus();
-}
-
-function cancel(): void {
-    form.reset();
-    form.clearErrors();
-    open.value = false;
-}
-
-function submit(): void {
-    if (tooLong.value || props.url === undefined) {
-        return;
+    if (proposal.assembly === null) {
+        return t(
+            proposal.forComing
+                ? 'transparency.proposals.sentForComing'
+                : 'transparency.proposals.sentOn',
+            { date }
+        );
     }
 
-    form.post(props.url, {
-        preserveScroll: true,
-        onSuccess: () => {
-            form.reset();
-            open.value = false;
-        },
-    });
+    return t(
+        proposal.assembly.calledOff
+            ? 'transparency.proposals.sentForCalledOff'
+            : 'transparency.proposals.sentFor',
+        {
+            date,
+            assembly: proposal.assembly.name,
+            day: formatCalendarDay(proposal.assembly.day, locale.value),
+        }
+    );
 }
 </script>
 
 <template>
     <PortalSection
+        v-if="taken || open || proposals.length > 0"
         heading-id="transparency-proposals-title"
-        :title="t(taken ? 'transparency.proposals.title' : 'transparency.proposals.mineTitle')"
-        :intro="t(taken ? 'transparency.proposals.intro' : 'transparency.proposals.closed')"
+        :title="
+            t(taken || open ? 'transparency.proposals.title' : 'transparency.proposals.mineTitle')
+        "
+        :intro="
+            taken || !open
+                ? t(taken ? 'transparency.proposals.intro' : 'transparency.proposals.closed')
+                : undefined
+        "
         :updated-on="updatedOn"
         data-testid="transparency-proposals"
     >
-        <template v-if="limits && url">
+        <template v-if="taken">
             <p class="mt-4 text-base text-base-primary" data-testid="transparency-proposal-for">
                 {{ destination }}
             </p>
@@ -130,53 +131,42 @@ function submit(): void {
                     >{{ t('transparency.rules.block.read.statutes') }}</Link
                 >
             </p>
-
-            <div v-if="!open" class="mt-4">
-                <BaseButton data-testid="transparency-proposal-open" @click="show">
-                    {{ t('transparency.proposals.open') }}
-                </BaseButton>
-            </div>
-
-            <form v-else class="mt-4 space-y-4" novalidate @submit.prevent="submit">
-                <CountedField
-                    id="proposal-point"
-                    ref="pointField"
-                    v-model="form.point"
-                    name="point"
-                    :label="t('transparency.proposals.point')"
-                    :limit="limits.point"
-                    :error="form.errors.point"
-                    :disabled="form.processing"
-                />
-                <CountedField
-                    id="proposal-reason"
-                    v-model="form.reason"
-                    name="reason"
-                    :label="t('transparency.proposals.reason')"
-                    :limit="limits.reason"
-                    :error="form.errors.reason"
-                    :disabled="form.processing"
-                    multiline
-                />
-
-                <div class="flex flex-wrap gap-3">
-                    <BaseButton
-                        type="submit"
-                        :loading="form.processing"
-                        :disabled="tooLong"
-                        data-testid="transparency-proposal-send"
-                    >
-                        {{ t('transparency.proposals.send') }}
-                    </BaseButton>
-                    <BaseButton variant="ghost" :disabled="form.processing" @click="cancel">
-                        {{ t('transparency.form.cancel') }}
-                    </BaseButton>
-                </div>
-            </form>
         </template>
 
-        <div :class="taken ? 'mt-8' : 'mt-4'">
-            <h3 v-if="taken" class="text-lg font-semibold text-base-primary">
+        <BoardForm
+            v-if="taken || open"
+            v-model:open="open"
+            :form="form"
+            :url="taken ? url : undefined"
+            :too-long="tooLong"
+            :open-label="t('transparency.proposals.open')"
+            :send-label="t('transparency.proposals.send')"
+            :refused-text="t('transparency.proposals.refused')"
+            testid="transparency-proposal"
+        >
+            <CountedField
+                id="proposal-point"
+                v-model="form.point"
+                name="point"
+                :label="t('transparency.proposals.point')"
+                :limit="kept?.point ?? 0"
+                :error="form.errors.point"
+                :disabled="form.processing"
+            />
+            <CountedField
+                id="proposal-reason"
+                v-model="form.reason"
+                name="reason"
+                :label="t('transparency.proposals.reason')"
+                :limit="kept?.reason ?? 0"
+                :error="form.errors.reason"
+                :disabled="form.processing"
+                multiline
+            />
+        </BoardForm>
+
+        <div v-if="taken || proposals.length > 0" :class="taken || open ? 'mt-8' : 'mt-4'">
+            <h3 v-if="taken || open" class="text-lg font-semibold text-base-primary">
                 {{ t('transparency.proposals.mine') }}
             </h3>
             <p

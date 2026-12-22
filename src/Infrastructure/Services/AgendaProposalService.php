@@ -78,6 +78,7 @@ final readonly class AgendaProposalService implements AgendaProposalServiceInter
                 'assembly_id' => $assembly?->id,
                 'assembly_kind' => $assembly?->kind,
                 'assembly_held_at' => $assembly?->held_at,
+                'assembly_status' => $assembly?->status,
                 'status' => ProposalStatus::Pending,
             ]);
         });
@@ -175,17 +176,23 @@ final readonly class AgendaProposalService implements AgendaProposalServiceInter
         return $until === null || $until >= $this->timezone->today()->format('Y-m-d');
     }
 
-    private function named(AssemblyModel $assembly): ProposalAssemblyDTO
+    private function named(AssemblyModel $assembly, bool $calledOff = false): ProposalAssemblyDTO
     {
         return new ProposalAssemblyDTO(
             name: Str::lcfirst($assembly->kind->title()),
             day: $this->timezone->toDisplay($assembly->held_at)->format('Y-m-d'),
+            calledOff: $calledOff,
         );
     }
 
+    /**
+     * With the next assembly hidden from the portal its name and date are not told here either: it
+     * may be one members have not been told of, or its date may have changed since.
+     */
     private function toOwn(AgendaProposalModel $proposal): OwnAgendaProposalDTO
     {
-        $assembly = $proposal->intendedAssembly();
+        $shown = $this->settings->shows(PortalBlock::Assembly);
+        $assembly = $shown ? $proposal->intendedAssembly() : null;
 
         return new OwnAgendaProposalDTO(
             id: $proposal->id,
@@ -193,8 +200,9 @@ final readonly class AgendaProposalService implements AgendaProposalServiceInter
             reason: $proposal->reason,
             status: $proposal->status->value,
             response: $proposal->response,
-            assembly: $assembly instanceof AssemblyModel ? $this->named($assembly) : null,
-            createdOn: $proposal->created_at === null ? '' : $this->timezone->format($proposal->created_at, 'd/m/Y'),
+            assembly: $assembly instanceof AssemblyModel ? $this->named($assembly, $proposal->isAssemblyCalledOff()) : null,
+            forComing: $shown && ! $assembly instanceof AssemblyModel,
+            createdOn: $proposal->created_at === null ? '' : $this->timezone->format($proposal->created_at, 'Y-m-d'),
             updatedOn: $this->updateDay->of($proposal->created_at, $proposal->closed_at),
         );
     }
@@ -220,8 +228,9 @@ final readonly class AgendaProposalService implements AgendaProposalServiceInter
         }
 
         try {
-            // The notice names the author as its actor, so the bell never keeps one to that same account
-            $recipients = $this->holders->usersWhoCan(TransparencyPermissions::MANAGE);
+            // Whoever manages the portal is not told, by the bell nor by mail, of what they wrote themselves
+            $recipients = $this->holders->usersWhoCan(TransparencyPermissions::MANAGE)
+                ->reject(static fn (UserModel $holder): bool => $holder->id === $proposal->user_id);
 
             if ($recipients->isNotEmpty()) {
                 Notification::send($recipients, AgendaItemProposedNotification::forProposal($proposal));

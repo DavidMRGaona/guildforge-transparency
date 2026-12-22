@@ -80,10 +80,14 @@ export default {
         form: {
             left: 'Te queda {count} carácter | Te quedan {count} caracteres',
             over: 'Te sobra {count} carácter | Te sobran {count} caracteres',
+            tooLong: 'El texto es demasiado largo: acórtalo para poder enviarlo.',
+            discard: 'Descartar',
             cancel: 'Cancelar',
             response: 'Respuesta de la junta',
         },
         proposals: {
+            refused:
+                'Tu propuesta no se ha enviado: ahora no se admiten propuestas desde el portal. Lo que has escrito sigue aquí, por si quieres copiarlo.',
             mineTitle: 'Tus propuestas para el orden del día',
             closed: 'Ahora no se admiten propuestas nuevas desde el portal. Aquí sigues viendo las que hiciste.',
             title: 'Proponer un punto para el orden del día',
@@ -91,6 +95,8 @@ export default {
             forNext: 'Tu propuesta será para la {assembly} del {date}.',
             forNextUntil:
                 'Tu propuesta será para la {assembly} del {date}. Puedes enviarla hasta el {until}, incluido.',
+            forNextUntilStart:
+                'Tu propuesta será para la {assembly} del {date}. Puedes enviarla hasta que empiece.',
             tooLate:
                 'El plazo para proponer puntos para la {assembly} del {date} terminó el {until}. Tu propuesta será para una próxima asamblea.',
             forComing: 'Tu propuesta será para una próxima asamblea.',
@@ -102,7 +108,9 @@ export default {
             send: 'Enviar la propuesta',
             mine: 'Tus propuestas',
             none: 'Todavía no has propuesto nada.',
+            sentOn: 'Enviada el {date}',
             sentFor: 'Enviada el {date} para la {assembly} del {day}',
+            sentForCalledOff: 'Enviada el {date} para la {assembly} del {day} (desconvocada)',
             sentForComing: 'Enviada el {date} para una próxima asamblea',
             statuses: {
                 pending: 'Pendiente',
@@ -111,6 +119,8 @@ export default {
             },
         },
         requests: {
+            refused:
+                'Tu solicitud no se ha enviado: ahora no se admiten solicitudes desde el portal. Lo que has escrito sigue aquí, por si quieres copiarlo.',
             mineTitle: 'Tus solicitudes de documentación',
             closed: 'Ahora no se admiten solicitudes nuevas desde el portal. Aquí sigues viendo las que hiciste.',
             title: 'Pedir documentación',

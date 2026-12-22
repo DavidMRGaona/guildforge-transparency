@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Http\Controllers;
 
-use DateTimeImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Date;
 use Modules\Transparency\Application\DTOs\ProposalAssemblyDTO;
 use Modules\Transparency\Application\Services\AgendaProposalServiceInterface;
 use Modules\Transparency\Http\Requests\StoreAgendaProposalRequest;
@@ -31,7 +31,7 @@ final class AgendaProposalController extends Controller
             ->with('success', $assembly instanceof ProposalAssemblyDTO
                 ? __('transparency::messages.proposals.sent_for', [
                     'assembly' => $assembly->name,
-                    'date' => new DateTimeImmutable($assembly->day)->format('d/m/Y'),
+                    'date' => Date::parse($assembly->day)->isoFormat('LL'),
                 ])
                 : __('transparency::messages.proposals.sent'));
     }

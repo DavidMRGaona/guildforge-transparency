@@ -330,7 +330,7 @@ return [
             'online_url' => 'Optional when there is a place. https:// addresses only.',
             'agenda' => 'One item in each field, in order and without formatting. Up to :max items.',
             'notice' => 'Optional. A notice from the archive; members only see it when it is published.',
-            'proposals_until' => 'Optional. Until that day, included, members\' proposals are for this assembly; afterwards they are still taken, but for a coming one. Only used when proposals are turned on in the Transparency settings.',
+            'proposals_until' => 'Optional. Until the end of that day, proposals are for this assembly (if it is the day of the assembly, until it starts); afterwards, for a coming one. It only counts for the next one called, with proposals turned on and “Next assembly” shown in the settings.',
             'status' => 'The portal shows the next called assembly and, with their minutes, those already held. Marking it as held does not notify members. To cancel it, use the “Cancel” action.',
         ],
         'status_changed_meanwhile' => 'Somebody changed the status of the assembly while you were editing it: your other changes were saved, but the status stays as it is now. Please check it.',
@@ -502,7 +502,7 @@ return [
             ],
         ],
         'panel' => [
-            'navigation' => 'Proposals for the agenda',
+            'navigation' => 'Proposals',
             'model' => [
                 'singular' => 'proposal for the agenda',
                 'plural' => 'proposals for the agenda',

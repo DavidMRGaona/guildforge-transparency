@@ -155,9 +155,9 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
         }
 
         try {
-            // The notice names the member as its actor, so the bell never keeps a notice to the same
-            // account: no need to leave them out here
-            $recipients = $this->holders->usersWhoCan(TransparencyPermissions::MANAGE);
+            // Whoever manages the portal is not told, by the bell nor by mail, of what they asked for themselves
+            $recipients = $this->holders->usersWhoCan(TransparencyPermissions::MANAGE)
+                ->reject(static fn (UserModel $holder): bool => $holder->id === $request->user_id);
 
             if ($recipients->isNotEmpty()) {
                 Notification::send($recipients, DocumentRequestedNotification::forRequest($request));

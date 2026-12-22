@@ -103,9 +103,11 @@ export interface AgendaProposal {
     status: AgendaProposalStatus;
     /** The board's written answer */
     response: string | null;
-    /** The assembly it was sent for, its name written to go inside a sentence; null for none in particular */
-    assembly: { name: string; day: string } | null;
-    /** Day it was sent, as the server writes it in the site's display zone */
+    /** The assembly it was sent for, its name written to go inside a sentence; null when it is not told */
+    assembly: { name: string; day: string; calledOff: boolean } | null;
+    /** Sent for a coming assembly, with none called then */
+    forComing: boolean;
+    /** Day it was sent, `YYYY-MM-DD` */
     createdOn: string;
 }
 

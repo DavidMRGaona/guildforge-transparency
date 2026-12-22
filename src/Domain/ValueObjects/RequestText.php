@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Domain\ValueObjects;
 
 use App\Domain\Text\LinkedPlainText;
+use Modules\Transparency\Domain\VisibleText;
 
 /**
  * A text people write in a request for documentation or in its answer: plain text, never HTML.
@@ -44,12 +45,9 @@ final readonly class RequestText
         return $this->value === '';
     }
 
-    /**
-     * Zero-width characters stay inside a text (they join emoji), but alone they are no text
-     */
     private static function visible(string $text): self
     {
-        return new self(preg_match('/[^\p{Cc}\p{Cf}\p{Z}\p{M}]/u', $text) === 1 ? $text : '');
+        return new self(VisibleText::orEmpty($text));
     }
 
     private static function clean(?string $text): string

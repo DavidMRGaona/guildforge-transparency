@@ -13,13 +13,15 @@ final readonly class ProposalAssemblyDTO
     public function __construct(
         public string $name,
         public string $day,
+        /** It is not going to be held: cancelled, or deleted without having been held */
+        public bool $calledOff = false,
     ) {}
 
     /**
-     * @return array{name: string, day: string}
+     * @return array{name: string, day: string, calledOff: bool}
      */
     public function toArray(): array
     {
-        return ['name' => $this->name, 'day' => $this->day];
+        return ['name' => $this->name, 'day' => $this->day, 'calledOff' => $this->calledOff];
     }
 }

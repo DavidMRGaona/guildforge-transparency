@@ -82,8 +82,8 @@ final class AssemblyModel extends Model
     /**
      * Every change of date, time, place or link raises the sequence in the same save (iCalendar's SEQUENCE,
      * as the core's events do, core#1027), so a calendar importing the file again updates its copy.
-     * Deleted, the proposals sent for it keep its kind and date as they are now: moved since, they
-     * would name the day it no longer had.
+     * Deleted, the proposals sent for it keep its kind, date and status as they are now: moved since,
+     * they would name the day it no longer had.
      */
     protected static function booted(): void
     {
@@ -97,6 +97,7 @@ final class AssemblyModel extends Model
             AgendaProposalModel::query()->where('assembly_id', $assembly->id)->update([
                 'assembly_kind' => $assembly->getRawOriginal('kind'),
                 'assembly_held_at' => $assembly->getRawOriginal('held_at'),
+                'assembly_status' => $assembly->getRawOriginal('status'),
             ]);
         });
     }

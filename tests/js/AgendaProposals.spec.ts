@@ -7,7 +7,7 @@ import type { AgendaProposal, AgendaProposalAssembly } from '../../resources/js/
 
 // What the Inertia stand-in records (tests/js/setup.ts)
 const recorded = inertia as unknown as {
-    __posts: { url: string; options: { onSuccess?: () => void } }[];
+    __posts: { url: string; options: { onSuccess?: (page: { props: object }) => void } }[];
     __forms: { errors: Record<string, string>; point: string }[];
 };
 
@@ -20,7 +20,8 @@ const proposal: AgendaProposal = {
     status: 'pending',
     response: null,
     assembly: null,
-    createdOn: '15/02/2027',
+    forComing: true,
+    createdOn: '2027-02-15',
 };
 
 function next(overrides: Partial<AgendaProposalAssembly> = {}): AgendaProposalAssembly {
@@ -45,6 +46,10 @@ describe('AgendaProposals', () => {
         [
             next({ until: '2027-02-20' }),
             'Tu propuesta será para la asamblea general ordinaria del 1 de marzo de 2027. Puedes enviarla hasta el 20 de febrero de 2027, incluido.',
+        ],
+        [
+            next({ until: '2027-03-01' }),
+            'Tu propuesta será para la asamblea general ordinaria del 1 de marzo de 2027. Puedes enviarla hasta que empiece.',
         ],
         [
             next({ until: '2027-02-20', open: false }),
@@ -79,7 +84,12 @@ describe('AgendaProposals', () => {
                         id: 'b',
                         status: 'accepted',
                         response: 'La <i>llevaremos</i>.',
-                        assembly: { name: 'asamblea general ordinaria', day: '2027-03-01' },
+                        assembly: {
+                            name: 'asamblea general ordinaria',
+                            day: '2027-03-01',
+                            calledOff: false,
+                        },
+                        forComing: false,
                     },
                 ],
             },
@@ -89,7 +99,9 @@ describe('AgendaProposals', () => {
         expect(items).toHaveLength(2);
         expect(items[0]?.text()).toContain('<b>Mesas</b> nuevas');
         expect(items[0]?.find('b').exists()).toBe(false);
-        expect(items[0]?.text()).toContain('Enviada el 15/02/2027 para una próxima asamblea');
+        expect(items[0]?.text()).toContain(
+            'Enviada el 15 de febrero de 2027 para una próxima asamblea'
+        );
         expect(items[0]?.get('[data-testid="transparency-proposal-status"]').text()).toBe(
             'Pendiente'
         );
@@ -97,7 +109,7 @@ describe('AgendaProposals', () => {
             false
         );
         expect(items[1]?.text()).toContain(
-            'Enviada el 15/02/2027 para la asamblea general ordinaria del 1 de marzo de 2027'
+            'Enviada el 15 de febrero de 2027 para la asamblea general ordinaria del 1 de marzo de 2027'
         );
         expect(items[1]?.get('[data-testid="transparency-proposal-status"]').text()).toBe(
             'Aceptada'
@@ -105,6 +117,28 @@ describe('AgendaProposals', () => {
         expect(items[1]?.get('[data-testid="transparency-proposal-response"]').text()).toContain(
             'La <i>llevaremos</i>.'
         );
+    });
+
+    it('says that the assembly was cancelled and, with the next one hidden, only the day it was sent', () => {
+        const details = (overrides: Partial<AgendaProposal>): string =>
+            mount(AgendaProposals, {
+                props: { ...taken, proposals: [{ ...proposal, forComing: false, ...overrides }] },
+            })
+                .get('[data-testid="transparency-proposal-details"]')
+                .text();
+
+        expect(
+            details({
+                assembly: {
+                    name: 'asamblea general ordinaria',
+                    day: '2027-03-01',
+                    calledOff: true,
+                },
+            })
+        ).toBe(
+            'Enviada el 15 de febrero de 2027 para la asamblea general ordinaria del 1 de marzo de 2027 (desconvocada)'
+        );
+        expect(details({ assembly: null })).toBe('Enviada el 15 de febrero de 2027');
     });
 
     it('takes none without where to send them and keeps showing the own ones', () => {
@@ -133,7 +167,7 @@ describe('AgendaProposals', () => {
 
         expect(recorded.__posts.map((post) => post.url)).toEqual(['/transparencia/propuestas']);
         expect(recorded.__forms[0]?.point).toBe('Comprar mesas');
-        recorded.__posts[0]?.options.onSuccess?.();
+        recorded.__posts[0]?.options.onSuccess?.({ props: {} });
         await nextTick();
         expect(wrapper.find('form').exists()).toBe(false);
         expect(recorded.__forms[0]?.point).toBe('');

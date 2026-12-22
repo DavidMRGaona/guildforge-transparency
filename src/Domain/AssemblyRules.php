@@ -23,8 +23,8 @@ final class AssemblyRules
     /** Characters (code points) at most of each item of the agenda */
     public const int AGENDA_ITEM_MAX_LENGTH = 300;
 
-    /** Not blank, and no control or invisible formatting characters (they could disguise a text) */
-    public const string PLAIN_TEXT_PATTERN = '/^(?=.*\S)[^\p{Cc}\p{Cf}]+$/u';
+    /** Something to see in it, and no control or invisible formatting characters (they could disguise a text) */
+    public const string PLAIN_TEXT_PATTERN = '/^(?=.*'.VisibleText::CHARACTER.')[^\p{Cc}\p{Cf}]+$/u';
 
     /**
      * The place as it is kept and shown: one cleaned line cut to its length; null when blank or
@@ -32,7 +32,7 @@ final class AssemblyRules
      */
     public static function place(mixed $value): ?string
     {
-        $place = is_string($value) ? OneLineText::clean($value, self::PLACE_MAX_LENGTH) : '';
+        $place = is_string($value) ? VisibleText::orEmpty(OneLineText::clean($value, self::PLACE_MAX_LENGTH)) : '';
 
         return $place !== '' ? $place : null;
     }
@@ -58,7 +58,7 @@ final class AssemblyRules
 
     /**
      * The agenda as it is kept: its items in order, each one a cleaned line cut to its length,
-     * blank ones dropped. Anything but a list is an empty agenda.
+     * those with nothing to see dropped. Anything but a list is an empty agenda.
      *
      * @return list<string>
      */
@@ -71,7 +71,7 @@ final class AssemblyRules
         $agenda = [];
 
         foreach ($items as $item) {
-            $line = is_string($item) ? OneLineText::clean($item, self::AGENDA_ITEM_MAX_LENGTH) : '';
+            $line = is_string($item) ? VisibleText::orEmpty(OneLineText::clean($item, self::AGENDA_ITEM_MAX_LENGTH)) : '';
 
             if ($line !== '') {
                 $agenda[] = $line;

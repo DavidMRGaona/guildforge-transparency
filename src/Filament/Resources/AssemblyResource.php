@@ -439,6 +439,19 @@ final class AssemblyResource extends BaseResource
         return $assembly->status === AssemblyStatus::Held && $assembly->held_at->isFuture();
     }
 
+    /** Its last day for proposals is after its own, in the display zone */
+    public static function takesProposalsTooLong(AssemblyModel $assembly): bool
+    {
+        $until = $assembly->proposals_until?->format('Y-m-d');
+
+        return $until !== null && $until > self::displayDay($assembly->held_at);
+    }
+
+    private static function displayDay(Carbon $instant): string
+    {
+        return app(TimezoneServiceInterface::class)->toDisplay($instant)->format('Y-m-d');
+    }
+
     /** Called and still to be held: members are told when it is cancelled or deleted */
     private static function isStillToCome(AssemblyModel $record): bool
     {
@@ -568,7 +581,7 @@ final class AssemblyResource extends BaseResource
                 return;
             }
 
-            if (substr($value, 0, 10) > app(TimezoneServiceInterface::class)->toDisplay($assembly)->format('Y-m-d')) {
+            if (substr($value, 0, 10) > self::displayDay($assembly)) {
                 $fail(self::text('validation.proposals_until'));
             }
         };

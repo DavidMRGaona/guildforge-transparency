@@ -25,7 +25,7 @@ En *Sistema → Configuración → Transparencia*, con el permiso «Gestionar el
 
 - Cada bloque se puede ocultar, todos menos las normas. Un bloque oculto ni se calcula ni se envía a la página.
 - Ocultar es solo presentación: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria, las actas o la resolución siguen enlazadas desde su asamblea o su subvención. Para retirar un documento hay que despublicarlo.
-- Con «Pedir documentación» oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta.
+- Con «Pedir documentación» oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta. Quien tenía el formulario abierto no pierde lo que ha escrito: la página le dice que no se ha enviado y por qué. Lo mismo pasa con las propuestas al apagar su interruptor.
 - Un ajuste que falta o no se puede leer cuenta como visible.
 - «Recibir propuestas de los socios» es al revés: está apagado hasta que la junta lo enciende, también en los sitios que ya tenían el módulo, y solo cuenta como encendido un sí claro.
 - Al guardar solo se escribe lo que se ha cambiado en esa página. Si otra persona ha cambiado ese mismo ajuste desde que se abrió, no se guarda nada y la página avisa y muestra el valor actual.
@@ -88,12 +88,13 @@ Con «Recibir propuestas de los socios» encendido en los ajustes, cada socio pu
 
 - **Cuándo**: siempre que el interruptor esté encendido, aunque no haya ninguna asamblea convocada, porque el orden del día suele fijarse en la convocatoria.
 - **Para qué asamblea**: la decide el servidor al enviarla y la página lo dice antes. Es la primera asamblea convocada que aún no ha empezado, mientras no haya pasado su último día para proponer puntos. Sin asamblea convocada, o pasado ese día, es «para una próxima asamblea». Nunca se rechaza un envío por la fecha.
-  - Con «Próxima asamblea» oculto en los ajustes no se nombra ninguna.
-  - La propuesta sigue diciendo para cuál era si después se desconvoca o se borra. Si cambia de fecha, dice la nueva.
+  - El último día es opcional y se incluye entero. Si es el mismo de la asamblea, se admiten propuestas hasta que empiece.
+  - Con «Próxima asamblea» oculto en los ajustes no se nombra ninguna, tampoco en las ya enviadas: solo dicen qué día se enviaron.
+  - La propuesta sigue diciendo para cuál era si después se desconvoca o se borra, y añade «(desconvocada)» en los dos casos, menos si se borró una vez celebrada. Si cambia de fecha, dice la nueva.
 - **Qué se escribe**: el punto, en una línea y con el máximo de un punto del orden del día (300 caracteres), y el motivo (1000). Es texto sin formato, limpiado en el servidor. Límite de 5 propuestas por hora y 20 al día por cuenta, aparte del de las solicitudes.
-- **Respuesta**: en *Asociación → Transparencia → Propuestas para el orden del día*, quien gestiona el portal acepta o rechaza cada una con una respuesta escrita y una casilla obligatoria. Es definitivo, y si dos personas cierran la misma, gana la primera. Aceptarla no cambia ninguna asamblea: el punto se añade a mano al orden del día, y el diálogo lo recuerda.
+- **Respuesta**: en *Asociación → Transparencia → Propuestas*, quien gestiona el portal acepta o rechaza cada una con una respuesta escrita y una casilla obligatoria. Es definitivo, y si dos personas cierran la misma, gana la primera. Aceptarla no cambia ninguna asamblea: el punto se añade a mano al orden del día, y el diálogo lo recuerda.
 - **Quién la ve**: quien la hizo, en el portal, y quien gestiona el portal, en el panel. Nadie más. No sale en la búsqueda del sitio ni dice a quien la hizo quién le respondió.
-- **Avisos**: en la campana y por correo, a quien gestiona el portal cuando llega y a quien la hizo cuando se cierra, sin el motivo ni la respuesta. Tienen su propio interruptor en los ajustes de la cuenta, que ve siempre quien gestiona el portal, los socios mientras se reciben propuestas y quien haya hecho alguna, aunque ya no sea socio o el interruptor esté apagado: sin él, el enlace de baja de ese correo no funcionaría. Al cerrarla, los avisos de los demás quedan leídos.
+- **Avisos**: en la campana y por correo, a quien gestiona el portal cuando llega y a quien la hizo cuando se cierra, sin el motivo ni la respuesta. Quien gestiona el portal no recibe aviso de las suyas. Tienen su propio interruptor en los ajustes de la cuenta, que ve siempre quien gestiona el portal, los socios mientras se reciben propuestas y quien haya hecho alguna, aunque ya no sea socio o el interruptor esté apagado: sin él, el enlace de baja de ese correo no funcionaría. Al cerrarla, los avisos de los demás quedan leídos.
 - **Con el interruptor apagado** el servidor no admite propuestas nuevas, y quien ya hizo alguna la sigue viendo con su respuesta.
 
 ## Avisos a los socios
@@ -102,7 +103,7 @@ Los socios reciben avisos en la campana y por correo, cada tipo con su interrupt
 
 - «Documentos y normas publicados»: la campana, activa por defecto; el correo, apagado hasta que cada persona lo encienda, con la opción de recibirlo en el resumen diario.
 - «Convocatoria de asambleas»: la campana y el correo, activos por defecto. No sustituye a la convocatoria que marquen los estatutos, y el correo lo dice.
-- «Solicitudes de documentación»: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio pide un documento, y a quien lo pidió cuando la junta responde. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
+- «Solicitudes de documentación»: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio pide un documento, y a quien lo pidió cuando la junta responde. Quien gestiona el portal no recibe aviso de lo que pide. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
 
 Qué se avisa y cuándo:
 

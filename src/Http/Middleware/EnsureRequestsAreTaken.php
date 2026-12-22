@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * With «Pedir documentación» hidden in the settings the server takes no requests either: a page left
- * open, or a call made by hand, goes back to the portal with a notice; JSON callers get 403
+ * open, or a call made by hand, goes back to the portal with the
+ * error `closed`, which the open form shows without losing what was written; JSON callers get 403
  * `requests_closed`. Runs after EnsureAssociationMember and before the limit, so a refused request
  * uses up no attempt.
  */
@@ -37,6 +38,6 @@ final readonly class EnsureRequestsAreTaken
             return response()->json(['error' => self::ERROR, 'message' => $message], 403);
         }
 
-        return redirect()->route('transparency.index')->with('warning', $message);
+        return redirect()->route('transparency.index')->withErrors(['closed' => $message]);
     }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { codePoints } from '../utils/codePoints';
 
@@ -23,7 +23,6 @@ const props = defineProps<{
 const text = defineModel<string>({ required: true });
 
 const { t } = useI18n();
-const field = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
 const left = computed(() => props.limit - codePoints(text.value));
 const countText = computed(() =>
@@ -31,11 +30,10 @@ const countText = computed(() =>
         ? t('transparency.form.over', { count: -left.value }, -left.value)
         : t('transparency.form.left', { count: left.value }, left.value)
 );
+const over = computed(() => left.value < 0);
 const describedBy = computed(() =>
     props.error ? `${props.id}-count ${props.id}-error` : `${props.id}-count`
 );
-
-defineExpose({ focus: (): void => field.value?.focus() });
 </script>
 
 <template>
@@ -44,28 +42,31 @@ defineExpose({ focus: (): void => field.value?.focus() });
         <component
             :is="multiline ? 'textarea' : 'input'"
             :id="id"
-            ref="field"
             :value="text"
             :type="multiline ? undefined : 'text'"
             :rows="multiline ? 4 : undefined"
             :name="name"
             required
             :disabled="disabled"
-            :aria-invalid="!!error"
+            :aria-invalid="!!error || over"
             :aria-describedby="describedBy"
             class="mt-1 w-full rounded-md border border-default bg-surface px-4 py-2 text-base-primary shadow-sm transition-colors placeholder-base-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-muted disabled:text-base-muted"
             :class="{
                 'resize-y': multiline,
-                'border-error focus:border-error focus:ring-error': error,
+                'border-error focus:border-error focus:ring-error': error || over,
             }"
             @input="text = ($event.target as HTMLInputElement | HTMLTextAreaElement).value"
         />
         <p
             :id="`${id}-count`"
             class="mt-1 text-sm"
-            :class="left < 0 ? 'text-error' : 'text-base-muted'"
+            :class="over ? 'text-error' : 'text-base-muted'"
         >
             {{ countText }}
+        </p>
+        <!-- Said once when it goes over, not again with every letter as the count would be -->
+        <p :id="`${id}-too-long`" class="sr-only" role="status">
+            {{ over ? t('transparency.form.tooLong') : '' }}
         </p>
         <p v-if="error" :id="`${id}-error`" class="mt-1 text-sm text-error" role="alert">
             {{ error }}

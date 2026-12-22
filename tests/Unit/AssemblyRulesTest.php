@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Tests\Unit;
 
 use Modules\Transparency\Domain\AssemblyRules;
+use Modules\Transparency\Domain\ProposalRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -58,6 +59,21 @@ final class AssemblyRulesTest extends TestCase
 
         $this->assertSame('Cuentas del ejercicio', $items[0]);
         $this->assertSame(AssemblyRules::AGENDA_ITEM_MAX_LENGTH, mb_strlen($items[1]));
+    }
+
+    /**
+     * Loose marks draw nothing: an item, or a place, made of them would be a blank line
+     */
+    public function test_an_item_or_a_place_with_nothing_to_see_is_dropped(): void
+    {
+        $this->assertSame(['Cuentas'], AssemblyRules::agenda(["\u{FE0F}", 'Cuentas', "\u{0301} \u{200B}"]));
+        $this->assertNull(AssemblyRules::place("\u{FE0F}"));
+        $this->assertSame('', ProposalRules::point("\u{FE0F}"));
+
+        foreach (["\u{FE0F}", "\u{0301}", '   '] as $nothing) {
+            $this->assertDoesNotMatchRegularExpression(AssemblyRules::PLAIN_TEXT_PATTERN, $nothing);
+        }
+        $this->assertMatchesRegularExpression(AssemblyRules::PLAIN_TEXT_PATTERN, 'Elección de la junta');
     }
 
     public function test_anything_but_a_list_is_an_empty_agenda(): void

@@ -62,7 +62,9 @@ final class AgendaProposalResourceTest extends ModuleTestCase
     {
         $this->assertSame(PanelNavigationGroup::Association->getLabel(), AgendaProposalResource::getNavigationGroup());
         $this->assertSame(TransparencyDocumentResource::getNavigationLabel(), AgendaProposalResource::getNavigationParentItem());
-        $this->assertSame('Propuestas para el orden del día', AgendaProposalResource::getNavigationLabel());
+        // Short, so the badge does not cut it; the page says it whole
+        $this->assertSame('Propuestas', AgendaProposalResource::getNavigationLabel());
+        $this->assertSame('Propuestas para el orden del día', AgendaProposalResource::getTitleCasePluralModelLabel());
         $this->assertSame(60, AgendaProposalResource::getNavigationSort());
         $this->assertSame(AgendaProposalPolicy::class, new TransparencyServiceProvider($this->app)->registerPolicies()[AgendaProposalModel::class] ?? null);
         $this->assertPanelResourcesDeclareGlobalSearch('Modules\\Transparency\\');
@@ -209,6 +211,37 @@ final class AgendaProposalResourceTest extends ModuleTestCase
         Livewire::test(ListAgendaProposals::class)
             ->assertTableActionHidden(AgendaProposalResource::REJECT_ACTION, $record->refresh())
             ->assertTableActionHidden(AgendaProposalResource::ACCEPT_ACTION, $record);
+    }
+
+    public function test_a_proposal_gone_with_its_author_meanwhile_is_told_apart(): void
+    {
+        $this->actingAs($this->manager());
+        $record = $this->proposal($this->member());
+        // Its author is anonymized between the check of the dialog and the save
+        $service = $this->createStub(AgendaProposalServiceInterface::class);
+        $service->method('pendingCount')->willReturn(0);
+        $service->method('close')->willReturnCallback(static function () use ($record): bool {
+            AgendaProposalModel::query()->whereKey($record->id)->delete();
+
+            return false;
+        });
+        $this->app->instance(AgendaProposalServiceInterface::class, $service);
+
+        Livewire::test(ListAgendaProposals::class)
+            ->callTableAction(AgendaProposalResource::REJECT_ACTION, $record, ['response' => 'No.', 'confirmation' => true])
+            ->assertNotified(__('transparency::messages.proposals.panel.actions.gone'));
+    }
+
+    public function test_the_panel_search_says_who_proposed_it_by_public_name(): void
+    {
+        $this->actingAs($this->manager());
+        $this->proposal($this->member(['display_name' => 'Ana Pérez', 'email' => 'ana-secret@example.org']), 'Mesas plegables');
+
+        $results = AgendaProposalResource::getGlobalSearchResults('plegables');
+
+        $this->assertCount(1, $results);
+        $this->assertSame('Mesas plegables', $results->first()?->title);
+        $this->assertSame(['Quién lo propone' => 'Ana Pérez'], $results->first()->details);
     }
 
     public function test_nothing_is_closed_while_only_looking(): void

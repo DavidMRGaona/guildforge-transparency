@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import BaseButton from '@/components/ui/BaseButton.vue';
 import AnsweredItem from './AnsweredItem.vue';
+import BoardForm from './BoardForm.vue';
 import CountedField from './CountedField.vue';
 import PortalSection from './PortalSection.vue';
 import { codePoints } from '../utils/codePoints';
+import { lastKnown } from '../utils/lastKnown';
 import type {
     DocumentRequest,
     DocumentRequestLimits,
@@ -16,7 +17,8 @@ import type {
 /**
  * «Pedir documentación» (LO 1/2002, art. 14.2): the member asks the board for a document that is
  * not published and reads, below, only their own requests with their state and the board's written
- * answer. The portal sends no files.
+ * answer. The portal sends no files. Nothing is drawn while they are not taken, but for the ones
+ * already made and a form somebody is writing.
  */
 const props = defineProps<{
     requests: DocumentRequest[];
@@ -31,7 +33,7 @@ const { t } = useI18n();
 
 const taken = computed(() => props.limits !== undefined && props.url !== undefined);
 const open = ref(false);
-const documentField = ref<InstanceType<typeof CountedField> | null>(null);
+const kept = lastKnown(() => props.limits);
 const form = useForm({ document: '', purpose: '' });
 
 const tones: Record<DocumentRequestStatus, 'waiting' | 'yes' | 'no'> = {
@@ -42,94 +44,62 @@ const tones: Record<DocumentRequestStatus, 'waiting' | 'yes' | 'no'> = {
 
 const tooLong = computed(
     () =>
-        codePoints(form.document) > (props.limits?.document ?? 0) ||
-        codePoints(form.purpose) > (props.limits?.purpose ?? 0)
+        codePoints(form.document) > (kept.value?.document ?? 0) ||
+        codePoints(form.purpose) > (kept.value?.purpose ?? 0)
 );
-
-async function show(): Promise<void> {
-    open.value = true;
-    await nextTick();
-    documentField.value?.focus();
-}
-
-function cancel(): void {
-    form.reset();
-    form.clearErrors();
-    open.value = false;
-}
-
-function submit(): void {
-    if (tooLong.value || props.url === undefined) {
-        return;
-    }
-
-    form.post(props.url, {
-        preserveScroll: true,
-        onSuccess: () => {
-            form.reset();
-            open.value = false;
-        },
-    });
-}
 </script>
 
 <template>
     <PortalSection
+        v-if="taken || open || requests.length > 0"
         heading-id="transparency-requests-title"
-        :title="t(taken ? 'transparency.requests.title' : 'transparency.requests.mineTitle')"
-        :intro="t(taken ? 'transparency.requests.intro' : 'transparency.requests.closed')"
+        :title="
+            t(taken || open ? 'transparency.requests.title' : 'transparency.requests.mineTitle')
+        "
+        :intro="
+            taken || !open
+                ? t(taken ? 'transparency.requests.intro' : 'transparency.requests.closed')
+                : undefined
+        "
         :updated-on="updatedOn"
         data-testid="transparency-requests"
     >
-        <template v-if="limits && url">
-            <div v-if="!open" class="mt-4">
-                <BaseButton data-testid="transparency-request-open" @click="show">
-                    {{ t('transparency.requests.open') }}
-                </BaseButton>
-            </div>
+        <BoardForm
+            v-if="taken || open"
+            v-model:open="open"
+            :form="form"
+            :url="taken ? url : undefined"
+            :too-long="tooLong"
+            :open-label="t('transparency.requests.open')"
+            :send-label="t('transparency.requests.send')"
+            :refused-text="t('transparency.requests.refused')"
+            testid="transparency-request"
+        >
+            <CountedField
+                id="request-document"
+                v-model="form.document"
+                name="document"
+                :label="t('transparency.requests.document')"
+                :limit="kept?.document ?? 0"
+                :error="form.errors.document"
+                :disabled="form.processing"
+            />
+            <CountedField
+                id="request-purpose"
+                v-model="form.purpose"
+                name="purpose"
+                :label="t('transparency.requests.purpose')"
+                :limit="kept?.purpose ?? 0"
+                :error="form.errors.purpose"
+                :disabled="form.processing"
+                multiline
+            />
 
-            <form v-else class="mt-4 space-y-4" novalidate @submit.prevent="submit">
-                <CountedField
-                    id="request-document"
-                    ref="documentField"
-                    v-model="form.document"
-                    name="document"
-                    :label="t('transparency.requests.document')"
-                    :limit="limits.document"
-                    :error="form.errors.document"
-                    :disabled="form.processing"
-                />
-                <CountedField
-                    id="request-purpose"
-                    v-model="form.purpose"
-                    name="purpose"
-                    :label="t('transparency.requests.purpose')"
-                    :limit="limits.purpose"
-                    :error="form.errors.purpose"
-                    :disabled="form.processing"
-                    multiline
-                />
+            <p class="text-sm text-base-muted">{{ t('transparency.requests.noFiles') }}</p>
+        </BoardForm>
 
-                <p class="text-sm text-base-muted">{{ t('transparency.requests.noFiles') }}</p>
-
-                <div class="flex flex-wrap gap-3">
-                    <BaseButton
-                        type="submit"
-                        :loading="form.processing"
-                        :disabled="tooLong"
-                        data-testid="transparency-request-send"
-                    >
-                        {{ t('transparency.requests.send') }}
-                    </BaseButton>
-                    <BaseButton variant="ghost" :disabled="form.processing" @click="cancel">
-                        {{ t('transparency.form.cancel') }}
-                    </BaseButton>
-                </div>
-            </form>
-        </template>
-
-        <div :class="taken ? 'mt-8' : 'mt-4'">
-            <h3 v-if="taken" class="text-lg font-semibold text-base-primary">
+        <div v-if="taken || requests.length > 0" :class="taken || open ? 'mt-8' : 'mt-4'">
+            <h3 v-if="taken || open" class="text-lg font-semibold text-base-primary">
                 {{ t('transparency.requests.mine') }}
             </h3>
             <p
