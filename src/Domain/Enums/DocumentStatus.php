@@ -18,6 +18,12 @@ enum DocumentStatus: string
         return (string) __('transparency::messages.documents.statuses.'.$this->value);
     }
 
+    /** In the panel: never grey, whose chosen button shows white text on light grey */
+    public function colour(): string
+    {
+        return $this === self::Published ? 'success' : 'warning';
+    }
+
     /**
      * @return array<string, string>
      */

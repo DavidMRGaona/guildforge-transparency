@@ -20,8 +20,10 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Livewire\Attributes\Locked;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\LegalFactDTO;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
@@ -29,6 +31,8 @@ use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\BoardPay;
 use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 
@@ -62,6 +66,19 @@ final class TransparencySettings extends Page implements HasForms
      */
     public ?array $data = [];
 
+    /** The stored settings could not be read: nothing is shown nor saved over them */
+    #[Locked]
+    public bool $unreadable = false;
+
+    /**
+     * The settings as read when the form was filled: only what the person changed from these is
+     * saved, and only while they are still stored so.
+     *
+     * @var array<string, bool|string|null>
+     */
+    #[Locked]
+    public array $loaded = [];
+
     public static function getNavigationLabel(): string
     {
         return __('transparency::messages.settings.navigation');
@@ -82,14 +99,20 @@ final class TransparencySettings extends Page implements HasForms
     {
         abort_unless(self::canAccess(), 403);
 
-        $this->form->fill($this->stored($settings));
+        $this->load($settings);
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
+                Callout::make(__('transparency::messages.settings.unreadable.heading'))
+                    ->description(__('transparency::messages.settings.unreadable.description'))
+                    ->danger()
+                    ->visible(fn (): bool => $this->unreadable),
+
                 Section::make(__('transparency::messages.settings.sections.blocks'))
+                    ->visible(fn (): bool => ! $this->unreadable)
                     ->description(__('transparency::messages.settings.sections.blocks_description'))
                     ->schema([
                         ...array_map(static fn (PortalBlock $block): Toggle => Toggle::make($block->settingKey())
@@ -99,6 +122,7 @@ final class TransparencySettings extends Page implements HasForms
                     ->columns(['sm' => 2]),
 
                 Section::make(__('transparency::messages.settings.sections.portal'))
+                    ->visible(fn (): bool => ! $this->unreadable)
                     ->description(__('transparency::messages.settings.sections.portal_description'))
                     ->schema([
                         Textarea::make('introduction')
@@ -109,6 +133,7 @@ final class TransparencySettings extends Page implements HasForms
                     ]),
 
                 Section::make(__('transparency::messages.settings.sections.association'))
+                    ->visible(fn (): bool => ! $this->unreadable)
                     ->description(__('transparency::messages.settings.sections.association_description'))
                     ->schema([
                         Section::make(__('transparency::messages.settings.legal.title'))
@@ -158,50 +183,88 @@ final class TransparencySettings extends Page implements HasForms
         // Livewire methods can be called without the page's button
         abort_unless(self::canAccess(), 403);
 
-        $state = $this->form->getState();
-        $text = static function (string $key) use ($state): ?string {
-            $value = $state[$key] ?? null;
+        if ($this->unreadable) {
+            $this->notifyUnreadable();
 
-            return is_string($value) ? $value : null;
-        };
+            return;
+        }
 
-        $settings->save(new PortalSettingsDTO(
-            introduction: $text('introduction'),
-            foundedOn: $text(AssociationDetails::FOUNDED_ON),
-            scope: $text(AssociationDetails::SCOPE),
-            purposes: $text(AssociationDetails::PURPOSES),
-            boardPay: BoardPay::tryFrom($text(AssociationDetails::BOARD_PAY) ?? ''),
-            hidden: array_values(array_filter(
-                PortalBlock::cases(),
-                static fn (PortalBlock $block): bool => ($state[$block->settingKey()] ?? true) === false,
-            )),
-        ));
+        $read = PortalSettingsDTO::fromSettings($this->loaded);
+        $wanted = PortalSettingsDTO::fromSettings([...$this->loaded, ...$this->form->getState()]);
+
+        try {
+            $changed = $settings->save($wanted, $read);
+        } catch (PortalSettingsChangedMeanwhileException $exception) {
+            // What is stored now of those settings, and the rest as it was being written
+            $this->load($settings, array_diff_assoc(
+                array_diff_key($wanted->toSettings(), array_flip($exception->keys)),
+                $read->toSettings(),
+            ));
+
+            Notification::make()
+                ->title(__('transparency::messages.settings.changed_meanwhile', ['fields' => $this->labels($exception->keys)]))
+                ->warning()
+                ->persistent()
+                ->send();
+
+            return;
+        } catch (PortalSettingsUnavailableException) {
+            $this->notifyUnreadable();
+
+            return;
+        }
 
         // What was kept, so the form shows the texts as the portal will
-        $this->form->fill($this->stored($settings));
+        $this->load($settings);
 
+        $notification = Notification::make();
+        $changed
+            ? $notification->title(__('transparency::messages.settings.saved'))->success()
+            : $notification->title(__('transparency::messages.settings.nothing_to_save'))->info();
+        $notification->send();
+    }
+
+    /**
+     * Fills the form with what is stored, and with what the person had written and not saved.
+     *
+     * @param  array<string, bool|string|null>  $unsaved
+     */
+    private function load(PortalSettingsInterface $settings, array $unsaved = []): void
+    {
+        try {
+            $this->loaded = $settings->current()->toSettings();
+            $this->unreadable = false;
+        } catch (PortalSettingsUnavailableException) {
+            $this->loaded = [];
+            $this->unreadable = true;
+        }
+
+        $this->form->fill([...$this->loaded, ...$unsaved]);
+    }
+
+    private function notifyUnreadable(): void
+    {
         Notification::make()
-            ->title(__('transparency::messages.settings.saved'))
-            ->success()
+            ->title(__('transparency::messages.settings.unreadable.heading'))
+            ->body(__('transparency::messages.settings.unreadable.description'))
+            ->danger()
             ->send();
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  list<string>  $keys
      */
-    private function stored(PortalSettingsInterface $settings): array
+    private function labels(array $keys): string
     {
-        $blocks = [];
+        $labels = ['introduction' => __('transparency::messages.settings.fields.introduction')];
 
         foreach (PortalBlock::cases() as $block) {
-            $blocks[$block->settingKey()] = $settings->shows($block);
+            $labels[$block->settingKey()] = $block->label();
         }
 
-        return [
-            ...$blocks,
-            ...$settings->association()->toSettings(),
-            'introduction' => $settings->introduction()->text,
-        ];
+        return implode(', ', array_map(static fn (string $key): string => (string) __('transparency::messages.settings.quoted', [
+            'text' => $labels[$key] ?? __('transparency::messages.settings.fields.'.substr($key, strlen('association_'))),
+        ]), $keys));
     }
 
     private function legalFact(LegalFactDTO $legal): TextEntry
@@ -218,7 +281,7 @@ final class TransparencySettings extends Page implements HasForms
      */
     protected function getFormActions(): array
     {
-        return [
+        return $this->unreadable ? [] : [
             Action::make('save')
                 ->label(__('common.save'))
                 ->submit('save'),

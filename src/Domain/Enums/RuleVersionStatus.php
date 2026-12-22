@@ -21,12 +21,12 @@ enum RuleVersionStatus: string
         return (string) __('transparency::messages.rules.statuses.'.$this->value);
     }
 
-    /** Filament badge colour */
+    /** In the panel; a draft has the same colour as a draft document */
     public function colour(): string
     {
         return match ($this) {
-            self::Draft => 'gray',
-            self::Proposed => 'warning',
+            self::Draft => DocumentStatus::Draft->colour(),
+            self::Proposed => 'info',
             self::InForce => 'success',
             self::Repealed => 'danger',
         };

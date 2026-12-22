@@ -7,6 +7,8 @@ namespace Modules\Transparency\Application\Services;
 use DateTimeImmutable;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 
@@ -34,8 +36,22 @@ interface PortalSettingsInterface
     public function associationChangedAt(): ?DateTimeImmutable;
 
     /**
-     * Stores the whole form, texts as their value objects keep them; every other setting of the row
-     * stays as it was. Nothing is written when the row cannot be read first.
+     * What is stored now, read from the table: what a form opens with and hands back to save().
+     *
+     * @throws PortalSettingsUnavailableException when it cannot be read; never the defaults instead
      */
-    public function save(PortalSettingsDTO $settings): void;
+    public function current(): PortalSettingsDTO;
+
+    /**
+     * Saves only what differs from `$read`, what current() gave when the form was opened, so an
+     * older form never undoes what somebody else saved meanwhile. Without `$read`, everything given
+     * is saved over what is stored. Every other setting of the row stays as it was, and two saves
+     * at once wait for each other.
+     *
+     * @return bool whether something changed
+     *
+     * @throws PortalSettingsChangedMeanwhileException when one of the settings being changed is no longer as it was read; nothing is saved
+     * @throws PortalSettingsUnavailableException when the row cannot be read first; nothing is saved
+     */
+    public function save(PortalSettingsDTO $settings, ?PortalSettingsDTO $read = null): bool;
 }

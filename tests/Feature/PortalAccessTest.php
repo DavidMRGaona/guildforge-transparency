@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Feature;
 
+use App\Application\Authorization\Services\AssociationMemberCountInterface;
 use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Services\SettingsServiceInterface;
@@ -12,11 +13,20 @@ use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
+use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\RuleKind;
+use Modules\Transparency\Tests\Support\CreatesAssemblies;
+use Modules\Transparency\Tests\Support\CreatesBoardMembers;
+use Modules\Transparency\Tests\Support\CreatesGrants;
+use Modules\Transparency\Tests\Support\CreatesRuleVersions;
+use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use RuntimeException;
+use Tests\Support\Authorization\FakeAssociationMemberCount;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -26,6 +36,12 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class PortalAccessTest extends ModuleTestCase
 {
+    use CreatesAssemblies;
+    use CreatesBoardMembers;
+    use CreatesGrants;
+    use CreatesRuleVersions;
+    use CreatesTransparencyDocuments;
+
     protected ?string $moduleName = 'transparency';
 
     protected bool $autoEnableModule = true;
@@ -45,6 +61,39 @@ final class PortalAccessTest extends ModuleTestCase
             ->component('Transparency/MembersOnly', false)
             ->where('seo.robots', 'noindex, nofollow')
             ->missing('introduction'));
+    }
+
+    /**
+     * With something in every block, none of it reaches an account that is not a member: the refusal
+     * carries exactly what it carries with the portal empty.
+     */
+    public function test_nothing_of_the_portal_reaches_an_account_that_is_not_a_member(): void
+    {
+        Notification::fake();
+        $member = $this->member();
+        $outsider = UserModel::factory()->create();
+        $empty = $this->propsFor($outsider);
+
+        $this->app->instance(AssociationMemberCountInterface::class, FakeAssociationMemberCount::counted(42));
+        app(SettingsServiceInterface::class)->set('legal_entity_name', 'Asociación Lúdica de Ejemplo');
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Cuentas claras.', scope: 'Nacional'));
+        $this->inForce(RuleKind::Statutes, '2020-05-01');
+        $this->assembly(['held_at' => now()->addMonth()]);
+        $this->boardMember('Presidencia', 'Ana Ejemplo');
+        $this->grant('Ayuntamiento', 2026, 100000);
+        $this->document();
+        // Asked while a member, by somebody who no longer is one
+        app(DocumentRequestServiceInterface::class)->submit($outsider->id, 'Acta de 2024', 'Leerla');
+
+        $portal = [
+            'introduction', 'assemblies', 'association', 'board', 'figures', 'grants', 'documents',
+            'documentRequests', 'requestUrl', 'requestLimits', 'rules', 'rulesSearchUrl', 'updates',
+        ];
+        $this->assertSame([], array_values(array_diff($portal, $this->propsFor($member))));
+
+        $refused = $this->propsFor($outsider);
+        $this->assertSame([], array_values(array_intersect($portal, $refused)));
+        $this->assertSame($empty, $refused);
     }
 
     public function test_a_json_caller_that_is_not_a_member_gets_a_json_refusal(): void
@@ -150,6 +199,17 @@ final class PortalAccessTest extends ModuleTestCase
         $member = $this->member(['email_verified_at' => null, 'created_at' => '2026-06-01 10:00:00']);
 
         $this->actingAs($member)->get('/transparencia')->assertRedirect(route('verification.notice'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function propsFor(UserModel $account): array
+    {
+        $props = $this->actingAs($account)->get('/transparencia')->inertiaProps();
+        $this->assertIsArray($props);
+
+        return array_map(strval(...), array_keys($props));
     }
 
     /**

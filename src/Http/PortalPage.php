@@ -158,7 +158,8 @@ final readonly class PortalPage
 
         return [
             ['board' => array_map(static fn (BoardEntryDTO $entry): array => $entry->toArray(), $entries)],
-            LatestDay::of(...array_map(static fn (BoardEntryDTO $entry): ?string => $entry->updatedOn, $entries)),
+            // With nobody in force the block is not drawn
+            $entries === [] ? null : $this->board->updatedOn(),
         ];
     }
 

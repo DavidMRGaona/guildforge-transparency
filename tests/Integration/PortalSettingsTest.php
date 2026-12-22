@@ -6,13 +6,18 @@ namespace Modules\Transparency\Tests\Integration;
 
 use App\Application\Services\SettingsServiceInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\BoardPay;
 use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
+use Throwable;
 
 /**
  * The portal's settings: which blocks are shown, the introduction and what the board writes about
@@ -25,6 +30,8 @@ final class PortalSettingsTest extends ModuleTestCase
     protected ?string $moduleName = 'transparency';
 
     protected bool $autoEnableModule = true;
+
+    private bool $broken = false;
 
     public function test_every_block_is_shown_until_somebody_hides_it(): void
     {
@@ -122,6 +129,94 @@ final class PortalSettingsTest extends ModuleTestCase
         $this->assertSame('kept', $this->storedRow()['something_else']);
     }
 
+    /**
+     * Only what changed from what was read is written, so an older reading never undoes what
+     * somebody else saved meanwhile.
+     */
+    public function test_only_what_changed_since_it_was_read_is_saved(): void
+    {
+        $settings = $this->settings();
+        $read = $settings->current();
+        $settings->save(new PortalSettingsDTO(hidden: [PortalBlock::Requests]));
+
+        $this->assertTrue($settings->save(new PortalSettingsDTO(introduction: 'Hola'), $read));
+
+        $this->assertFalse($settings->shows(PortalBlock::Requests));
+        $this->assertSame('Hola', $settings->introduction()->text);
+    }
+
+    public function test_a_value_somebody_else_changed_meanwhile_is_refused_and_nothing_is_saved(): void
+    {
+        $settings = $this->settings();
+        $read = $settings->current();
+        $settings->save(new PortalSettingsDTO(introduction: 'La suya', scope: 'Nacional'));
+
+        try {
+            $settings->save(new PortalSettingsDTO(introduction: 'La mía', purposes: 'Jugar'), $read);
+            $this->fail('The change was not refused.');
+        } catch (PortalSettingsChangedMeanwhileException $exception) {
+            $this->assertSame(['introduction'], $exception->keys);
+        }
+
+        $this->assertSame('La suya', $settings->introduction()->text);
+        $this->assertSame('', $settings->association()->purposes);
+    }
+
+    public function test_the_same_change_made_twice_is_no_conflict(): void
+    {
+        $settings = $this->settings();
+        $read = $settings->current();
+        $settings->save(new PortalSettingsDTO(hidden: [PortalBlock::Board]));
+
+        $this->assertFalse($settings->save(new PortalSettingsDTO(hidden: [PortalBlock::Board]), $read));
+        $this->assertFalse($settings->shows(PortalBlock::Board));
+    }
+
+    /**
+     * What is stored now, never the configuration published when the request began.
+     */
+    public function test_the_current_settings_come_from_the_stored_row(): void
+    {
+        $this->storeRow(['introduction' => 'Guardada', PortalBlock::Requests->settingKey() => false]);
+        config()->set('modules.settings.transparency', []);
+
+        $this->assertEquals(new PortalSettingsDTO(introduction: 'Guardada', hidden: [PortalBlock::Requests]), $this->settings()->current());
+    }
+
+    public function test_settings_that_cannot_be_read_are_neither_given_nor_overwritten(): void
+    {
+        $this->storeRow(['introduction' => 'Guardada']);
+        $this->breakReadingTheRow();
+
+        foreach (['current' => [], 'save' => [new PortalSettingsDTO(introduction: 'Otra')]] as $method => $arguments) {
+            try {
+                $this->settings()->{$method}(...$arguments);
+                $this->fail($method.' did not fail.');
+            } catch (PortalSettingsUnavailableException $exception) {
+                $this->assertNotInstanceOf(Throwable::class, $exception->getPrevious());
+            }
+        }
+
+        $this->broken = false;
+        $this->assertSame('Guardada', $this->storedRow()['introduction']);
+    }
+
+    /**
+     * Two saves at once wait for each other on the row, the first one ever included.
+     */
+    public function test_the_row_is_locked_before_it_is_compared(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Only PostgreSQL locks rows.');
+        }
+
+        DB::enableQueryLog();
+        $this->settings()->save(new PortalSettingsDTO(introduction: 'Hola'));
+
+        $reads = array_filter(DB::getQueryLog(), static fn (array $query): bool => str_ends_with((string) $query['query'], 'for update'));
+        $this->assertNotSame([], $reads);
+    }
+
     public function test_the_dates_move_only_when_the_text_of_each_block_changes(): void
     {
         $this->assertNull($this->settings()->introductionChangedAt());
@@ -143,6 +238,16 @@ final class PortalSettingsTest extends ModuleTestCase
 
         $this->assertNull($this->settings()->introductionChangedAt());
         $this->assertNull($this->settings()->associationChangedAt());
+    }
+
+    private function breakReadingTheRow(): void
+    {
+        $this->broken = true;
+        DB::connection()->beforeExecuting(function (string $query, array $bindings): void {
+            if ($this->broken && str_starts_with($query, 'select') && in_array(self::ROW, $bindings, true)) {
+                throw new RuntimeException('Connection lost');
+            }
+        });
     }
 
     private function settings(): PortalSettingsInterface

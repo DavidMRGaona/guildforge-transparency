@@ -173,7 +173,7 @@ final class TransparencyDocumentResource extends BaseResource
                         ->label(self::text('fields.status'))
                         ->helperText(self::text('helpers.status'))
                         ->options(DocumentStatus::options())
-                        ->colors([DocumentStatus::Draft->value => 'warning', DocumentStatus::Published->value => 'success'])
+                        ->colors([DocumentStatus::Draft->value => DocumentStatus::Draft->colour(), DocumentStatus::Published->value => DocumentStatus::Published->colour()])
                         ->default(DocumentStatus::Draft->value)
                         ->inline()
                         ->required()
@@ -221,7 +221,7 @@ final class TransparencyDocumentResource extends BaseResource
                     ->label(self::text('fields.status'))
                     ->badge()
                     ->formatStateUsing(static fn (DocumentStatus $state): string => $state->label())
-                    ->color(static fn (DocumentStatus $state): string => $state === DocumentStatus::Published ? 'success' : 'gray'),
+                    ->color(static fn (DocumentStatus $state): string => $state->colour()),
 
                 TextColumn::make('document_date')
                     ->label(self::text('columns.document_date'))

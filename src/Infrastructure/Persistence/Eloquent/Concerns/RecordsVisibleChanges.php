@@ -17,14 +17,15 @@ use Illuminate\Support\Carbon;
 trait RecordsVisibleChanges
 {
     /**
-     * Whether the pending save changes something members read (were the record published).
+     * Whether the pending save changes something members read (were the record published). True of
+     * a new record as soon as it writes any of it.
      */
     abstract protected function changesWhatMembersRead(): bool;
 
     protected static function bootRecordsVisibleChanges(): void
     {
         static::saving(static function (self $record): void {
-            if (! $record->exists || $record->changesWhatMembersRead()) {
+            if ($record->changesWhatMembersRead()) {
                 $record->visible_changed_at = Carbon::now();
             }
         });

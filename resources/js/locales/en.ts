@@ -135,6 +135,7 @@ export default {
                 tooMany: 'You have searched many times in a row. Wait a moment.',
                 tooShort: 'Type at least {min} characters.',
                 highlighted: 'Highlighted: {words}',
+                quoted: '“{word}”',
                 clear: 'Remove the highlight',
             },
             page: {

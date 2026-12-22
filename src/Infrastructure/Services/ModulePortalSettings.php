@@ -7,24 +7,32 @@ namespace Modules\Transparency\Infrastructure\Services;
 use App\Application\Modules\Services\ModuleManagerServiceInterface;
 use App\Application\Modules\Services\ModuleSettingsStoreInterface;
 use App\Domain\Modules\ValueObjects\ModuleName;
+use App\Infrastructure\Persistence\Eloquent\Models\SettingModel;
 use DateTimeImmutable;
 use DateTimeZone;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
+use Throwable;
 
 /**
  * Reads the effective settings the core publishes as `config('modules.settings.transparency')`
  * (saved values over the shipped defaults) and writes them through the core's module manager,
- * which also refreshes that config for the rest of the request.
+ * which also refreshes that config for the rest of the request. What a form opens with and what a
+ * save compares are read from the table.
  */
 final readonly class ModulePortalSettings implements PortalSettingsInterface
 {
     public const string MODULE = 'transparency';
 
-    private const string INTRODUCTION = 'introduction';
+    private const string ROW = 'module_settings:'.self::MODULE;
 
     /** Instants in UTC, ISO 8601 */
     private const string INTRODUCTION_CHANGED_AT = 'introduction_changed_at';
@@ -43,7 +51,9 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
 
     public function introduction(): Introduction
     {
-        return $this->introductionIn($this->all());
+        $text = $this->all()[Introduction::KEY] ?? null;
+
+        return Introduction::fromInput(is_string($text) ? $text : null);
     }
 
     public function introductionChangedAt(): ?DateTimeImmutable
@@ -61,43 +71,113 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
         return $this->instant(self::ASSOCIATION_CHANGED_AT);
     }
 
-    public function save(PortalSettingsDTO $settings): void
+    public function current(): PortalSettingsDTO
     {
-        // The store replaces the whole row, so the other settings go back as they are. Read
-        // strictly: the published config holds only the defaults when the row could not be read,
-        // and writing those back would erase what the site saved
-        $row = $this->store->current(self::MODULE, dirname(__DIR__, 3));
-        $now = now('UTC')->format(DATE_ATOM);
+        return PortalSettingsDTO::fromSettings($this->stored(SettingModel::query()));
+    }
 
-        $introduction = Introduction::fromInput($settings->introduction);
-        if ($introduction->text !== $this->introductionIn($row)->text) {
-            $row[self::INTRODUCTION_CHANGED_AT] = $now;
+    public function save(PortalSettingsDTO $settings, ?PortalSettingsDTO $read = null): bool
+    {
+        $wanted = $settings->toSettings();
+        $expected = $read?->toSettings();
+
+        if ($expected !== null) {
+            $wanted = self::changes($wanted, $expected);
         }
 
-        $association = AssociationDetails::fromInput($settings->foundedOn, $settings->scope, $settings->purposes, $settings->boardPay);
-        if ($association->toSettings() !== AssociationDetails::fromSettings($row)->toSettings()) {
-            $row[self::ASSOCIATION_CHANGED_AT] = $now;
-        }
+        return $wanted !== [] && DB::transaction(function () use ($wanted, $expected): bool {
+            $row = $this->storedForUpdate();
+            $current = PortalSettingsDTO::fromSettings($row)->toSettings();
+            $changes = self::changes($wanted, $current);
 
-        foreach (PortalBlock::cases() as $block) {
-            $row[$block->settingKey()] = ! in_array($block, $settings->hidden, true);
-        }
+            // Somebody else already saved the same value: nothing to refuse, nothing to write
+            $conflicts = $expected === null ? [] : array_keys(array_filter(
+                $changes,
+                static fn (string $key): bool => $current[$key] !== $expected[$key],
+                ARRAY_FILTER_USE_KEY,
+            ));
 
-        $this->modules->updateSettings(new ModuleName(self::MODULE), [
-            ...$row,
-            ...$association->toSettings(),
-            self::INTRODUCTION => $introduction->text,
-        ]);
+            if ($conflicts !== []) {
+                throw new PortalSettingsChangedMeanwhileException($conflicts);
+            }
+
+            if ($changes === []) {
+                return false;
+            }
+
+            // The core's store replaces the whole row, so the rest goes back as it is
+            $this->modules->updateSettings(new ModuleName(self::MODULE), [...$row, ...$changes, ...$this->changedAt($changes)]);
+
+            return true;
+        });
     }
 
     /**
-     * @param  array<array-key, mixed>  $settings
+     * @param  array<string, bool|string|null>  $settings
+     * @param  array<string, bool|string|null>  $from
+     * @return array<string, bool|string|null>
      */
-    private function introductionIn(array $settings): Introduction
+    private static function changes(array $settings, array $from): array
     {
-        $text = $settings[self::INTRODUCTION] ?? null;
+        return array_filter($settings, static fn (bool|string|null $value, string $key): bool => $value !== $from[$key], ARRAY_FILTER_USE_BOTH);
+    }
 
-        return Introduction::fromInput(is_string($text) ? $text : null);
+    /**
+     * @param  array<string, bool|string|null>  $changes
+     * @return array<string, string>
+     */
+    private function changedAt(array $changes): array
+    {
+        $now = now('UTC')->format(DATE_ATOM);
+        $association = AssociationDetails::fromSettings([])->toSettings();
+
+        return [
+            ...(array_key_exists(Introduction::KEY, $changes) ? [self::INTRODUCTION_CHANGED_AT => $now] : []),
+            ...(array_intersect_key($changes, $association) === [] ? [] : [self::ASSOCIATION_CHANGED_AT => $now]),
+        ];
+    }
+
+    /**
+     * The row, locked until the transaction ends. Created empty first when missing (which reads as
+     * the defaults), so the first saves ever wait for each other too.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function storedForUpdate(): array
+    {
+        $now = now();
+        SettingModel::query()->insertOrIgnore([
+            'id' => (string) Str::uuid7(),
+            'key' => self::ROW,
+            'value' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $this->stored(SettingModel::query()->lockForUpdate());
+    }
+
+    /**
+     * The stored settings over the shipped defaults, from the table and never the cache nor the
+     * published config: that one holds only the defaults when the row could not be read, and
+     * writing them back would erase what the site saved.
+     *
+     * @param  Builder<SettingModel>  $query
+     * @return array<array-key, mixed>
+     *
+     * @throws PortalSettingsUnavailableException
+     */
+    private function stored(Builder $query): array
+    {
+        try {
+            $value = $query->where('key', self::ROW)->value('value');
+        } catch (Throwable) {
+            throw PortalSettingsUnavailableException::unreadable();
+        }
+
+        $stored = is_string($value) ? json_decode($value, true) : null;
+
+        return [...$this->store->defaults(dirname(__DIR__, 3)), ...(is_array($stored) ? $stored : [])];
     }
 
     private function instant(string $key): ?DateTimeImmutable

@@ -23,6 +23,13 @@ return [
         'navigation' => 'Transparencia',
         'title' => 'Transparencia',
         'saved' => 'Ajustes guardados',
+        'nothing_to_save' => 'No hay cambios que guardar',
+        'changed_meanwhile' => 'Otra persona ha cambiado :fields mientras tenías la página abierta y no se ha guardado nada. Revisa el valor actual y vuelve a guardar.',
+        'quoted' => '«:text»',
+        'unreadable' => [
+            'heading' => 'No se pueden leer los ajustes guardados',
+            'description' => 'Para no escribir encima de lo que ya hay, no se guarda nada. Inténtalo de nuevo en un momento.',
+        ],
         'sections' => [
             'blocks' => 'Bloques del portal',
             'blocks_description' => 'Lo que ven los socios en /transparencia. Las normas de la asociación se muestran siempre. Ocultar un bloque solo lo quita de la página: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria o la resolución, desde su asamblea o su subvención. Para retirar un documento, despublícalo.',

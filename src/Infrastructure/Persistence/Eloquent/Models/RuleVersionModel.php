@@ -93,6 +93,8 @@ final class RuleVersionModel extends Model
 
     protected function changesWhatMembersRead(): bool
     {
-        return $this->isDirty(['status', 'name', 'source_text', 'assembly_on', 'approved_on', 'registered_on', 'repealed_on', 'copy_path']);
+        return $this->isDirty(['status', 'name', 'source_text', 'assembly_on', 'approved_on', 'registered_on', 'repealed_on'])
+            // The portal does not offer the copy of a proposal
+            || ($this->isDirty('copy_path') && $this->status !== RuleVersionStatus::Proposed);
     }
 }

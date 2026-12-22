@@ -25,6 +25,7 @@ use Modules\Transparency\Tests\Support\CreatesGrants;
 use Modules\Transparency\Tests\Support\CreatesRuleVersions;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\PrivateFiles\PrivateFileFixtures;
 
 /**
  * «Actualizado el …» of each block of `/transparencia`: the display-zone day of the last change to
@@ -38,6 +39,7 @@ final class BlockUpdatesTest extends ModuleTestCase
     use CreatesGrants;
     use CreatesRuleVersions;
     use CreatesTransparencyDocuments;
+    use PrivateFileFixtures;
 
     protected ?string $moduleName = 'transparency';
 
@@ -51,6 +53,13 @@ final class BlockUpdatesTest extends ModuleTestCase
 
         $this->on('2027-01-10');
         $this->member = $this->member();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removePrivateFileFixtures();
+
+        parent::tearDown();
     }
 
     public function test_an_empty_portal_has_no_dates(): void
@@ -141,6 +150,79 @@ final class BlockUpdatesTest extends ModuleTestCase
         $this->on('2027-03-08');
         $president->update(['display_name' => 'Ana de Ejemplo']);
         $this->assertSame('2027-03-08', $this->updates()['board']);
+    }
+
+    /**
+     * Who makes up the board is what a member comes to look at, so a position that ends counts:
+     * from the day after its last one, the first without it.
+     */
+    public function test_a_position_that_ends_moves_the_board_the_day_after(): void
+    {
+        $this->boardMember('Presidencia', 'Ana Ejemplo');
+        $treasurer = $this->boardMember('Tesorería', 'Luis Ejemplo');
+
+        $this->on('2027-02-01');
+        $treasurer->update(['ends_on' => '2027-02-10']);
+
+        $this->on('2027-02-10');
+        $this->assertSame('2027-01-10', $this->updates()['board']);
+        $this->on('2027-02-20');
+        $this->assertSame('2027-02-11', $this->updates()['board']);
+
+        // Already gone from the portal: correcting it there changes nothing members see
+        $treasurer->update(['display_name' => 'Luis de Ejemplo']);
+        $this->assertSame('2027-02-11', $this->updates()['board']);
+    }
+
+    public function test_an_end_written_late_moves_the_board_the_day_it_is_written(): void
+    {
+        $this->boardMember('Presidencia', 'Ana Ejemplo');
+        $treasurer = $this->boardMember('Tesorería', 'Luis Ejemplo');
+
+        $this->on('2027-02-20');
+        $treasurer->update(['ends_on' => '2027-02-10']);
+
+        $this->assertSame('2027-02-20', $this->updates()['board']);
+    }
+
+    public function test_correcting_an_end_written_by_mistake_moves_the_board(): void
+    {
+        $this->boardMember('Presidencia', 'Ana Ejemplo');
+        $treasurer = $this->boardMember('Tesorería', 'Luis Ejemplo', ['ends_on' => '2027-01-31']);
+        $this->on('2027-02-20');
+        $this->assertSame('2027-02-01', $this->updates()['board']);
+
+        $treasurer->update(['ends_on' => null]);
+        $this->assertSame('2027-02-20', $this->updates()['board']);
+    }
+
+    public function test_writing_down_a_past_board_does_not_move_the_date(): void
+    {
+        $this->boardMember('Presidencia', 'Ana Ejemplo');
+        $this->on('2027-02-20');
+        $this->boardMember('Presidencia', 'Eva Ejemplo', ['starts_on' => '2018-01-01', 'ends_on' => '2023-12-31']);
+
+        $this->assertSame('2027-01-10', $this->updates()['board']);
+    }
+
+    /**
+     * The portal does not offer the copy of a proposal, only its text.
+     */
+    public function test_the_copy_of_a_proposal_does_not_move_the_rules_and_one_in_force_does(): void
+    {
+        $inForce = $this->inForce(RuleKind::Statutes, '2020-05-01');
+        $rules = app(RuleVersionServiceInterface::class);
+        // Kept from when it was a draft: a proposal takes no copy
+        $proposal = $this->draft(RuleKind::Statutes);
+        $rules->attachCopy($proposal, $this->pdfFixture());
+        $rules->propose($proposal, new DateTimeImmutable('2027-06-01'));
+
+        $this->on('2027-02-01');
+        $rules->removeCopy($proposal);
+        $this->assertSame('2027-01-10', $this->updates()['rules']);
+
+        $rules->attachCopy($inForce, $this->pdfFixture());
+        $this->assertSame('2027-02-01', $this->updates()['rules']);
     }
 
     public function test_a_draft_resolution_does_not_move_the_grants_and_a_published_one_does(): void

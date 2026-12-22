@@ -17,4 +17,10 @@ interface BoardRosterInterface
      * @return list<BoardEntryDTO>
      */
     public function current(?Authenticatable $viewer): array;
+
+    /**
+     * The display-zone day (`Y-m-d`) the board last changed for the members: a position written,
+     * corrected or started, and one that ended, from the day after its last one; null without any.
+     */
+    public function updatedOn(): ?string;
 }

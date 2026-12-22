@@ -38,12 +38,28 @@ final readonly class EloquentBoardRoster implements BoardRosterInterface
                 name: $entry->display_name,
                 startsOn: $entry->starts_on->format('Y-m-d'),
                 profileUrl: $entry->user_id === null ? null : $this->profileUrl($entry->user_id, $viewer),
-                // Written ahead of time, it changes what members see the day it starts
-                updatedOn: LatestDay::of($this->updateDay->of($entry->visible_changed_at), $entry->starts_on->format('Y-m-d')),
             ))
             ->all();
 
         return array_values($entries);
+    }
+
+    public function updatedOn(): ?string
+    {
+        $today = $this->timezone->today()->format('Y-m-d');
+
+        return LatestDay::of(...BoardMemberModel::query()
+            ->where('starts_on', '<=', $today)
+            ->get(['id', 'starts_on', 'ends_on', 'visible_changed_at'])
+            ->map(fn (BoardMemberModel $entry): ?string => LatestDay::of(
+                $this->updateDay->of($entry->visible_changed_at),
+                // Written ahead of time, it changes what members see the day it starts, and the
+                // day after its last one
+                $entry->starts_on->format('Y-m-d'),
+                $entry->ends_on !== null && $entry->ends_on->format('Y-m-d') < $today ? $entry->ends_on->addDay()->format('Y-m-d') : null,
+            ))
+            ->values()
+            ->all());
     }
 
     /**

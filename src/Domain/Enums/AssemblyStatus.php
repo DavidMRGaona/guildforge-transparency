@@ -25,7 +25,7 @@ enum AssemblyStatus: string
         return match ($this) {
             self::Called => 'info',
             self::Held => 'success',
-            self::Cancelled => 'gray',
+            self::Cancelled => 'danger',
         };
     }
 

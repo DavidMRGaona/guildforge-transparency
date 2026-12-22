@@ -13,6 +13,7 @@ use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
@@ -23,6 +24,7 @@ use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\TransparencyServiceProvider;
+use RuntimeException;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -192,6 +194,88 @@ final class TransparencySettingsPageTest extends ModuleTestCase
         $this->assertFalse($settings->shows(PortalBlock::Board));
         $this->assertFalse($settings->shows(PortalBlock::Requests));
         $this->assertTrue($settings->shows(PortalBlock::Documents));
+    }
+
+    /**
+     * Two people with the page open: hiding a block in one is not undone by correcting a text in
+     * the other, opened before, or the site would take requests again without anybody deciding it.
+     */
+    public function test_a_page_opened_before_does_not_undo_what_another_saved(): void
+    {
+        $this->actingAsPanelAdmin();
+        $first = Livewire::test(TransparencySettings::class);
+        $second = Livewire::test(TransparencySettings::class);
+
+        $first->fillForm(['show_requests' => false])->call('save')->assertHasNoFormErrors();
+        $second->fillForm(['introduction' => 'Corregida'])->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified(__('transparency::messages.settings.saved'))
+            // The page then shows what is stored
+            ->assertSchemaStateSet(['show_requests' => false, 'introduction' => 'Corregida']);
+
+        $settings = app(PortalSettingsInterface::class);
+        $this->assertFalse($settings->shows(PortalBlock::Requests));
+        $this->assertSame('Corregida', $settings->introduction()->text);
+    }
+
+    public function test_a_value_changed_meanwhile_is_refused_with_a_warning_and_shown(): void
+    {
+        $this->actingAsPanelAdmin();
+        $first = Livewire::test(TransparencySettings::class);
+        $second = Livewire::test(TransparencySettings::class);
+
+        $first->fillForm(['introduction' => 'La primera'])->call('save');
+        $second->fillForm(['introduction' => 'La segunda', 'association_scope' => 'Nacional'])->call('save')
+            ->assertNotified(__('transparency::messages.settings.changed_meanwhile', ['fields' => '«Texto de presentación»']))
+            // The current value to decide on, and what else was being written, still to save
+            ->assertSchemaStateSet(['introduction' => 'La primera', 'association_scope' => 'Nacional']);
+
+        $settings = app(PortalSettingsInterface::class);
+        $this->assertSame('La primera', $settings->introduction()->text);
+        $this->assertSame('', $settings->association()->scope);
+
+        $second->call('save')->assertNotified(__('transparency::messages.settings.saved'));
+        $this->assertSame('La primera', $settings->introduction()->text);
+        $this->assertSame('Nacional', $settings->association()->scope);
+    }
+
+    public function test_saving_without_changes_says_so_and_writes_nothing(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(TransparencySettings::class)->call('save')
+            ->assertNotified(__('transparency::messages.settings.nothing_to_save'));
+
+        $this->assertNull(app(SettingsServiceInterface::class)->getStored('module_settings:transparency'));
+    }
+
+    /**
+     * An empty form with every block on would be saved over what the site had.
+     */
+    public function test_settings_that_cannot_be_read_show_no_form_and_save_nothing(): void
+    {
+        $this->actingAsPanelAdmin();
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Guardada', hidden: [PortalBlock::Requests]));
+        $broken = true;
+        DB::connection()->beforeExecuting(static function (string $query, array $bindings) use (&$broken): void {
+            if ($broken && str_starts_with($query, 'select') && in_array('module_settings:transparency', $bindings, true)) {
+                throw new RuntimeException('Connection lost');
+            }
+        });
+
+        $page = Livewire::test(TransparencySettings::class)
+            ->assertOk()
+            ->assertSee(__('transparency::messages.settings.unreadable.heading'))
+            ->assertFormFieldHidden('introduction')
+            ->assertFormFieldHidden('show_requests')
+            ->assertDontSee(__('common.save'));
+
+        $broken = false;
+        $page->call('save')->assertNotified(__('transparency::messages.settings.unreadable.heading'));
+
+        $settings = app(PortalSettingsInterface::class);
+        $this->assertSame('Guardada', $settings->introduction()->text);
+        $this->assertFalse($settings->shows(PortalBlock::Requests));
     }
 
     public function test_the_foundation_day_is_not_after_today_and_the_texts_have_a_limit(): void

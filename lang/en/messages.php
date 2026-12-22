@@ -23,6 +23,13 @@ return [
         'navigation' => 'Transparency',
         'title' => 'Transparency',
         'saved' => 'Settings saved',
+        'nothing_to_save' => 'There are no changes to save',
+        'changed_meanwhile' => 'Somebody else has changed :fields while you had the page open, so nothing has been saved. Check the current value and save again.',
+        'quoted' => '“:text”',
+        'unreadable' => [
+            'heading' => 'The saved settings cannot be read',
+            'description' => 'So as not to overwrite what is there, nothing is saved. Try again in a moment.',
+        ],
         'sections' => [
             'blocks' => 'Portal blocks',
             'blocks_description' => 'What members see at /transparencia. The rules of the association are always shown. Hiding a block only takes it off the page: published documents still open from their link, and a notice or a resolution from its assembly or its grant. To withdraw a document, unpublish it.',

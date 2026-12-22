@@ -41,10 +41,10 @@ const highlightCleared = ref(false);
 const highlighted = computed<string[]>(() =>
     highlightCleared.value ? [] : highlightTerms(highlightQuery.value)
 );
-/** The words marked, as written: «cuotas», «socio» */
+/** The words marked, as written and quoted: «cuotas», «socio» */
 const highlightedWords = computed<string>(() =>
     highlightWords(highlightQuery.value)
-        .map((word) => `«${word}»`)
+        .map((word) => t('transparency.rules.search.quoted', { word }))
         .join(', ')
 );
 watch(

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
 import { useNotifications } from '@/composables/useNotifications';
 import Index from '../../resources/js/pages/Transparency/Index.vue';
 import RuleBook from '../../resources/js/pages/Transparency/RuleBook.vue';
+import moduleLocales from '../../resources/js/locales';
 import type {
     RuleBook as RuleBookData,
     RuleBookSummary,
@@ -344,6 +346,33 @@ describe('Transparency/RuleBook highlighting', () => {
 
         expect(wrapper.findAll('mark')).toHaveLength(0);
         expect(wrapper.find('[data-testid="transparency-rules-highlight"]').exists()).toBe(false);
+    });
+
+    it('quotes the words the way of each language', async () => {
+        const inertia = (await import('@inertiajs/vue3')) as unknown as { __page: { url: string } };
+        inertia.__page.url = '/transparencia/estatutos?resaltar=ejemplo%20NOMBRE';
+
+        const wrapper = mount(RuleBook, {
+            props: {
+                book: book(),
+                pageUrl: '/transparencia/estatutos',
+                portalUrl: '/transparencia',
+            },
+            global: {
+                plugins: [
+                    createI18n({
+                        legacy: false,
+                        locale: 'en',
+                        messages: { en: moduleLocales.en },
+                        missingWarn: false,
+                    }),
+                ],
+            },
+        });
+
+        expect(wrapper.get('[data-testid="transparency-rules-highlight"]').text()).toContain(
+            'Highlighted: “ejemplo”, “NOMBRE”'
+        );
     });
 
     it('draws what the address carries as text, never as HTML', () => {
