@@ -1,6 +1,6 @@
 # Transparencia
 
-Portal de transparencia para los socios de la asociación en la plataforma GuildForge: documentos de la asociación (estatutos, actas, cuentas, presupuestos y memorias), junta directiva, asambleas, subvenciones recibidas, solicitudes de documentación a la junta y, si la junta lo activa, propuestas de los socios para el orden del día.
+Portal de transparencia para los socios de la asociación en la plataforma GuildForge: documentos de la asociación (estatutos, actas, cuentas, presupuestos y memorias), junta directiva, asambleas, subvenciones recibidas, solicitudes a la junta de documentos o de información y, si la junta lo activa, propuestas de los socios para el orden del día.
 
 Ayuda a cumplir el derecho de los socios a ser informados de la composición de los órganos de gobierno, del estado de cuentas y del desarrollo de la actividad (artículo 21 de la Ley Orgánica 1/2002, reguladora del Derecho de Asociación), y a acceder a su documentación (artículo 14.2).
 
@@ -44,7 +44,7 @@ Leer el portal no depende de ningún permiso. El core decide en cada petición s
 
 ## Portal
 
-`/transparencia` muestra, en este orden: presentación, normas de la asociación, próxima asamblea, asambleas celebradas, datos de la asociación, junta directiva, socios en cifras, subvenciones, documentos, **Pedir documentación** y, si está activado, **Proponer un punto para el orden del día**.
+`/transparencia` muestra, en este orden: presentación, normas de la asociación, próxima asamblea, asambleas celebradas, datos de la asociación, junta directiva, socios en cifras, subvenciones, documentos, **Preguntar a la junta** y, si está activado, **Proponer un punto para el orden del día**.
 
 - **Fecha de cada bloque**: "Actualizado el …" es el día, en la zona horaria del sitio, del último cambio de lo que el bloque muestra ahora.
   - No la mueve lo que solo se ve en el panel: un borrador, la fecha futura en la que acabará un cargo, una resolución sin publicar, un acta en borrador o la copia de una propuesta de normas.
@@ -62,7 +62,7 @@ En *Sistema → Configuración → Transparencia*, con el permiso **Gestionar el
 
 - Cada bloque se puede ocultar, todos menos las normas. Un bloque oculto ni se calcula ni se envía a la página.
 - Ocultar es solo presentación: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria, las actas o la resolución siguen enlazadas desde su asamblea o su subvención. Para retirar un documento hay que despublicarlo.
-- Con **Pedir documentación** oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta. Quien tenía el formulario abierto no pierde lo que ha escrito: la página le dice que no se ha enviado y por qué. Lo mismo pasa con las propuestas al apagar su interruptor.
+- Con **Preguntar a la junta** oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta. Quien tenía el formulario abierto no pierde lo que ha escrito: la página le dice que no se ha enviado y por qué. Lo mismo pasa con las propuestas al apagar su interruptor.
 - Un ajuste que falta o no se puede leer cuenta como visible.
 - **Recibir propuestas de los socios** es al revés: está apagado hasta que la junta lo enciende, también en los sitios que ya tenían el módulo, y solo cuenta como encendido un sí claro.
 - Al guardar solo se escribe lo que se ha cambiado en esa página. Si otra persona ha cambiado ese mismo ajuste desde que se abrió, no se guarda nada y la página avisa y muestra el valor actual.
@@ -125,9 +125,9 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 - El fichero `.ics` (`/transparencia/asambleas/{id}/calendario.ics`) es solo para socios, solo de asambleas convocadas y nunca se guarda en caché. Las asambleas no aparecen en el calendario público.
 - El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora, lugar o enlace, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre. El aviso a los socios le dice que no se celebra.
 
-## Solicitudes de documentación
+## Solicitudes a la junta
 
-Con **Pedir documentación**, un socio pide a la junta un documento que no está publicado y dice para qué lo necesita. Cada socio ve solo las suyas, con un límite de 5 por hora y 20 al día por cuenta.
+Con **Preguntar a la junta**, un socio pide un documento que no está publicado o información sobre la asociación. El formulario es uno solo, sin elegir un tipo: dice qué necesita y, si quiere, añade más detalles. No se le pregunta para qué, y la ayuda solo pide que explique el motivo si solicita datos de otras personas. Cada socio ve solo las suyas, con un límite de 5 por hora y 20 al día por cuenta.
 
 En *Asociación → Transparencia → Solicitudes*, quien gestiona el portal responde a lo que piden los socios con **Atender** o **Rechazar**, siempre con un texto que el socio lee en el portal (quien ya no lo sea, en el correo). Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
 
@@ -160,7 +160,7 @@ Los avisos llegan a la campana y por correo, cada tipo con su interruptor en los
 
 - **Documentos y normas publicados**: la campana, activa por defecto, y el correo, apagado hasta que cada persona lo encienda, con la opción de recibirlo en el resumen diario.
 - **Convocatoria de asambleas**: la campana y el correo, activos por defecto. No sustituye a la convocatoria que marquen los estatutos, y el correo lo dice.
-- **Solicitudes de documentación**: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio pide un documento, y a quien lo pidió cuando la junta responde. Quien gestiona el portal no recibe aviso de lo que pide. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
+- **Solicitudes a la junta**: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio hace una solicitud, y a quien la hizo cuando la junta responde. Quien gestiona el portal no recibe aviso de las suyas. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
 - **Propuestas para el orden del día**: la campana y el correo, activos por defecto (ver su apartado).
 
 El aviso de que la junta ha respondido a una solicitud o a una propuesta enlaza al portal y no lleva la respuesta. El portal sigue cerrado a quien no es socio, así que a quien ha dejado de serlo le llega de otra forma:
@@ -190,7 +190,7 @@ El módulo ofrece tres fuentes al contrato de datos personales del core. El core
 
 | Fuente | Qué guarda | Al borrar la cuenta |
 |---|---|---|
-| `transparency.document-requests` | Las solicitudes de documentación de la persona: qué pidió, para qué, cuándo, el estado y la respuesta de la junta. De quien atiende solicitudes, el resultado y la fecha de cada una | Las suyas se borran, con sus avisos y silencios. Las que atendió se quedan, sin decir quién lo hizo |
+| `transparency.document-requests` | Las solicitudes a la junta de la persona: qué pidió, los detalles que dio, cuándo, el estado y la respuesta de la junta. De quien atiende solicitudes, el resultado y la fecha de cada una | Las suyas se borran, con sus avisos y silencios. Las que atendió se quedan, sin decir quién lo hizo |
 | `transparency.agenda-proposals` | Las propuestas de la persona para el orden del día: el punto, el motivo, para qué asamblea, cuándo, el estado y la respuesta de la junta. De quien las atiende, el resultado y la fecha de cada una | Las suyas se borran, con sus avisos y silencios. Las que atendió se quedan, sin decir quién lo hizo |
 | `transparency.board-positions` | Los cargos en la junta enlazados a su cuenta: cargo, nombre publicado y fechas | Se quita el enlace al momento y el nombre se conserva un tiempo |
 

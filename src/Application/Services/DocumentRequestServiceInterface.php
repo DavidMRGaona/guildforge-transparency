@@ -8,8 +8,9 @@ use Modules\Transparency\Application\DTOs\OwnDocumentRequestDTO;
 use Modules\Transparency\Domain\Enums\RequestStatus;
 
 /**
- * Requests for documentation (LO 1/2002, art. 14.2): members ask the board for a document that is
- * not published, and the board answers in writing. The portal never sends files.
+ * Requests to the board (LO 1/2002, arts. 14.2 and 21): members ask for a document that is not
+ * published or for information about the association, and the board answers in writing. The portal
+ * never sends files.
  */
 interface DocumentRequestServiceInterface
 {
@@ -17,9 +18,11 @@ interface DocumentRequestServiceInterface
      * Records a request and tells whoever manages the portal, after the commit and never while
      * somebody is impersonating. Texts are cleaned and cut to their limits.
      *
+     * @param  string  $document  what is needed: a document or some information
+     * @param  string|null  $purpose  more details, if any
      * @return string The new request's id
      */
-    public function submit(string $userId, string $document, string $purpose): string;
+    public function submit(string $userId, string $document, ?string $purpose): string;
 
     /**
      * Closes a pending request with a written answer and tells the member. False when it does not
@@ -36,7 +39,7 @@ interface DocumentRequestServiceInterface
      */
     public function ownRequests(string $userId): array;
 
-    /** Whether the account has ever asked for a document, answered or not, member now or not */
+    /** Whether the account has ever asked for anything, answered or not, member now or not */
     public function hasAsked(string $userId): bool;
 
     public function pendingCount(): int;

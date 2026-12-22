@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 return [
     'requests' => [
-        'label' => 'Requests for documentation',
-        'category' => 'The documents asked of the board, what for, when and the answer',
-        'purpose' => 'Honouring the members\' right to see the association\'s documentation',
-        'record' => 'Request for documentation',
+        'label' => 'Requests to the board',
+        'category' => 'The documents and information asked of the board, the details, when and the answer',
+        'purpose' => 'Honouring the members\' right to the association\'s documentation and information',
+        'record' => 'Request to the board',
         'fields' => [
-            'document' => 'Document',
-            'purpose' => 'What for',
+            'document' => 'What was asked for',
+            'purpose' => 'More details',
             'asked_at' => 'Asked on',
             'status' => 'Status',
             'response' => 'The board\'s answer',

@@ -65,7 +65,7 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         $this->assertSame(TransparencyDocumentResource::getNavigationGroup(), DocumentRequestResource::getNavigationGroup());
         // Short, so the badge leaves it room; the page keeps the whole name
         $this->assertSame('Solicitudes', DocumentRequestResource::getNavigationLabel());
-        $this->assertSame('solicitudes de documentación', DocumentRequestResource::getPluralModelLabel());
+        $this->assertSame('solicitudes a la junta', DocumentRequestResource::getPluralModelLabel());
         // Last of the siblings under «Transparencia»: rules 10, board 20, assemblies 30, grants 40, requests 50
         $this->assertSame(50, DocumentRequestResource::getNavigationSort());
         $this->assertSame(
@@ -270,6 +270,28 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         $document = $table->getColumn('document');
         $this->assertInstanceOf(TextColumn::class, $document);
         $this->assertTrue($document->canWrap());
+    }
+
+    public function test_the_details_of_a_request_say_so_when_its_member_gave_none(): void
+    {
+        Notification::fake();
+        $member = $this->member();
+        $service = app(DocumentRequestServiceInterface::class);
+        $with = $service->submit($member->id, 'Acta de 2024', 'Quiero leer lo que se acordó');
+        $without = $service->submit($member->id, 'Cuánto se gastó en el local', null);
+        $this->actingAs($this->manager());
+        $list = Livewire::test(ListDocumentRequests::class)->instance();
+        $this->assertInstanceOf(ListDocumentRequests::class, $list);
+
+        $details = static function (string $id) use ($list): array {
+            $entries = RowDetailsAction::entries($list->getTable(), DocumentRequestModel::query()->findOrFail($id));
+
+            return array_column(array_map(static fn (array $entry): array => [...$entry, 'text' => trim(strip_tags($entry['html']->toHtml()))], $entries), 'text', 'label');
+        };
+
+        $this->assertSame('Quiero leer lo que se acordó', $details($with)['Más detalles']);
+        $this->assertSame('No ha dado más detalles', $details($without)['Más detalles']);
+        $this->assertSame('Cuánto se gastó en el local', $details($without)['Qué necesita']);
     }
 
     public function test_closing_is_refused_in_a_read_only_impersonation(): void

@@ -31,7 +31,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequ
 
 /**
  * «Asociación → Transparencia → Solicitudes»: what members ask the board for
- * (LO 1/2002, art. 14.2). Listed with `transparency.manage` (DocumentRequestPolicy); nobody creates
+ * (LO 1/2002, arts. 14.2 and 21). Listed with `transparency.manage` (DocumentRequestPolicy); nobody creates
  * or edits a request here, the board closes it with a written answer («Atender» or «Rechazar»),
  * which tells the member. Who asked is shown by public name, never by email.
  */
@@ -173,6 +173,7 @@ final class DocumentRequestResource extends BaseResource
                 TextColumn::make('purpose')
                     ->label(self::text('fields.purpose'))
                     ->wrap()
+                    ->placeholder(self::text('no_details'))
                     ->visibleFrom('2xl'),
 
                 TextColumn::make('response')

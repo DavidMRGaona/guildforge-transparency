@@ -10,17 +10,20 @@ use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Http\Requests\StoreDocumentRequestRequest;
 
 /**
- * «Pedir documentación»: a member asks the board for a document that is not published. Who may
+ * «Preguntar a la junta»: a member asks the board for a document that is not published or for
+ * information about the association. Who may
  * (a member, asked on every request) and the account's limits are decided by the route's middleware.
  */
 final class DocumentRequestController extends Controller
 {
     public function store(StoreDocumentRequestRequest $request, DocumentRequestServiceInterface $requests): RedirectResponse
     {
+        $details = $request->validated('purpose');
+
         $requests->submit(
             (string) $request->user()?->getAuthIdentifier(),
             (string) $request->validated('document'),
-            (string) $request->validated('purpose'),
+            is_string($details) ? $details : null,
         );
 
         return redirect()

@@ -13,7 +13,9 @@ use Illuminate\Support\Carbon;
 use Modules\Transparency\Domain\Enums\RequestStatus;
 
 /**
- * A member's request to the board for a document that is not published (LO 1/2002, art. 14.2).
+ * A member's request to the board for a document that is not published or for information (LO 1/2002,
+ * arts. 14.2 and 21). `document` holds what is needed and `purpose` the details, empty without any:
+ * they are named after what the form asked for at first.
  *
  * @property string $id
  * @property string $user_id
@@ -52,6 +54,12 @@ final class DocumentRequestModel extends Model
             'status' => RequestStatus::class,
             'closed_at' => 'datetime',
         ];
+    }
+
+    /** More details of what is needed, or null when none were given */
+    public function details(): ?string
+    {
+        return $this->purpose === '' ? null : $this->purpose;
     }
 
     /**

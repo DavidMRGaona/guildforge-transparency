@@ -32,7 +32,7 @@ describe('help links', () => {
             'transparency.site.request-documents',
         ]);
         // The heading still names the section alone
-        expect(wrapper.get('#transparency-requests-title').text()).toBe('Pedir documentación');
+        expect(wrapper.get('#transparency-requests-title').text()).toBe('Preguntar a la junta');
     });
 
     it('opens the guide on proposing an item from its block', () => {
@@ -71,7 +71,7 @@ describe('help links', () => {
 
         expect(links.map((link) => link.attributes('aria-label'))).toEqual([
             'Ayuda sobre "Normas de la asociación"',
-            'Ayuda sobre "Pedir documentación"',
+            'Ayuda sobre "Preguntar a la junta"',
             'Ayuda sobre "Proponer un punto para el orden del día"',
         ]);
     });

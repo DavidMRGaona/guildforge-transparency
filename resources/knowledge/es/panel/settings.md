@@ -24,7 +24,7 @@ Un bloque oculto tampoco avisa: con **Documentos** o **Próxima asamblea** desac
 
 **Próxima asamblea** y **Asambleas celebradas** son dos bloques distintos: puedes ocultar uno y dejar el otro. Con **Próxima asamblea** oculta, las propuestas nuevas de los socios son para una próxima asamblea, sin decir cuál.
 
-Con **Pedir documentación** desactivado, la web no admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.
+Con **Preguntar a la junta** desactivado, la web no admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.
 
 ## Recibir propuestas para el orden del día
 

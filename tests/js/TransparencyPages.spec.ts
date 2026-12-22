@@ -102,7 +102,7 @@ describe('Transparency/DocumentUnavailable', () => {
     });
 });
 
-describe('Transparency/Index requests for documentation', () => {
+describe('Transparency/Index requests to the board', () => {
     const limits = { document: 200, purpose: 1000 };
     const URL = '/transparencia/solicitudes';
 
@@ -175,6 +175,66 @@ describe('Transparency/Index requests for documentation', () => {
 
         expect(wrapper.text()).toContain('Te quedan 1000 caracteres');
     });
+
+    it('asks what is needed with an example of each kind, and the details only if wanted', async () => {
+        const wrapper = mount(Index, {
+            props: { documents: [], requestLimits: limits, requestUrl: URL, documentRequests: [] },
+        });
+
+        const block = wrapper.get('[data-testid="transparency-requests"]');
+        expect(block.get('h2').text()).toBe('Preguntar a la junta');
+        expect(block.text()).toContain('la información que necesites sobre la asociación');
+        const button = wrapper.get('[data-testid="transparency-request-open"]');
+        expect(button.text()).toBe('Hacer una solicitud');
+        // Read before the button, whatever side it is on
+        const html = block.html();
+        expect(html.indexOf('la información que necesites')).toBeLessThan(
+            html.indexOf('transparency-request-open')
+        );
+        await button.trigger('click');
+
+        expect(wrapper.get('label[for="request-document"]').text()).toBe('Qué necesitas');
+        expect(wrapper.get('#request-document-hint').text()).toBe(
+            'Por ejemplo: el acta de la asamblea de marzo de 2024, o cuánto se gastó en el local el año pasado.'
+        );
+        expect(wrapper.get('input[name="document"]').attributes('required')).toBeDefined();
+
+        const details = wrapper.get('textarea[name="purpose"]');
+        expect(wrapper.get('label[for="request-purpose"]').text()).toBe('Más detalles (opcional)');
+        expect(wrapper.get('#request-purpose-hint').text()).toBe(
+            'Si pides datos de otras personas, explica para qué los necesitas.'
+        );
+        expect(details.attributes('required')).toBeUndefined();
+        expect(details.attributes('aria-describedby')).toBe(
+            'request-purpose-hint request-purpose-count'
+        );
+    });
+
+    it('leaves no empty line in a request without details', () => {
+        const wrapper = mount(Index, {
+            props: {
+                documents: [],
+                documentRequests: [
+                    {
+                        id: 'a',
+                        document: 'Cuánto se gastó en el local',
+                        purpose: null,
+                        status: 'pending',
+                        response: null,
+                        createdAt: '2026-12-01T10:00:00+00:00',
+                        createdOn: '01/12/2026',
+                        closedAt: null,
+                    },
+                ],
+            },
+        });
+
+        const paragraphs = wrapper.get('[data-testid="transparency-request"]').findAll('p');
+        expect(paragraphs.map((paragraph) => paragraph.text())).toEqual([
+            'Cuánto se gastó en el local',
+            '01/12/2026',
+        ]);
+    });
 });
 
 describe('Transparency/Index sending a request', () => {
@@ -226,7 +286,7 @@ describe('Transparency/Index sending a request', () => {
 
         expect(wrapper.get('#request-document-error').text()).toContain('demasiadas');
         expect(wrapper.get('input[name="document"]').attributes('aria-describedby')).toBe(
-            'request-document-count request-document-error'
+            'request-document-hint request-document-count request-document-error'
         );
     });
 

@@ -228,7 +228,7 @@ final readonly class PortalPage
     }
 
     /**
-     * «Pedir documentación»: only the signed-in member's own requests, never anybody else's. Hidden,
+     * «Preguntar a la junta»: only the signed-in member's own requests, never anybody else's. Hidden,
      * nothing new can be asked, but a member who already asked still reads the board's answers.
      *
      * @return array{array<string, mixed>, string|null}

@@ -33,7 +33,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
- * The board's answer to a request for documentation or to a proposal for the agenda. Members read it
+ * The board's answer to a request to the board or to a proposal for the agenda. Members read it
  * in the portal; whoever is no longer one when the notice is delivered cannot open it, so the mail
  * brings them the answer (#36).
  */
@@ -73,7 +73,7 @@ final class AnswerForFormerMembersTest extends ModuleTestCase
      */
     public static function kinds(): array
     {
-        return ['a request for documentation' => ['request'], 'a proposal for the agenda' => ['proposal']];
+        return ['a request to the board' => ['request'], 'a proposal for the agenda' => ['proposal']];
     }
 
     #[DataProvider('kinds')]

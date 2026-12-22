@@ -8,17 +8,17 @@ use App\Domain\Text\LinkedPlainText;
 use Modules\Transparency\Domain\VisibleText;
 
 /**
- * A text people write in a request for documentation or in its answer: plain text, never HTML.
+ * A text people write in a request to the board or in its answer: plain text, never HTML.
  * Kept as written, with Unix line breaks, without control or bidi characters (which could make a
  * name or a link read as another) and cut to the limit of its field, in code points. With nothing to
  * see left (blanks, zero-width characters, loose marks) it is empty.
  */
 final readonly class RequestText
 {
-    /** What is asked for: a document's name, one line */
+    /** What is needed, a document or some information: one line */
     public const int DOCUMENT_MAX_LENGTH = 200;
 
-    /** What it is for */
+    /** More details, when there are any */
     public const int PURPOSE_MAX_LENGTH = 1000;
 
     /** The board's written answer */

@@ -37,7 +37,7 @@ const proposals = {
 
 const forms = [
     {
-        what: 'a request for documentation',
+        what: 'a request to the board',
         testid: 'transparency-request',
         section: 'transparency-requests',
         taken: requests,

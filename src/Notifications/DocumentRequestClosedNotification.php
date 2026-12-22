@@ -10,7 +10,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequ
 use Modules\Transparency\TransparencyServiceProvider;
 use Stringable;
 
-/** Tells whoever asked for a document that the board closed their request */
+/** Tells whoever asked the board for something that the board closed their request */
 final class DocumentRequestClosedNotification extends ClosedNotification
 {
     private const string TEXTS = 'transparency::messages.requests.notices.closed.';

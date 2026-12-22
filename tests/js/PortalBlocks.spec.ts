@@ -194,7 +194,7 @@ describe('Transparency/Index blocks', () => {
             'Socios en cifras',
             'Subvenciones y ayudas públicas',
             'Documentos',
-            'Pedir documentación',
+            'Preguntar a la junta',
         ]);
 
         const levels = wrapper
@@ -264,7 +264,7 @@ describe('Transparency/Index blocks', () => {
 
         expect(wrapper.find('[data-testid="transparency-request-open"]').exists()).toBe(false);
         const block = wrapper.get('[data-testid="transparency-requests"]');
-        expect(block.get('h2').text()).toBe('Tus solicitudes de documentación');
+        expect(block.get('h2').text()).toBe('Tus solicitudes a la junta');
         expect(block.text()).toContain('Ahora no se admiten solicitudes nuevas');
         expect(block.text()).toContain('Publicada.');
     });

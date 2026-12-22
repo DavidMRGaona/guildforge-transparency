@@ -70,14 +70,28 @@ final class DocumentRequestsPersonalDataSourceTest extends PersonalDataSourceTes
         $this->assertNull($export->data['requests'][1]['answered_at']);
 
         $this->assertSame([
-            'Documento' => 'Cuentas de 2025',
-            'Para qué' => 'Preparar la asamblea',
+            'Qué se pidió' => 'Cuentas de 2025',
+            'Más detalles' => 'Preparar la asamblea',
             'Pedida el' => '15/06/2026 10:00',
             'Estado' => 'Atendida',
             'Respuesta de la junta' => 'Aquí las tienes',
             'Respondida el' => '16/06/2026 00:30',
         ], $export->records[0]->fields);
         $this->assertSame('Sin respuesta', $export->records[1]->fields['Respuesta de la junta']);
+    }
+
+    public function test_a_request_without_details_leaves_no_empty_field(): void
+    {
+        $member = UserModel::factory()->create();
+        $this->request($member, 'Acta de 2020', '');
+
+        $export = $this->personalDataSource()->exportFor(PersonalDataSubject::forAccount($member->id));
+
+        $this->assertNull($export->data['requests'][0]['purpose']);
+        $this->assertSame(
+            ['Qué se pidió', 'Pedida el', 'Estado', 'Respuesta de la junta', 'Respondida el'],
+            array_keys($export->records[0]->fields),
+        );
     }
 
     public function test_who_closed_the_request_is_never_in_the_members_copy(): void

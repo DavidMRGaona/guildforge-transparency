@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 return [
     'requests' => [
-        'label' => 'Solicitudes de documentación',
-        'category' => 'Los documentos pedidos a la junta, para qué, cuándo y la respuesta',
-        'purpose' => 'Atender el derecho de los socios a acceder a la documentación de la asociación',
-        'record' => 'Solicitud de documentación',
+        'label' => 'Solicitudes a la junta',
+        'category' => 'Los documentos y la información pedidos a la junta, los detalles, cuándo y la respuesta',
+        'purpose' => 'Atender el derecho de los socios a la documentación y a la información de la asociación',
+        'record' => 'Solicitud a la junta',
         'fields' => [
-            'document' => 'Documento',
-            'purpose' => 'Para qué',
+            'document' => 'Qué se pidió',
+            'purpose' => 'Más detalles',
             'asked_at' => 'Pedida el',
             'status' => 'Estado',
             'response' => 'Respuesta de la junta',
