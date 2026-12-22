@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Resources\AssemblyResource\Pages;
 
+use App\Filament\Concerns\HasKnowledgeGuideAction;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
@@ -24,6 +25,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyMode
  */
 final class EditAssembly extends EditRecord
 {
+    use HasKnowledgeGuideAction;
+
     protected static string $resource = AssemblyResource::class;
 
     /** The status as this page loaded it (or last saved or changed it) */
@@ -48,14 +51,15 @@ final class EditAssembly extends EditRecord
      */
     protected function getHeaderActions(): array
     {
-        return [
+        return array_filter([
             AssemblyResource::addMinutesAction(),
             AssemblyResource::cancelAction()->after(function (): void {
                 $this->refreshFormData(['status']);
                 $this->rememberStatus();
             }),
             AssemblyResource::deleteAction(DeleteAction::make()),
-        ];
+            $this->knowledgeGuideAction('transparency.panel.assemblies'),
+        ]);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Resources\AssemblyResource\Pages;
 
+use App\Filament\Concerns\HasKnowledgeGuideAction;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -16,6 +17,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyMode
 
 final class ListAssemblies extends ListRecords
 {
+    use HasKnowledgeGuideAction;
+
     protected static string $resource = AssemblyResource::class;
 
     /** Links of the warning at most, so it never pushes the table off the screen */
@@ -33,7 +36,7 @@ final class ListAssemblies extends ListRecords
      */
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return array_filter([CreateAction::make(), $this->knowledgeGuideAction('transparency.panel.assemblies')]);
     }
 
     /**
