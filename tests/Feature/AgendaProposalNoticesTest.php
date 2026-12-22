@@ -8,12 +8,15 @@ use App\Application\Authorization\Services\AssociationMembershipServiceInterface
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Mail\Services\MailCategoryRegistryInterface;
 use App\Application\Mail\Services\MailPreferenceServiceInterface;
+use App\Application\Mail\Services\MailUnsubscribeLinksInterface;
 use App\Application\SiteNotifications\Services\SiteNotificationServiceInterface;
 use App\Domain\Impersonation\Enums\ImpersonationMode;
 use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\SiteNotificationModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Modules\Transparency\Application\Services\AgendaProposalServiceInterface;
@@ -201,7 +204,7 @@ final class AgendaProposalNoticesTest extends ModuleTestCase
         }
     }
 
-    public function test_they_have_their_own_switch_for_members_and_the_board_once_the_portal_takes_proposals(): void
+    public function test_they_have_their_own_switch_for_the_board_and_while_taken_for_members(): void
     {
         $category = app(MailCategoryRegistryInterface::class)->find(TransparencyServiceProvider::MAIL_PROPOSALS);
         $this->assertNotNull($category);
@@ -216,13 +219,41 @@ final class AgendaProposalNoticesTest extends ModuleTestCase
         $this->assertTrue($this->seesTheSwitch($board->refresh()));
         $this->assertFalse($this->seesTheSwitch(UserModel::factory()->create()));
 
-        // Off and never used, there is nothing to be told of; with one waiting for its answer, there is
+        // Off, a member who never proposed anything has nothing to be told of; the board still manages them
         $this->takeProposals(false);
         $this->assertFalse($this->seesTheSwitch($member));
-        $this->takeProposals();
-        $this->proposal($member);
+        $this->assertTrue($this->seesTheSwitch($board));
+    }
+
+    /**
+     * Somebody who proposed while a member is still told of the answer once they no longer are one
+     * and the board takes no more, and the link of that mail still turns it off: it only works for
+     * whoever sees the switch.
+     */
+    public function test_a_former_member_is_told_of_the_answer_and_can_unsubscribe_from_the_mail(): void
+    {
+        // Before the first mail, the board's: the mailer keeps the events it was made with
+        Event::fake([MessageSent::class]);
+        $member = $this->member();
+        $manager = $this->manager();
+        $proposal = $this->proposal($member);
         $this->takeProposals(false);
+        app(AuthorizationServiceInterface::class)->removeRole($member, AssociationMembershipServiceInterface::DEFAULT_ROLE);
+        $this->assertTrue($this->seesTheSwitch($member->refresh()));
+
+        $this->assertTrue(app(AgendaProposalServiceInterface::class)->close($proposal->id, $manager->id, ProposalStatus::Accepted, 'Sí.'));
+
+        $this->assertDatabaseHas('site_notifications', ['user_id' => $member->id, 'category' => TransparencyServiceProvider::MAIL_PROPOSALS]);
+        Event::assertDispatched(MessageSent::class, static fn (MessageSent $event): bool => $event->message->getTo()[0]->getAddress() === $member->email);
+
+        // Answered already: the switch stays as long as the proposal does
         $this->assertTrue($this->seesTheSwitch($member));
+        $links = app(MailUnsubscribeLinksInterface::class);
+        $this->get($links->unsubscribeUrl($member->id, TransparencyServiceProvider::MAIL_PROPOSALS))->assertOk();
+        $this->post($links->oneClickUrl($member->id, TransparencyServiceProvider::MAIL_PROPOSALS))->assertSuccessful();
+        $category = app(MailCategoryRegistryInterface::class)->find(TransparencyServiceProvider::MAIL_PROPOSALS);
+        $this->assertNotNull($category);
+        $this->assertFalse(app(MailPreferenceServiceInterface::class)->receives($member, $category));
     }
 
     private function seesTheSwitch(UserModel $user): bool

@@ -274,6 +274,7 @@ final class AgendaProposalsTest extends ModuleTestCase
 
         // Only invisible characters is empty
         $this->actingAs($member)->post(self::URL, ['point' => "\u{202E}\u{200B}\u{0007}", 'reason' => 'x'])->assertSessionHasErrors(['point']);
+        $this->actingAs($member)->post(self::URL, ['point' => 'Mesas', 'reason' => "\u{200B}\n\u{2060}"])->assertSessionHasErrors(['reason']);
         $this->actingAs($member)->postJson(self::URL, ['point' => ['x'], 'reason' => 7])->assertUnprocessable();
         $this->assertSame(0, AgendaProposalModel::query()->count());
 

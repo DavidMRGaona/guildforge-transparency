@@ -143,7 +143,7 @@ final class AgendaProposalResourceTest extends ModuleTestCase
 
         foreach ([
             [['response' => '', 'confirmation' => true], ['response' => 'required']],
-            [['response' => "\u{202E}\u{0007}", 'confirmation' => true], ['response']],
+            [['response' => "\u{202E}\u{0007}\u{200B}", 'confirmation' => true], ['response']],
             [['response' => 'Hecho.'], ['confirmation' => 'accepted']],
             [['response' => 'Hecho.', 'confirmation' => false], ['confirmation' => 'accepted']],
         ] as [$data, $errors]) {

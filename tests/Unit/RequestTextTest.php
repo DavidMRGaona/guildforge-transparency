@@ -34,6 +34,22 @@ final class RequestTextTest extends TestCase
         $this->assertTrue(RequestText::paragraphs(null, 10)->isEmpty());
     }
 
+    /**
+     * Zero-width characters are not taken out (they join emoji), but alone they say nothing
+     */
+    public function test_a_text_with_nothing_to_see_is_empty(): void
+    {
+        foreach (["\u{200B}", "\u{200B} \u{2060}\n\u{FEFF}", "\u{200D}\u{00AD}", "\u{FE0F}", str_repeat("\u{200B}", 20).'cut off'] as $invisible) {
+            $this->assertSame('', RequestText::line($invisible, 10)->value);
+            $this->assertSame('', RequestText::paragraphs($invisible, 10)->value);
+            $this->assertTrue(RequestText::paragraphs($invisible, 10)->isEmpty());
+        }
+
+        $family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+        $this->assertSame($family, RequestText::line($family)->value);
+        $this->assertSame('?', RequestText::paragraphs('?', 10)->value);
+    }
+
     public function test_html_stays_text(): void
     {
         $this->assertSame('<b>x</b>', RequestText::line('<b>x</b>')->value);

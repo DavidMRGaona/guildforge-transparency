@@ -9,7 +9,8 @@ use App\Domain\Text\LinkedPlainText;
 /**
  * A text people write in a request for documentation or in its answer: plain text, never HTML.
  * Kept as written, with Unix line breaks, without control or bidi characters (which could make a
- * name or a link read as another) and cut to the limit of its field, in code points.
+ * name or a link read as another) and cut to the limit of its field, in code points. With nothing to
+ * see left (blanks, zero-width characters, loose marks) it is empty.
  */
 final readonly class RequestText
 {
@@ -28,19 +29,27 @@ final readonly class RequestText
     {
         $clean = preg_replace('/\s+/u', ' ', self::clean($text)) ?? '';
 
-        return new self(trim(mb_substr(trim($clean), 0, $maxLength)));
+        return self::visible(trim(mb_substr(trim($clean), 0, $maxLength)));
     }
 
     public static function paragraphs(?string $text, int $maxLength): self
     {
         $clean = preg_replace('/\n{3,}/', "\n\n", self::clean($text)) ?? '';
 
-        return new self(rtrim(mb_substr(trim($clean), 0, $maxLength)));
+        return self::visible(rtrim(mb_substr(trim($clean), 0, $maxLength)));
     }
 
     public function isEmpty(): bool
     {
         return $this->value === '';
+    }
+
+    /**
+     * Zero-width characters stay inside a text (they join emoji), but alone they are no text
+     */
+    private static function visible(string $text): self
+    {
+        return new self(preg_match('/[^\p{Cc}\p{Cf}\p{Z}\p{M}]/u', $text) === 1 ? $text : '');
     }
 
     private static function clean(?string $text): string

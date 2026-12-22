@@ -113,6 +113,8 @@ final class DocumentRequestsTest extends ModuleTestCase
         // Only invisible characters is empty
         $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{202E}\u{0007}", 'purpose' => 'x'])
             ->assertSessionHasErrors(['document']);
+        $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{200B}", 'purpose' => "\u{200B}\u{2060}"])
+            ->assertSessionHasErrors(['document', 'purpose']);
 
         $this->assertSame(0, DocumentRequestModel::query()->count());
     }
