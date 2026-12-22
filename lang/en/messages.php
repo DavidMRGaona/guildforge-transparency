@@ -408,11 +408,10 @@ return [
                 'notice_rejected' => 'The board rejected your request for the document “:document”',
                 'mail' => [
                     'subject' => 'The board answered your request',
-                    'greeting' => 'Hello, :name',
                     'body_granted' => 'The board granted your request for the document “:document”.',
                     'body_rejected' => 'The board rejected your request for the document “:document”.',
                     'hint' => 'You can read their written answer in the transparency portal. The email carries no files.',
-                    'action' => 'Open the portal',
+                    'former_member_hint' => 'As you are no longer a member, you cannot open the transparency portal. The email carries no files. This is the answer from the board:',
                 ],
             ],
         ],
@@ -440,7 +439,7 @@ return [
                 'rejected' => 'Rejected',
             ],
             'actions' => [
-                'close_description' => 'The answer is saved and the member reads it in the portal; they are told you closed it. After that the answer cannot be changed nor the request opened again. The portal sends no files: publish the document or hand it over some other way.',
+                'close_description' => 'The answer is saved and the member reads it in the portal. They are told you closed it. Whoever is no longer a member gets it by email. After that the answer cannot be changed nor the request opened again. The portal sends no files: publish the document or hand it over some other way.',
                 'confirmation' => 'I understand that the answer cannot be changed nor the request opened again',
                 'response_helper' => 'Plain text. Say what is handed over, where, or why it is rejected.',
                 'closed' => 'Request closed',
@@ -498,6 +497,7 @@ return [
                     'body_accepted' => 'The board accepted your proposal for the agenda: “:point”.',
                     'body_rejected' => 'The board rejected your proposal for the agenda: “:point”.',
                     'hint' => 'You can read their written answer in the transparency portal.',
+                    'former_member_hint' => 'As you are no longer a member, you cannot open the transparency portal. This is the answer from the board:',
                 ],
             ],
         ],
@@ -526,7 +526,7 @@ return [
             ],
             'actions' => [
                 'confirmation' => 'I understand that the answer cannot be changed nor the proposal opened again',
-                'response_helper' => 'Plain text. The member reads it in the portal.',
+                'response_helper' => 'Plain text. The member reads it in the portal. Whoever is no longer one, in the email.',
                 'response_empty' => 'Write an answer with some text.',
                 'closed' => 'Proposal closed',
                 'gone' => 'This proposal no longer exists: the account that made it was anonymized.',
@@ -534,12 +534,12 @@ return [
                 'accepted' => [
                     'label' => 'Accept',
                     'heading' => 'Accept the proposal',
-                    'description' => 'Accepting it changes no assembly: if the item will be dealt with, add it to the agenda yourself. The member is told and reads your answer in the portal. Afterwards the answer cannot be changed nor the proposal opened again.',
+                    'description' => 'Accepting it changes no assembly: if the item will be dealt with, add it to the agenda yourself. The member is told and reads your answer in the portal. Whoever is no longer a member gets it by email. Afterwards the answer cannot be changed nor the proposal opened again.',
                 ],
                 'rejected' => [
                     'label' => 'Reject',
                     'heading' => 'Reject the proposal',
-                    'description' => 'The member is told and reads your answer in the portal. Afterwards the answer cannot be changed nor the proposal opened again.',
+                    'description' => 'The member is told and reads your answer in the portal. Whoever is no longer a member gets it by email. Afterwards the answer cannot be changed nor the proposal opened again.',
                 ],
             ],
         ],
@@ -733,6 +733,11 @@ return [
         ],
         'greeting' => 'Hello, :name',
         'open' => 'Open the portal',
+        // Kept short: the bell shows a couple of lines under the title
+        'former_member' => [
+            'bell' => 'Their answer is in the email. If it does not arrive, ask the board.',
+            'bell_without_mail' => 'You have this email turned off: ask the board for the answer.',
+        ],
         'categories' => [
             'documents' => [
                 'label' => 'Published documents and rules',

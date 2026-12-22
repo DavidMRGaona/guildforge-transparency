@@ -26,7 +26,9 @@ Cuando llega una, quien tiene el permiso **Gestionar el portal de transparencia*
 4. Marca **Entiendo que la respuesta no se puede cambiar ni la propuesta volver a abrirse**.
 5. Pulsa **Aceptar** o **Rechazar**.
 
-La propuesta queda como **Aceptada** o **Rechazada**. El socio recibe un aviso y, mientras siga siendo socio, lee la respuesta en el portal. No le dice quién ha contestado.
+La propuesta queda como **Aceptada** o **Rechazada**. El socio recibe un aviso y lee la respuesta en el portal. No le dice quién ha contestado.
+
+Quien haya dejado de ser socio no puede abrir el portal, así que recibe la respuesta completa en el correo. Si tiene ese correo desactivado, la campana le dice que os la pida.
 
 > [!IMPORTANT]
 > Aceptar una propuesta no cambia el orden del día. Si el punto se va a tratar, edita la asamblea y añádelo tú. Si ya estaba convocada, añadirlo no avisa a los socios: comprueba antes si vuestros estatutos lo permiten.
