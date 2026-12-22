@@ -56,9 +56,11 @@ final class PendingNameErasure
 
         $until = self::keptUntil($day);
 
-        return $until instanceof DateTimeImmutable
-            ? __('transparency::personal_data.board.pending.on', ['date' => $until->format('d/m/Y')])
-            : __('transparency::personal_data.board.pending.unknown');
+        return match (true) {
+            ! $until instanceof DateTimeImmutable => __('transparency::personal_data.board.pending.unknown'),
+            self::goesInNextSweep($until) => __('transparency::personal_data.board.pending.next_sweep'),
+            default => __('transparency::personal_data.board.pending.on', ['date' => $until->format('d/m/Y')]),
+        };
     }
 
     /**
@@ -70,7 +72,13 @@ final class PendingNameErasure
         $day = self::day($endsOn);
         $until = $day instanceof DateTimeImmutable ? self::keptUntil($day) : null;
 
-        return $until instanceof DateTimeImmutable && $until <= app(BoardNames::class)->nextSweepDay();
+        return $until instanceof DateTimeImmutable && self::goesInNextSweep($until);
+    }
+
+    /** The one rule of the help and of the box to accept, so both always tell the same */
+    private static function goesInNextSweep(DateTimeImmutable $until): bool
+    {
+        return $until <= app(BoardNames::class)->nextSweepDay();
     }
 
     private static function keptUntil(DateTimeImmutable $endsOn): ?DateTimeImmutable
