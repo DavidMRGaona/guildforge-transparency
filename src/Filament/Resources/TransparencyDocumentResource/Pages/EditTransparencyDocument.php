@@ -13,6 +13,7 @@ use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
@@ -37,8 +38,16 @@ final class EditTransparencyDocument extends EditRecord
             TransparencyDocumentResource::approveAction(),
             TransparencyDocumentResource::withdrawApprovalAction(),
             TransparencyDocumentResource::deleteAction(DeleteAction::make()),
-            $this->knowledgeGuideAction('transparency.panel.documents'),
+            $this->knowledgeGuideAction($this->isMinutes() ? 'transparency.panel.minutes' : 'transparency.panel.documents'),
         ]);
+    }
+
+    /** Minutes have a guide of their own, on their approval */
+    private function isMinutes(): bool
+    {
+        $record = $this->getRecord();
+
+        return $record instanceof TransparencyDocumentModel && $record->type === DocumentType::Minutes;
     }
 
     /**

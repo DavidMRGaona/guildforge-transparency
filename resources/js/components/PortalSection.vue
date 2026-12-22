@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import HelpLink from '@/components/knowledge/HelpLink.vue';
 import BlockUpdated from './BlockUpdated.vue';
 
@@ -18,6 +19,8 @@ withDefaults(
     }>(),
     { intro: undefined, updatedOn: undefined, guide: undefined }
 );
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -30,7 +33,13 @@ withDefaults(
                 <h2 :id="headingId" class="text-xl font-semibold tracking-tight text-base-primary">
                     {{ title }}
                 </h2>
-                <HelpLink v-if="guide" :guide="guide" />
+                <!-- Named after the block: the page has several, and each opens its own guide -->
+                <HelpLink
+                    v-if="guide"
+                    :guide="guide"
+                    :label="t('transparency.portal.help', { title })"
+                    class="shrink-0"
+                />
             </div>
             <BlockUpdated v-if="updatedOn" :day="updatedOn" />
         </div>

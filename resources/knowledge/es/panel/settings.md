@@ -1,7 +1,7 @@
 ---
 id: transparency.panel.settings
 title: 'Ajustes del portal: bloques, presentación y datos'
-summary: Elige qué bloques ven los socios, escribe la presentación y rellena los datos de la asociación.
+summary: Elige qué bloques ven los socios, decide si recibís propuestas, escribe la presentación y rellena los datos de la asociación.
 category: association
 audience: panel
 order: 190
@@ -18,11 +18,11 @@ En el menú lateral, abre **Sistema**, elige **Configuración** y después **Tra
 En **Bloques del portal**, desactiva los que no quieras mostrar. **Normas de la asociación** no está en la lista porque se muestra siempre.
 
 > [!IMPORTANT]
-> Ocultar un bloque solo lo quita de la página. Los documentos publicados se siguen abriendo desde su enlace, y las actas, la convocatoria o la resolución siguen saliendo junto a su asamblea o su subvención. Para que los socios dejen de ver un documento, ponlo en **Borrador**.
+> Ocultar un bloque no retira lo que contiene. Los documentos publicados se siguen abriendo desde su enlace, y las actas, la convocatoria o la resolución siguen saliendo junto a su asamblea o su subvención. Para que los socios dejen de ver un documento, ponlo en **Borrador**.
 
 Un bloque oculto tampoco avisa: con **Documentos** o **Próxima asamblea** desactivados, publicar un documento o convocar una asamblea no envía nada a los socios.
 
-**Próxima asamblea** y **Asambleas celebradas** son dos bloques distintos: puedes ocultar uno y dejar el otro.
+**Próxima asamblea** y **Asambleas celebradas** son dos bloques distintos: puedes ocultar uno y dejar el otro. Con **Próxima asamblea** oculta, las propuestas nuevas de los socios son para una próxima asamblea, sin decir cuál.
 
 Con **Pedir documentación** desactivado, la web no admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.
 
@@ -40,7 +40,7 @@ El **Texto de presentación** es lo primero que se lee en el portal. Es texto si
 
 El bloque reúne datos de dos sitios:
 
-- La **Denominación**, el **CIF**, el **Registro** y el **Domicilio social** salen de los textos legales de la web. Se cambian en **Sitio web** → **Páginas legales** → **Datos de la asociación**. Si puedes editarlas, el botón **Abrir las páginas legales** te lleva allí.
+- La **Denominación** (allí, **Nombre de la asociación**), el **CIF** (allí, **CIF/NIF**), el **Registro** y el **Domicilio social** salen de los textos legales de la web. Se cambian en **Sitio web** → **Páginas legales** → **Datos de la asociación**. Si puedes editarlas, el botón **Abrir las páginas legales** te lleva allí.
 - La **Fecha de constitución**, el **Ámbito territorial**, los **Fines** y si los **Cargos de la junta** son gratuitos o retribuidos se escriben en esta página. Copia lo que digan los estatutos.
 
 Un dato vacío no se muestra. Tampoco el de ejemplo que trae la web al instalarla.
@@ -51,7 +51,7 @@ Este bloque se calcula solo cada vez que alguien abre el portal. Muestra cuánto
 
 ## Si algo no sale bien
 
-- **«Otra persona ha cambiado…» al guardar**: alguien ha guardado ese mismo ajuste mientras tenías la página abierta. No se ha guardado nada tuyo. La página te enseña el valor actual: revísalo y guarda otra vez.
+- **«Otra persona ha cambiado…» al guardar**: alguien ha guardado ese mismo ajuste mientras tenías la página abierta. No se ha guardado nada tuyo. En ese campo se pierde lo que habías escrito y sale el valor actual; el resto de tus cambios sigue en la página. Revísalo y guarda otra vez.
 - **«No se pueden leer los ajustes guardados»**: no se puede guardar para no borrar lo que hay. Inténtalo de nuevo en un momento.
 - **Un dato legal pone «Sin rellenar: no se muestra»**: rellénalo en las páginas legales o pídeselo a quien las lleve.
 

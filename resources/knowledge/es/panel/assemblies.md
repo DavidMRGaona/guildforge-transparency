@@ -22,13 +22,13 @@ Las asambleas generales se apuntan en **Asociación** → **Transparencia** → 
 2. Elige el **Tipo**: **Ordinaria** o **Extraordinaria**.
 3. Elige la **Fecha y hora**.
 4. Escribe el **Lugar**, el **Enlace para asistir en línea** o los dos. El enlace tiene que empezar por `https://`.
-5. En **Orden del día**, escribe un punto en cada campo. Pulsa **Añadir un punto** para el siguiente. Caben hasta 30.
-6. Si tenéis la convocatoria en un documento, elígela en **Convocatoria**. Tiene que estar subida antes en **Transparencia**, con el tipo **Convocatoria**. Los socios solo ven el enlace si está publicada.
+5. En **Orden del día**, escribe un punto en cada campo. Pulsa **Añadir un punto** para el siguiente. Hace falta al menos uno y caben hasta 30.
+6. Si tenéis la convocatoria en un documento, elígela en **Convocatoria**. Tiene que estar subida antes en **Transparencia**, con el tipo **Convocatoria**. Los socios solo ven el enlace si está publicada. Al publicarla, marca **Publicar sin avisar a los socios** si no quieres que reciban dos avisos.
 7. Si recibís propuestas de los socios, puedes poner el **Último día para proponer puntos**. Es opcional.
 8. Deja el **Estado** en **Convocada**.
 9. Pulsa **Crear**.
 
-Unos diez minutos después, los socios reciben un aviso en la campana y por correo. Si la asamblea empieza antes, el aviso sale al momento. Si no quieres que salga, marca antes **Guardar sin avisar a los socios**.
+Los socios la ven en el portal en cuanto pulsas **Crear**: las asambleas no tienen borrador. Lo que tarda unos diez minutos es el aviso, en la campana y por correo. Si la asamblea empieza antes, sale al momento. Si no quieres que salga, marca antes **Guardar sin avisar a los socios**.
 
 Si hay dos asambleas el mismo día, por ejemplo una ordinaria y después una extraordinaria, el portal muestra las dos.
 
@@ -38,12 +38,15 @@ Las propuestas de los socios que llegan hasta ese día, incluido, son para esta 
 
 Solo cuenta para la próxima asamblea convocada, y si en los ajustes están activados **Recibir propuestas de los socios** y **Próxima asamblea**. Cambiarlo no avisa a nadie.
 
+> [!TIP]
+> Muchos estatutos piden que la convocatoria lleve ya el orden del día. Si es vuestro caso, pon aquí el día de la convocatoria, o uno anterior. Lo que llegue después queda para una próxima asamblea.
+
 ## Cambiar sus datos
 
 1. Abre el menú **⋯** de la asamblea y pulsa **Editar**.
 2. Cambia lo que necesites y pulsa **Guardar cambios**.
 
-Si cambian la fecha, la hora, el lugar o el enlace, los socios reciben un aviso con lo que había antes y lo que hay ahora. Cambiar el orden del día o la convocatoria no avisa.
+Si cambian la fecha, la hora, el lugar o el enlace, los socios reciben un aviso con lo que había antes y lo que hay ahora. Cambiar el tipo, el orden del día o la convocatoria no avisa.
 
 Para que un cambio no avise, marca **Guardar sin avisar a los socios**. Si ya hay un aviso esperando, sale igual y lo incluye.
 
@@ -60,7 +63,7 @@ Deja de salir en el portal, y los socios reciben un aviso de que no se celebra, 
 
 Si el aviso de la convocatoria todavía estaba esperando, no sale ninguno de los dos.
 
-Si fue un error, edítala y vuelve a ponerla en **Convocada**.
+Si fue un error, edítala y vuelve a ponerla en **Convocada**. Los socios reciben de nuevo el aviso de la convocatoria, salvo que el de que no se celebra todavía estuviera esperando: entonces no sale ninguno.
 
 ## Después de celebrarla
 
@@ -81,11 +84,11 @@ Pulsa el nombre de cada una para abrirla. Márcala como **Celebrada** o, si no s
 
 ## Apuntar asambleas antiguas
 
-Puedes apuntar las de años anteriores para que los socios encuentren sus actas. Pulsa **Crear asamblea**, pon su fecha y elige **Celebrada** en **Estado**. No avisa a los socios.
+Puedes apuntar las de años anteriores para que los socios encuentren sus actas. Pulsa **Crear asamblea**, pon su fecha y elige **Celebrada** en **Estado**. El tipo, el lugar o el enlace y el orden del día también son obligatorios. No avisa a los socios.
 
 ## Borrar una asamblea
 
-Hazlo solo si la creaste por error. Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Si estaba convocada y aún no se ha celebrado, los socios reciben un aviso de que no se celebra, igual que al desconvocarla. Si no quieres que salga, marca **Borrar sin avisar a los socios**. Sus actas no se borran: pierden el vínculo con la asamblea y siguen en **Documentos**. El diálogo te dice cuántas tiene.
+Hazlo solo si la creaste por error, porque no se puede recuperar. Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Si estaba convocada y aún no se ha celebrado, los socios reciben un aviso de que no se celebra, igual que al desconvocarla. Si no quieres que salga, marca **Borrar sin avisar a los socios**. Sus actas no se borran: pierden el vínculo con la asamblea y siguen en **Documentos**. El diálogo te dice cuántas tiene. Las propuestas de los socios para ella también se conservan, con «(borrada)».
 
 ## Si algo no sale bien
 

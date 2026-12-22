@@ -59,7 +59,7 @@ Sustituir el fichero no avisa a los socios. El de un acta aprobada no se puede c
 
 Abre el menú **⋯** de su fila, pulsa **Borrar**, marca **Entiendo que el documento y su fichero se borran para siempre** y confirma. Si solo quieres que los socios dejen de verlo, ponlo en **Borrador**.
 
-Si era la resolución de una subvención, o la convocatoria o el acta de una asamblea, la subvención o la asamblea se queda sin ese enlace.
+Si era la resolución de una subvención, o la convocatoria o el acta de una asamblea, la subvención o la asamblea se queda sin ese enlace. Si era un acta aprobada, se borra también la constancia de su aprobación.
 
 ## Si algo no sale bien
 

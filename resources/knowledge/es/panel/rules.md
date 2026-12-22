@@ -62,6 +62,8 @@ El texto de una versión vigente ya no se puede cambiar. Su nombre y sus fechas,
 
 Los socios la ven junto a la vigente, como «Propuesta para la asamblea del…», y reciben un aviso salvo que marques **Publicar sin avisar a los socios**. Solo puede haber una propuesta de cada tipo a la vez.
 
+Si después cambias el texto o la fecha de la propuesta, los socios ven lo nuevo al momento, pero no reciben ningún aviso. Si el cambio importa, avísales por otra vía.
+
 Después de la asamblea:
 
 - **Si se aprueba**, pulsa **Marcar como vigente**. La versión anterior pasa sola a **Derogada**.
@@ -81,24 +83,26 @@ Para que los socios puedan consultar cómo eran las normas antes:
 
 La vigente no cambia y no se avisa a nadie.
 
-**Derogar** es otra cosa: deja sin vigencia la versión actual sin poner otra en su lugar. Úsalo solo si unas normas dejan de existir. Para cambiarlas, marca como vigente la versión nueva.
+**Derogar** es otra cosa: deja sin vigencia la versión actual sin poner otra en su lugar. Úsalo solo si unas normas dejan de existir. Para cambiarlas, marca como vigente la versión nueva. No se puede deshacer ni avisa a los socios.
 
 ## Añadir el PDF diligenciado
 
 Si tenéis la copia sellada o inscrita, abre el menú **⋯** de la versión y pulsa **Subir la copia diligenciada (PDF)**. Admite un PDF de hasta 10 MB. Los socios la abren desde el portal, junto al texto. Una propuesta no puede tenerla, porque aún no está aprobada.
 
-En el mismo menú, cuando ya hay copia, están **Descargar la copia**, **Sustituir la copia diligenciada (PDF)** y **Quitar la copia diligenciada**.
+En el mismo menú, cuando ya hay copia, están **Descargar la copia**, **Sustituir la copia diligenciada (PDF)** y **Quitar la copia diligenciada**. Al sustituirla o quitarla, el PDF anterior se borra y no se puede recuperar.
 
 ## Borrar una versión
 
 Solo se pueden borrar los borradores y las propuestas. Lo que estuvo vigente forma parte de la historia de la asociación.
+
+Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Se borran el texto y la copia diligenciada, si la tenía, y no se pueden recuperar.
 
 ## Si algo no sale bien
 
 - **«No se ha reconocido ningún artículo»**: comprueba que cada artículo empieza en una línea nueva con «Artículo» y su número. Una numeración sola, como «1. Socios», no vale, porque así se escriben las listas.
 - **«Ya hay otra versión de este tipo propuesta»**: retira la otra o márcala como vigente antes.
 - **«La versión vigente se aprobó después de esa fecha»**: estás guardando una versión antigua. Usa **Registrar como derogada**.
-- **Hay una errata en el texto vigente**: crea una versión con el texto corregido y márcala como vigente. No borra la anterior, que queda como derogada.
+- **Hay una errata en el texto vigente**: crea una versión con otro nombre y el texto corregido. Márcala como vigente con las mismas fechas y con **Publicar sin avisar a los socios**, y vuelve a subir la copia diligenciada si la había. La anterior no se borra: queda como derogada.
 
 [[action:filament.admin.resources.normas-de-la-asociacion.index|Ver las normas]]
 [[action:filament.admin.resources.normas-de-la-asociacion.create|Crear una versión]]

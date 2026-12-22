@@ -98,7 +98,7 @@ const { t } = useI18n();
                     <h1 class="text-3xl font-bold tracking-tight text-base-primary">
                         {{ t('transparency.title') }}
                     </h1>
-                    <HelpLink guide="transparency.site.portal" />
+                    <HelpLink guide="transparency.site.portal" class="shrink-0" />
                 </div>
                 <p class="mt-2 max-w-3xl text-lg text-base-secondary">
                     {{ t('transparency.portal.subtitle') }}

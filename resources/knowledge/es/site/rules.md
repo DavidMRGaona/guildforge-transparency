@@ -24,7 +24,7 @@ Se busca en lo que está vigente y en las propuestas, no en las versiones deroga
 
 ## Moverte por el texto
 
-- En **Índice**, pulsa un artículo para ir a él. En el móvil, pulsa antes **Índice** para desplegarlo.
+- En **Índice**, pulsa un artículo para ir a él. En el móvil o la tableta, pulsa antes **Índice** para desplegarlo.
 - El botón con forma de cadena, junto al título de cada artículo, copia su dirección para que se la envíes a otra persona. Solo podrá abrirla si es socia.
 - Si la asociación ha subido la copia sellada o inscrita, la tienes en **Copia diligenciada (PDF)**.
 
@@ -39,7 +39,7 @@ En la página de las normas, **Versiones** muestra la vigente, la propuesta y la
 - **«Ningún artículo habla de…»**: prueba con otra palabra o con una sola. Los estatutos no siempre usan las palabras de cada día: puede que digan «baja» donde tú buscas «dejar de ser socio».
 - **«Hay más artículos»**: añade otra palabra para afinar.
 - **«Has hecho muchas búsquedas seguidas»**: espera un momento y vuelve a buscar.
-- **No sale el buscador**: todavía no hay normas publicadas.
+- **No sale el buscador en el portal**: todavía no hay normas vigentes ni propuestas.
 
 [[action:transparency.statutes|Leer los estatutos]]
 [[action:transparency.internal-rules|Leer las normas de régimen interno]]

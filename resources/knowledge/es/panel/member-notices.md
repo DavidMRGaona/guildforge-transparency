@@ -21,24 +21,26 @@ El portal avisa solo a los socios de lo que publicas. El aviso lleva a `/transpa
 - **Documentos y normas publicados**: la primera vez que publicas un documento, al proponer unas normas y al marcarlas como vigentes. Llega a la campana; por correo, solo a quien lo active.
 - **Convocatoria de asambleas**: al convocar, al cambiar la fecha, la hora, el lugar o el enlace, y al desconvocar. Llega a la campana y por correo, salvo a quien lo desactive.
 
-Todo lo demás no avisa: sustituir un fichero, aprobar un acta, marcar una asamblea como celebrada, cambiar un orden del día, registrar una versión antigua de las normas, apuntar un cargo o una subvención.
+Nada más avisa a los socios: ni sustituir un fichero, aprobar un acta, marcar una asamblea como celebrada, cambiar su tipo o su orden del día, cambiar una propuesta de normas ya publicada, derogar unas normas o registrar una versión antigua, ni apuntar un cargo o una subvención.
+
+Responder a una solicitud o a una propuesta avisa solo a quien la hizo.
 
 Los reciben quienes son socios en ese momento, tú también si lo eres.
 
 ## Por qué tarda diez minutos
 
-El aviso espera por si te has equivocado o vas a publicar más cosas:
+Lo que publicas se ve en el portal al momento. Solo espera el aviso, por si te has equivocado o vas a publicar más cosas:
 
 - **Documentos y normas**: sale diez minutos después de lo último que publiques, y como mucho una hora después de lo primero. Reúne en un solo aviso todo lo publicado en ese rato.
 - **Asambleas**: sale diez minutos después del último cambio y cuenta cómo ha quedado. Si la asamblea empieza antes, sale al momento.
 
-Si en ese rato despublicas el documento o desconvocas la asamblea, no sale nada.
+Si en ese rato despublicas un documento, el aviso no lo nombra; si no había nada más esperando, no sale. Si desconvocas una asamblea cuya convocatoria aún no se había avisado, tampoco sale nada. Si los socios ya la conocían, reciben el aviso de que no se celebra.
 
 ## Publicar sin avisar
 
 Al publicar un documento, proponer unas normas o marcarlas como vigentes, sale la casilla **Publicar sin avisar a los socios**. En las asambleas hay una para guardar, otra para desconvocar y otra para borrar. Márcala si el cambio no necesita aviso, por ejemplo al cargar documentos antiguos o al corregir una errata en el lugar.
 
-Lo que guardas así cuenta como ya avisado: tampoco avisa más adelante.
+Lo que guardas así cuenta como ya avisado, y no se avisa de ello más adelante. En una asamblea, los cambios que hagas después sí avisan.
 
 > [!IMPORTANT]
 > **Guardar sin avisar a los socios** no detiene un aviso que ya está esperando. Si convocas una asamblea sin marcarla y a los pocos minutos corriges algo marcándola, el aviso de la convocatoria sale igual, con los datos corregidos. Si con ese cambio la asamblea empieza antes de que acabe la espera, sale al momento.
@@ -56,7 +58,7 @@ Los socios reciben un aviso de que no se celebra, también si la convocaste sin 
 
 ## Bloques ocultos
 
-Si ocultas **Documentos** o **Próxima asamblea** en los ajustes, no salen avisos de lo que publiques en ellos. Las normas no se pueden ocultar, así que siempre avisan.
+Si ocultas **Documentos** o **Próxima asamblea** en los ajustes, no salen avisos de lo que publiques en ellos. Las normas no se pueden ocultar, así que esto no les afecta.
 
 ## Si algo no sale bien
 

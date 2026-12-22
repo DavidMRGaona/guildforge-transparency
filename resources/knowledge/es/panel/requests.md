@@ -17,8 +17,8 @@ Cuando llega una, quien tiene el permiso **Gestionar el portal de transparencia*
 
 ## Contestar
 
-1. Abre el menú **⋯** de la solicitud y pulsa **Ver detalles** para leer qué documento pide y para qué.
-2. En el mismo menú, pulsa **Atender** si se lo vais a facilitar o **Rechazar** si no.
+1. Lee el **Documento** y **Para qué** lo pide. Si no ves todas las columnas, abre el menú **⋯** de la solicitud y pulsa **Ver detalles**.
+2. En el menú **⋯**, pulsa **Atender** si se lo vais a facilitar o **Rechazar** si no.
 3. Escribe la **Respuesta**: qué se entrega y dónde, o por qué se rechaza. Es obligatoria.
 4. Marca **Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse**.
 5. Pulsa **Atender** o **Rechazar**.
@@ -39,7 +39,9 @@ Las ven todas las personas con el permiso **Gestionar el portal de transparencia
 
 ## Si se borra la cuenta de quien la hizo
 
-Al anonimizar una cuenta se borran sus solicitudes, con las respuestas y los avisos que las nombraban. Si la cuenta es la de quien contestó, la solicitud y la respuesta se quedan, y **Respondida por** queda vacío.
+Al anonimizar una cuenta, es decir, al borrar sus datos personales de forma definitiva, se borran sus solicitudes, con las respuestas y los avisos que las nombraban. Si la cuenta es la de quien contestó, la solicitud y la respuesta se quedan, y **Respondida por** queda vacío.
+
+Si la web te ofrece descargar una copia de tus datos, de las solicitudes que has contestado solo salen el resultado y la fecha, nunca quién las hizo ni qué pedían.
 
 ## Dejar de admitir solicitudes
 
@@ -47,7 +49,7 @@ Si preferís recibirlas por otra vía, desactiva **Pedir documentación** en los
 
 ## Si algo no sale bien
 
-- **«Otra persona ya había cerrado esta solicitud»**: alguien de la junta ha contestado antes. Su respuesta está en **Ver detalles**.
+- **«Otra persona ya había cerrado esta solicitud»**: alguien de la junta ha contestado antes. Su respuesta está en la columna **Respuesta** o, si no la ves, en **Ver detalles**.
 - **«Esta solicitud ya no existe»**: la cuenta que la hizo se ha anonimizado mientras contestabas.
 - **Pone «Socio sin nombre público»**: esa cuenta no tiene nombre público. Puedes contestar igual.
 

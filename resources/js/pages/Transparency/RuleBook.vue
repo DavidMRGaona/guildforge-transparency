@@ -164,7 +164,7 @@ const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
                     <h1 class="text-3xl font-bold tracking-tight text-base-primary">
                         {{ t(`transparency.rules.kinds.${book.kind}`) }}
                     </h1>
-                    <HelpLink guide="transparency.site.rules" />
+                    <HelpLink guide="transparency.site.rules" class="shrink-0" />
                 </div>
                 <div
                     v-if="book.current"

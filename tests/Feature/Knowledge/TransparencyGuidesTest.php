@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Feature\Knowledge;
 
+use App\Application\Knowledge\DTOs\Response\KnowledgeSearchHitDTO;
 use App\Application\Knowledge\Services\KnowledgeQueryServiceInterface;
 use App\Domain\Knowledge\Enums\GuideAudience;
 use App\Domain\Knowledge\ValueObjects\GuideId;
 use App\Filament\Pages\KnowledgeBasePage;
+use App\Filament\Resources\BaseResource;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\Filament\Resources\AgendaProposalResource;
@@ -128,6 +131,13 @@ final class TransparencyGuidesTest extends ModuleTestCase
         }
     }
 
+    public function test_the_help_search_finds_the_site_guides_for_members_only(): void
+    {
+        $this->assertContains('transparency.site.portal', $this->foundBy($this->member()));
+        $this->assertSame([], $this->foundBy($this->userWith()));
+        $this->assertSame([], $this->foundBy($this->userWith(TransparencyPermissions::MANAGE)));
+    }
+
     public function test_the_guides_sit_in_the_categories_of_the_core(): void
     {
         $manager = $this->manager();
@@ -148,7 +158,8 @@ final class TransparencyGuidesTest extends ModuleTestCase
         $pages = [
             [ListTransparencyDocuments::class, [], 'transparency.panel.documents'],
             [CreateTransparencyDocument::class, [], 'transparency.panel.documents'],
-            [EditTransparencyDocument::class, ['record' => $this->document()->getRouteKey()], 'transparency.panel.documents'],
+            [EditTransparencyDocument::class, ['record' => $this->document(['type' => DocumentType::Budget])->getRouteKey()], 'transparency.panel.documents'],
+            [EditTransparencyDocument::class, ['record' => $this->document(['type' => DocumentType::Minutes])->getRouteKey()], 'transparency.panel.minutes'],
             [ListRuleVersions::class, [], 'transparency.panel.rules'],
             [CreateRuleVersion::class, [], 'transparency.panel.rules'],
             [EditRuleVersion::class, ['record' => $this->draft(RuleKind::Statutes)], 'transparency.panel.rules'],
@@ -166,11 +177,50 @@ final class TransparencyGuidesTest extends ModuleTestCase
             [TransparencySettings::class, [], 'transparency.panel.settings'],
         ];
 
+        // A page added without its row here, and so maybe without its button, is caught
+        $this->assertEqualsCanonicalizing($this->everyPanelPage(), array_values(array_unique(array_column($pages, 0))));
+
         foreach ($pages as [$page, $parameters, $guide]) {
             Livewire::test($page, $parameters)
                 ->assertActionVisible('contextualHelp')
                 ->assertActionHasUrl('contextualHelp', KnowledgeBasePage::getUrl(['guia' => $guide]));
         }
+    }
+
+    /**
+     * The pages of every resource in the folder the core discovers them from, and the module's own
+     *
+     * @return list<string>
+     */
+    private function everyPanelPage(): array
+    {
+        $pages = [TransparencySettings::class];
+        $files = glob(dirname(__DIR__, 3).'/src/Filament/Resources/*Resource.php');
+        $this->assertNotEmpty($files);
+
+        foreach ($files as $file) {
+            /** @var class-string<BaseResource> $resource */
+            $resource = 'Modules\\Transparency\\Filament\\Resources\\'.basename($file, '.php');
+
+            foreach ($resource::getPages() as $page) {
+                $pages[] = $page->getPage();
+            }
+        }
+
+        return $pages;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function foundBy(UserModel $user): array
+    {
+        $ids = array_map(
+            static fn (KnowledgeSearchHitDTO $hit): string => $hit->id,
+            $this->queries()->search($user, GuideAudience::Site, 'transparencia', 20),
+        );
+
+        return array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'transparency.')));
     }
 
     private function assertRendersCleanly(UserModel $user, GuideAudience $audience, string $id): void

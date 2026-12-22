@@ -11,7 +11,7 @@ related: [transparency.site.rules, transparency.site.request-documents, transpar
 conditions:
   association_member: true
 ---
-El portal de transparencia reúne la información de la asociación que la junta pone a disposición de los socios. Solo puedes abrirlo con la sesión iniciada y siendo socio: si dejas la asociación, dejas de verlo.
+El portal de transparencia reúne la información de la asociación que la junta pone a disposición de los socios. Solo puedes abrirlo con la sesión iniciada y siendo socio, es decir, con el rol {{association_role}} en la web: si dejas la asociación, dejas de verlo.
 
 ## Qué hay en el portal
 
@@ -26,7 +26,7 @@ El portal de transparencia reúne la información de la asociación que la junta
 - **Pedir documentación**: para pedir a la junta algo que no está publicado.
 - **Proponer un punto para el orden del día**: para sugerir a la junta algo que tratar en una asamblea.
 
-La junta decide qué bloques muestra, y la mayoría solo salen cuando hay algo que contar. Por eso puede que no los veas todos. **Actualizado el** dice cuándo cambió cada uno por última vez.
+La junta decide qué bloques muestra, y la mayoría solo salen cuando hay algo que contar. Por eso puede que no los veas todos. En casi todos, **Actualizado el** dice cuándo cambió por última vez lo que ves.
 
 ## Abrir un documento
 
@@ -51,13 +51,12 @@ De cada una puedes leer la fecha, el lugar, el orden del día y la convocatoria,
 
 ## Si tienes un cargo en la junta
 
-El portal muestra a los socios tu nombre y tu cargo mientras lo ocupas. Si se borra tu cuenta de la web, tu nombre no desaparece enseguida: se conserva mientras sigas en el cargo y, cuando lo dejes, durante un plazo que elige la asociación. Después se borra solo, y del cargo quedan sus fechas.
+El portal muestra a los socios tu nombre y tu cargo mientras lo ocupas. Si se borra tu cuenta de la web, tu nombre no desaparece enseguida: se conserva mientras sigas en el cargo y, cuando lo dejes, durante un plazo que elige la asociación. Después se borra solo: quedan el cargo y sus fechas, sin tu nombre.
 
 Si la web te ofrece descargar una copia de tus datos, en ella salen los cargos enlazados a tu cuenta, con el nombre publicado y sus fechas.
 
 ## Si algo no sale bien
 
-- **Dice «Esta sección es solo para socios»**: tu cuenta no figura como socio. Si lo eres, habla con la junta.
 - **No sale ninguna asamblea**: no hay ninguna convocada, o la junta no muestra ese bloque.
 - **«El documento no está disponible ahora»**: inténtalo un poco más tarde.
 - **Un enlace guardado ya no funciona**: la junta ha retirado ese documento. Puedes pedírselo.

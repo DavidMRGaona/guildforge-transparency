@@ -43,11 +43,12 @@ Hazlo solo si lo creaste por error, porque se pierde del histórico. Abre el men
 
 ## Si se borra la cuenta de alguien de la junta
 
-Cuando se anonimiza la cuenta elegida en **Cuenta del sitio**, el cargo se queda sin ese enlace en ese momento. El nombre no desaparece enseguida:
+Anonimizar una cuenta es borrar sus datos personales de forma definitiva. Si es la elegida en **Cuenta del sitio**, el cargo se queda sin ese enlace en ese momento. El nombre normalmente no desaparece enseguida:
 
 - **Mientras siga en el cargo**, se conserva.
 - **Cuando lo deja**, se conserva el tiempo que marque **Conservación de exsocios**, contado desde la fecha de **Fin**. Lo elige la administración en **Sistema** → **Configuración** → **Privacidad**.
 - **Al cumplirse**, se borra solo. En su lugar, el panel dice **Nombre borrado**. El cargo y sus fechas se quedan.
+- **Si el plazo ya había pasado** al anonimizar la cuenta, se borra en ese mismo momento.
 
 Mientras espera, la lista pone **Pendiente de borrarse** debajo del nombre, y su ficha dice qué día se borrará o, si ya toca, que será en la próxima pasada diaria.
 
@@ -61,7 +62,7 @@ En un cargo con el nombre pendiente de borrarse pueden salir dos casillas:
 
 Una vez borrado, en ese cargo no se puede volver a escribir un nombre ni elegir una cuenta.
 
-Los nombres que nunca han tenido una cuenta enlazada no caducan solos. Si alguien te pide que quites el suyo, cámbialo o borra el cargo.
+Si el cargo no tenía la cuenta enlazada cuando se anonimizó, su nombre no caduca solo. Si alguien te pide que quites el suyo, valorad si corresponde. Para quitarlo, edita el cargo y cambia el nombre.
 
 ## Si algo no sale bien
 

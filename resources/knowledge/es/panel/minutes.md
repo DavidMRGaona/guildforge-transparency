@@ -30,7 +30,7 @@ También puedes subirla desde **Transparencia** y elegir tú la **Asamblea del a
 
 ## Dónde la ven los socios
 
-Un acta publicada sale siempre en el bloque **Documentos**. Si además tiene elegida su asamblea, y esa asamblea está en **Celebrada**, sale también junto a ella en **Asambleas celebradas**.
+Un acta publicada sale en el bloque **Documentos**, si no lo habéis ocultado. Si además tiene elegida su asamblea, y esa asamblea está en **Celebrada**, sale también junto a ella en **Asambleas celebradas**.
 
 Una asamblea puede tener varias actas. Mientras no haya ninguna publicada, los socios leen «El acta todavía no está disponible», aunque tengas un borrador: el portal no dice que existe.
 
@@ -48,7 +48,7 @@ Mientras esté pendiente, edítala y usa **Sustituir el fichero** para subir la 
 > [!IMPORTANT]
 > Desde ese momento no se puede cambiar el fichero del acta ni su tipo. Comprueba antes, con **Descargar**, que es la versión que se aprobó.
 
-Aprobar un acta no avisa a los socios. Lo que avisa es publicarla.
+Aprobar un acta no avisa a los socios ni la publica: si está en **Borrador**, siguen sin verla. Lo que avisa es publicarla.
 
 ## Quitar la aprobación
 

@@ -35,11 +35,13 @@ Puedes proponer aunque no haya ninguna asamblea convocada o haya pasado el últi
 
 Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus propuestas**, debajo de lo que propusiste, en **Respuesta de la junta**.
 
+Si dejas de ser socio antes de que conteste, te llega el aviso, pero no puedes abrir el portal: pide la respuesta a la junta.
+
 | Estado | Qué significa |
 |---|---|
 | **Pendiente** | La junta aún no ha contestado. |
 | **Aceptada** | La junta la acepta. El punto no se añade solo: mira el orden del día de la asamblea. |
-| **Rechazada** | La junta no la acepta. La respuesta dice por qué. |
+| **Rechazada** | La junta no la acepta. Lee la respuesta para saber por qué. |
 
 Una propuesta enviada no se puede cambiar ni retirar. Si te equivocas, envía otra. Si no estás de acuerdo con la respuesta, mira en los estatutos cómo se incluye un punto en el orden del día.
 

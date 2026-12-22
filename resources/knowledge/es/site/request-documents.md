@@ -29,11 +29,13 @@ La solicitud aparece en **Tus solicitudes** como **Pendiente**, y la junta recib
 
 Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus solicitudes**, debajo de lo que pediste, en **Respuesta de la junta**.
 
+Si dejas de ser socio antes de que conteste, te llega el aviso, pero no puedes abrir el portal: pide la respuesta a la junta.
+
 | Estado | Qué significa |
 |---|---|
 | **Pendiente** | La junta aún no ha contestado. |
 | **Atendida** | La junta te facilita el documento. La respuesta dice dónde está o cómo te lo entrega. |
-| **Rechazada** | La junta no te lo facilita. La respuesta dice por qué. |
+| **Rechazada** | La junta no te lo facilita. Lee la respuesta para saber por qué. |
 
 El portal no envía ficheros. La junta puede publicar el documento para todos los socios o dártelo por otra vía.
 
@@ -43,7 +45,6 @@ Una solicitud enviada no se puede cambiar ni retirar. Si te equivocas, envía ot
 
 - Si se borran los datos de tu cuenta, se borran también tus solicitudes y sus respuestas.
 - Si la web te ofrece descargar una copia de tus datos, en ella sale cada solicitud: qué pediste, para qué, cuándo, su estado y la respuesta. No dice qué persona de la junta contestó.
-- Si eres tú quien contesta solicitudes en la junta, tu copia solo dice el resultado y la fecha de cada una, nunca quién la hizo ni qué pedía.
 
 ## Si algo no sale bien
 

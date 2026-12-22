@@ -11,15 +11,25 @@ Ayuda a cumplir el derecho de los socios a ser informados de la composición de 
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
 
-Los ficheros van al almacén privado del core, que necesita Cloudinary configurado. El módulo no depende de ningún otro: si hay alguno que lleve el libro de socios o las cuotas, «Socios en cifras» lee sus datos a través del core.
+Los ficheros van al almacén privado del core, que necesita Cloudinary configurado. El planificador y el worker de colas del core tienen que estar en marcha: sin ellos no salen los avisos a los socios ni se borran a su hora los nombres de los cargos.
 
-## Puesta en marcha
+El módulo no depende de ningún otro: si hay alguno que lleve el libro de socios o las cuotas, «Socios en cifras» lee sus datos a través del core.
 
-1. Habilita el módulo en **Módulos**. La primera vez ejecuta sus migraciones y añade a la cabecera de la web el enlace «Transparencia», que solo ven los socios.
-2. Da el permiso «Gestionar el portal de transparencia» a los roles de la junta (ver «Permiso»).
-3. Rellena los ajustes en *Sistema → Configuración → Transparencia*.
+## Instalación
 
-Para trabajar en el módulo, con el repositorio clonado en `src/modules/transparency` y desde `src/`:
+1. Descarga `transparency-X.Y.Z.zip` de la última release de `DavidMRGaona/guildforge-transparency` en GitHub.
+2. En el panel, activa el modo mantenimiento (*Sistema → Configuración → Configuración del sitio*, pestaña «Mantenimiento»).
+3. En **Módulos**, pulsa **Instalar**, sube el ZIP y pulsa **Instalar / actualizar**.
+4. Pulsa **Habilitar** en el módulo. La primera vez ejecuta sus migraciones y añade a la cabecera de la web el enlace «Transparencia», que solo ven los socios.
+5. Da el permiso «Gestionar el portal de transparencia» a los roles de la junta (ver «Permiso»).
+6. Rellena los ajustes en *Sistema → Configuración → Transparencia*.
+7. Desactiva el modo mantenimiento.
+
+Las versiones nuevas se aplican desde **Actualizaciones de módulos**, también con el modo mantenimiento activo, o con `php artisan module:update transparency`.
+
+### En desarrollo
+
+Con el repositorio clonado en `src/modules/transparency` y desde `src/`:
 
 ```bash
 php artisan module:discover
@@ -145,11 +155,12 @@ En *Asociación → Transparencia → Junta directiva* se apuntan los cargos: no
 
 ## Avisos a los socios
 
-Los socios reciben avisos en la campana y por correo, cada tipo con su interruptor en los ajustes de la cuenta:
+Los avisos llegan a la campana y por correo, cada tipo con su interruptor en los ajustes de la cuenta:
 
 - «Documentos y normas publicados»: la campana, activa por defecto; el correo, apagado hasta que cada persona lo encienda, con la opción de recibirlo en el resumen diario.
 - «Convocatoria de asambleas»: la campana y el correo, activos por defecto. No sustituye a la convocatoria que marquen los estatutos, y el correo lo dice.
 - «Solicitudes de documentación»: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio pide un documento, y a quien lo pidió cuando la junta responde. Quien gestiona el portal no recibe aviso de lo que pide. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
+- «Propuestas para el orden del día»: la campana y el correo, activos por defecto (ver su apartado).
 
 Qué se avisa y cuándo:
 
@@ -157,7 +168,7 @@ Qué se avisa y cuándo:
 - **Asambleas**: al convocar, al cambiar la fecha, la hora, el lugar o el enlace para asistir en línea y al desconvocar. Sale diez minutos después del último cambio y cuenta solo cómo ha quedado: convocar y desconvocar en ese rato no avisa de nada. Si la asamblea empieza antes de que acabe la espera, sale al momento. Borrar una asamblea por celebrar que los socios ya conocen se avisa como desconvocatoria. Una asamblea ya pasada no avisa nunca.
 - El aviso dice el tipo y el título, o el tipo, la fecha, el lugar y lo que ha cambiado, y enlaza a `/transparencia`. Nunca lleva ficheros, ni la dirección de una descarga, ni el enlace para asistir en línea. Los datos se leen al entregarlo: uno que llega tarde da la fecha y el lugar de ahora.
 - **Sin avisar**: al publicar, convocar, cambiar, desconvocar o borrar hay una casilla para no avisar. Lo guardado así cuenta como ya avisado y queda en el registro de la aplicación, solo con ids. Si al guardar así una asamblea convocada ya había un aviso esperando, sale igual, con los cambios incluidos, y al momento si con ellos la asamblea empieza antes de que acabe la espera. Al desconvocarla o borrarla así no sale ninguno, tampoco el que esperaba.
-- Un bloque oculto en los ajustes no genera avisos nuevos. Las normas no se pueden ocultar, así que siempre avisan. Ocultar un bloque no retira los avisos ya entregados: no despublica nada, y los documentos se siguen abriendo desde su enlace.
+- Un bloque oculto en los ajustes no genera avisos nuevos. Las normas no se pueden ocultar, así que esto no les afecta. Ocultar un bloque no retira los avisos ya entregados: no despublica nada, y los documentos se siguen abriendo desde su enlace.
 - Los reciben quienes son socios en el momento del envío, según el core, por lotes y en cola; al entregar cada aviso se comprueba otra vez que la persona sigue siendo socia y que lo anunciado sigue visible. Quien recibe el resumen diario y deja de ser socio antes de que salga recibe la línea que se guardó cuando aún lo era. Si no se puede saber quién es socio no se envía nada y se reintenta.
 - Al despublicar o borrar un documento, al retirar o borrar una propuesta y al borrar una asamblea se quitan también los avisos que los nombraban, de la campana y del resumen diario pendiente. Se conserva solo el que dice que una asamblea está desconvocada.
 - Si el aviso retirado reunía varias publicaciones, se quita entero. Cuando salió hace menos de 48 horas, las demás que siguen visibles se avisan de nuevo, con su espera de diez minutos, y la despublicada o retirada avisa cuando se vuelva a publicar: quien no lo había leído no se queda sin saberlo, y quien ya tenía el correo puede recibirlo repetido. Si es más antiguo, no se vuelve a avisar de nada. Lo publicado sin avisar sigue sin avisarse.
@@ -167,7 +178,7 @@ Si la cola falla, `transparency:resume-notices` (cada cinco minutos) recupera lo
 
 ## Datos personales
 
-El módulo ofrece tres fuentes al contrato de datos personales del core, que las usa para «Descargar mis datos» y para borrar una cuenta:
+El módulo ofrece tres fuentes al contrato de datos personales del core. El core las usa al borrar los datos de una cuenta y, en las versiones que lo ofrecen, al preparar la copia de los datos de una persona:
 
 | Fuente | Qué guarda | Al borrar la cuenta |
 |---|---|---|
@@ -198,9 +209,17 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
 - La resolución solo se enlaza mientras ese documento está publicado; la descarga es la de los demás documentos.
 - Este bloque ordena la información para los socios; por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, porque no es público.
 
+## Comandos y planificador
+
+| Comando | Qué hace |
+|---|---|
+| `transparency:resume-notices` | Recupera los avisos a los socios que se quedaron por el camino. El planificador lo lanza cada cinco minutos |
+| `transparency:sweep-anonymized` | Borra los nombres de cargos cuyo plazo se ha cumplido y completa las cuentas anonimizadas con el módulo apagado. El planificador lo lanza cada día a las 03:00 (zona de visualización) |
+| `knowledge:lint --module=transparency` | Valida las guías de ayuda del módulo |
+
 ## Ayuda
 
-El módulo trae sus guías en `resources/knowledge/es/`: las del panel, para quien gestiona el portal, y las del sitio, solo para socios. Las páginas del panel y las del portal tienen un botón que abre la suya. Compruébalas con:
+El módulo trae sus guías en `resources/knowledge/es/`: las del panel, para quien gestiona el portal, y las del sitio, solo para socios. Las páginas del panel tienen «Ayuda sobre esta pantalla»; el portal, sus bloques con guía propia y las páginas de normas, un «?». Compruébalas con:
 
 ```bash
 php artisan knowledge:lint --module=transparency
