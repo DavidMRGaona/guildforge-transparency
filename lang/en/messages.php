@@ -35,7 +35,7 @@ return [
             'introduction' => 'Introduction',
             'assembly' => 'Next assembly',
             'association' => 'About the association',
-            'board' => 'Board',
+            'board' => 'Board of directors',
             'figures' => 'Membership in figures',
             'grants' => 'Grants and public aid',
             'documents' => 'Documents',

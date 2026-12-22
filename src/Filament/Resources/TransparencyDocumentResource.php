@@ -192,10 +192,12 @@ final class TransparencyDocumentResource extends BaseResource
                         // The file the assembly approved stays: the service refuses a new one too
                         ->disabled(static fn (?TransparencyDocumentModel $record): bool => self::isApproved($record))
                         ->label(static fn (string $operation): string => self::text($operation === 'edit' ? 'fields.replacement_file' : 'fields.file'))
-                        ->helperText(static fn (string $operation): string => self::text($operation === 'edit' ? 'helpers.replacement_file' : 'helpers.file', [
-                            'kinds' => implode(', ', PrivateFileKind::labels(DocumentRules::acceptedKinds())),
-                            'size' => PrivateFileRefusedException::megabytes(DocumentRules::MAX_BYTES),
-                        ]))
+                        ->helperText(static fn (string $operation, ?TransparencyDocumentModel $record): string => self::isApproved($record)
+                            ? self::text('approval.file_locked')
+                            : self::text($operation === 'edit' ? 'helpers.replacement_file' : 'helpers.file', [
+                                'kinds' => implode(', ', PrivateFileKind::labels(DocumentRules::acceptedKinds())),
+                                'size' => PrivateFileRefusedException::megabytes(DocumentRules::MAX_BYTES),
+                            ]))
                         ->required(static fn (string $operation): bool => $operation === 'create')
                         // The temporary file is handed to the private store, never to a public disk
                         ->storeFiles(false)

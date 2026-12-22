@@ -199,6 +199,21 @@ final class RuleVersionResourceTest extends ModuleTestCase
             ->assertNotified(RuleVersionRefusal::AssemblyDateMissing->message());
     }
 
+    public function test_the_page_explains_how_to_paste_the_text_only_while_it_can_change(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        $draft = $this->draft(RuleKind::Statutes);
+        $inForce = $this->inForce(RuleKind::InternalRules, '2026-01-10');
+
+        Livewire::test(EditRuleVersion::class, ['record' => $draft])
+            ->assertSee('Pega el texto completo')
+            ->assertSee('Revísalo antes de guardar');
+        Livewire::test(EditRuleVersion::class, ['record' => $inForce])
+            ->assertSee(__('transparency::messages.rules.resource.helpers.text_locked'))
+            ->assertDontSee('Pega el texto completo')
+            ->assertDontSee('Revísalo antes de guardar');
+    }
+
     public function test_the_text_of_a_version_in_force_is_locked_and_its_dates_are_corrected(): void
     {
         $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
