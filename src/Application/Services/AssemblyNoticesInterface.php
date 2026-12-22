@@ -8,9 +8,9 @@ use Closure;
 use Modules\Transparency\Domain\Notices\AssemblyPlan;
 
 /**
- * Telling the members when an assembly is called, changes its date, time or place, or is cancelled:
- * ten minutes after the last edit, and only how it ended up; at once when it starts before that. One
- * already past is never told.
+ * Telling the members when an assembly is called, changes its date, time, place or link to attend
+ * online, or is cancelled: ten minutes after the last edit, and only how it ended up; at once when
+ * it starts before that. One already past is never told.
  */
 interface AssemblyNoticesInterface
 {
@@ -24,8 +24,8 @@ interface AssemblyNoticesInterface
 
     /**
      * Runs a save whose changes nobody is told about: they count as told. A notice already waiting
-     * about an assembly still called goes out all the same, with the assembly as it is then; one
-     * cancelled or deleted silently is not told in any way.
+     * about an assembly still called goes out all the same, with the assembly as it is then, and at
+     * once when it now starts too soon to wait; one cancelled or deleted silently is not told in any way.
      *
      * @template T
      *

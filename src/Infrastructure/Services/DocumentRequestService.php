@@ -121,6 +121,11 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
         return array_values($own);
     }
 
+    public function hasAsked(string $userId): bool
+    {
+        return DocumentRequestModel::query()->where('user_id', $userId)->exists();
+    }
+
     public function pendingCount(): int
     {
         return DocumentRequestModel::query()->where('status', RequestStatus::Pending->value)->count();
