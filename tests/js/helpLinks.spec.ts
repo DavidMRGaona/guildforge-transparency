@@ -16,7 +16,7 @@ describe('help links', () => {
         expect(guides(wrapper)).toEqual(['transparency.site.portal', 'transparency.site.rules']);
     });
 
-    it('opens the guide on asking for documentation from its block', () => {
+    it('opens the guide on asking the board from its block', () => {
         const wrapper = mount(Index, {
             props: {
                 documents: [],

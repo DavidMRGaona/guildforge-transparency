@@ -17,8 +17,8 @@ import type {
 /**
  * «Preguntar a la junta» (LO 1/2002, arts. 14.2 and 21): the member asks the board for a document
  * that is not published or for information, and reads, below, only their own requests with their state
- * and the board's written answer. The portal sends no files. Nothing is drawn while they are not taken, but for the ones
- * already made and a form somebody is writing.
+ * and the board's written answer. The portal sends no files. Nothing is drawn while they are not taken,
+ * but for the ones already made and a form somebody is writing.
  */
 const props = defineProps<{
     requests: DocumentRequest[];

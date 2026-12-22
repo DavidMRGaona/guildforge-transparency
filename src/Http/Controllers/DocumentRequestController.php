@@ -11,8 +11,8 @@ use Modules\Transparency\Http\Requests\StoreDocumentRequestRequest;
 
 /**
  * «Preguntar a la junta»: a member asks the board for a document that is not published or for
- * information about the association. Who may
- * (a member, asked on every request) and the account's limits are decided by the route's middleware.
+ * information about the association. Who may (a member, asked on every request) and the account's
+ * limits are decided by the route's middleware.
  */
 final class DocumentRequestController extends Controller
 {

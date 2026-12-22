@@ -133,7 +133,7 @@ export default {
             purpose: 'Más detalles (opcional)',
             purposeHint: 'Si pides datos de otras personas, explica para qué los necesitas.',
             noFiles:
-                'El portal no envía ficheros: si pides un documento, la junta te dirá en su respuesta dónde está o cómo te lo entrega.',
+                'El portal no envía ficheros: si te facilita un documento, la junta te dirá en su respuesta dónde está o cómo te lo entrega.',
             send: 'Enviar la solicitud',
             mine: 'Tus solicitudes',
             none: 'Todavía no has hecho ninguna solicitud.',

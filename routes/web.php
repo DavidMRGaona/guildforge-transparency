@@ -46,8 +46,9 @@ Route::get('transparencia/documentos/{document}', TransparencyDocumentDownloadCo
     ])
     ->name('transparency.documents.download');
 
-// «Pedir documentación» (LO 1/2002, art. 14.2): a member asks the board for a document. The limit
-// is per account and runs where it is listed, so it counts for an impersonated account too.
+// «Preguntar a la junta» (LO 1/2002, arts. 14.2 and 21): a member asks the board for a document or for
+// information. The limit is per account and runs where it is listed, so it counts for an impersonated
+// account too.
 // With the block hidden in the settings nothing is taken, ahead of the limit.
 Route::post('transparencia/solicitudes', [DocumentRequestController::class, 'store'])
     ->middleware([

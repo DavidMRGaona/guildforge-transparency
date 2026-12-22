@@ -165,6 +165,15 @@ final class DocumentRequestsTest extends ModuleTestCase
         $this->assertSame('Ana ha hecho una solicitud a la junta: "Cuánto se gastó en el local"', $notification->toSiteNotification($manager)->title);
     }
 
+    public function test_the_error_of_the_details_names_them_as_the_form_does(): void
+    {
+        $response = $this->actingAs($this->member())->post('/transparencia/solicitudes', ['document' => 'Acta', 'purpose' => str_repeat('b', 1001)]);
+
+        $response->assertSessionHasErrors(['purpose'])->assertSessionDoesntHaveErrors(['document']);
+        $this->assertStringContainsStringIgnoringCase('más detalles', (string) session('errors')?->first('purpose'));
+        $this->assertSame(0, DocumentRequestModel::query()->count());
+    }
+
     public function test_the_service_takes_a_request_without_details_and_refuses_one_that_asks_for_nothing(): void
     {
         Notification::fake();

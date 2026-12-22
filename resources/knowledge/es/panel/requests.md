@@ -35,7 +35,7 @@ Si la web detiene ese correo, por ejemplo porque se ha agotado el límite de env
 > [!WARNING]
 > Revisa bien la respuesta antes de enviarla. Después no se puede cambiar, ni la solicitud volver a abrirse.
 
-Los socios no tienen que decir para qué lo piden. El formulario solo les pide que lo expliquen si solicitan datos de otras personas. Si te hace falta saber más, díselo en la respuesta y que envíe otra solicitud.
+El socio no tiene que decir para qué lo pide. El formulario solo le pide que lo explique si solicita datos de otras personas. Si te hace falta saber más, recuerda que responder cierra la solicitud para siempre: explícale qué falta en la respuesta y dile que envíe otra.
 
 Qué documentación o información se puede dar y qué datos personales hay que proteger depende de la ley y de vuestros estatutos. Si tenéis dudas, consultadlo antes de contestar.
 

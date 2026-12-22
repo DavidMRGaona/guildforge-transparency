@@ -290,6 +290,21 @@ describe('Transparency/Index sending a request', () => {
         );
     });
 
+    it('shows the error of the details next to them, with their help still described', async () => {
+        const wrapper = await openForm();
+        const form = recorded.__forms[0];
+        form!.errors.purpose = 'El campo más detalles es demasiado largo.';
+        await nextTick();
+
+        expect(wrapper.get('#request-purpose-error').text()).toContain('demasiado largo');
+        const details = wrapper.get('textarea[name="purpose"]');
+        expect(details.attributes('aria-invalid')).toBe('true');
+        expect(details.attributes('aria-describedby')).toBe(
+            'request-purpose-hint request-purpose-count request-purpose-error'
+        );
+        expect(wrapper.get('input[name="document"]').attributes('aria-invalid')).toBe('false');
+    });
+
     it('counts in code points, says when a text is too long and does not send it', async () => {
         const wrapper = await openForm();
         await wrapper.get('input[name="document"]').setValue('😀'.repeat(201));

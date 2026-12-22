@@ -133,7 +133,7 @@ export default {
             purpose: 'More details (optional)',
             purposeHint: 'If you ask for data about other people, say what you need it for.',
             noFiles:
-                'The portal sends no files: if you ask for a document, the board will say in its answer where it is or how you will get it.',
+                'The portal sends no files: if the board gives you a document, its answer will say where it is or how you will get it.',
             send: 'Send the request',
             mine: 'Your requests',
             none: 'You have not made any request yet.',

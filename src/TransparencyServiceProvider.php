@@ -340,7 +340,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Members ask for documents and whoever manages the portal answers them. Somebody who asked and
+     * Members send requests to the board and whoever manages the portal answers them. Somebody who asked and
      * is no longer a member is still told of the answer, so they keep the switch too: without it the
      * link of that mail to unsubscribe would not work.
      */

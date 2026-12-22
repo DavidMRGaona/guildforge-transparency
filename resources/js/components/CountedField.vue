@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { codePoints } from '../utils/codePoints';
 
 /**
- * A text of a form of the portal with its label, a line of help if it has one, how many characters are left and the server's
- * error, all announced with it. Counted in code points, as the server counts (a native maxlength
- * counts UTF-16 units), so nothing is cut while writing: the form is not sent while it is too long.
+ * A text of a form of the portal with its label, a line of help if it has one, how many characters are
+ * left and the server's error, all announced with it. Counted in code points, as the server counts (a
+ * native maxlength counts UTF-16 units), so nothing is cut while writing: the form is not sent while
+ * it is too long.
  */
 const props = defineProps<{
     /** Id of the field, unique in the page; its name is `name` */

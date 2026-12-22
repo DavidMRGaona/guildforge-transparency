@@ -10,8 +10,8 @@ use Modules\Transparency\Domain\ValueObjects\RequestText;
 use Modules\Transparency\TransparencyServiceProvider;
 
 /**
- * What a member asks the board for, with more details or without them. Length limits count code points; the texts are cleaned of
- * control characters again in the service, so this only refuses what
+ * What a member asks the board for, with more details or without them. Length limits count code
+ * points; the texts are cleaned of control characters again in the service, so this only refuses what
  * asks for nothing or is too long.
  */
 final class StoreDocumentRequestRequest extends FormRequest
