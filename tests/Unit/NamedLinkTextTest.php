@@ -1,0 +1,238 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Tests\Unit;
+
+use App\Domain\Text\LinkedPlainText;
+use Modules\Transparency\Domain\NamedLinkText;
+use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
+use Modules\Transparency\Domain\ValueObjects\Introduction;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class NamedLinkTextTest extends TestCase
+{
+    private const int MAX = 3000;
+
+    public function test_a_named_link_shows_its_name_and_keeps_the_text_around_it(): void
+    {
+        $this->assertSame([[
+            ['text' => 'Lee las ', 'href' => null],
+            ['text' => 'preguntas frecuentes', 'href' => '/ayuda/preguntas?tema=1#socios'],
+            ['text' => ' antes de escribir.', 'href' => null],
+        ]], NamedLinkText::lines('Lee las [preguntas frecuentes](/ayuda/preguntas?tema=1#socios) antes de escribir.', self::MAX));
+    }
+
+    public function test_several_links_in_a_line_with_loose_addresses_among_them(): void
+    {
+        $this->assertSame([[
+            ['text' => 'Ver ', 'href' => null],
+            ['text' => 'las bases', 'href' => 'https://example.org/bases'],
+            ['text' => ', ', 'href' => null],
+            ['text' => 'https://example.com/a', 'href' => 'https://example.com/a'],
+            ['text' => ' y (', 'href' => null],
+            ['text' => 'el portal', 'href' => '/transparencia'],
+            ['text' => ').', 'href' => null],
+        ]], NamedLinkText::lines('Ver [las bases](https://example.org/bases), https://example.com/a y ([el portal](/transparencia)).', self::MAX));
+    }
+
+    public function test_links_next_to_each_other_stay_apart(): void
+    {
+        $this->assertSame([[
+            ['text' => 'uno', 'href' => '/uno'],
+            ['text' => 'dos', 'href' => '/dos'],
+        ]], NamedLinkText::lines('[uno](/uno)[dos](/dos)', self::MAX));
+    }
+
+    public function test_an_address_keeps_its_own_brackets(): void
+    {
+        $this->assertSame([[
+            ['text' => 'el rol', 'href' => 'https://es.wikipedia.org/wiki/Rol_(juego)'],
+            ['text' => ').', 'href' => null],
+        ]], NamedLinkText::lines('[el rol](https://es.wikipedia.org/wiki/Rol_(juego))).', self::MAX));
+    }
+
+    public function test_paragraphs_are_cut_as_in_any_other_text(): void
+    {
+        $this->assertSame([
+            [['text' => 'Uno', 'href' => '/uno']],
+            [],
+            [['text' => 'Dos', 'href' => null]],
+            [['text' => 'tres', 'href' => null]],
+        ], NamedLinkText::lines("\n [Uno](/uno) \r\n\n \n\nDos\n\ttres\n\n", self::MAX));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function refusedLinks(): iterable
+    {
+        yield 'a script' => ['[pulsa](javascript:alert(1))'];
+        yield 'a script in capitals' => ['[pulsa](JaVaScRiPt:alert(1))'];
+        yield 'data' => ['[pulsa](data:text/html;base64,PHNjcmlwdD4=)'];
+        yield 'mail' => ['[pulsa](mailto:hola@example.org)'];
+        yield 'http' => ['[pulsa](http://example.org)'];
+        yield 'another site without its scheme' => ['[pulsa](//evil.example/a)'];
+        yield 'a backslash after the bar' => ['[pulsa](/\evil.example)'];
+        yield 'a backslash in the address' => ['[pulsa](https://bank.example\@evil.example)'];
+        yield 'a user in the address' => ['[pulsa](https://bank.example@evil.example)'];
+        yield 'a user and a password' => ['[pulsa](https://bank:example@evil.example/a)'];
+        yield 'a relative path' => ['[pulsa](ayuda/preguntas)'];
+        yield 'an anchor' => ['[pulsa](#socios)'];
+        yield 'no address' => ['[pulsa]()'];
+        yield 'no host' => ['[pulsa](https:///a)'];
+        yield 'a host with letters that look like others' => ["[pulsa](https://b\u{0430}nk.example)"];
+        yield 'an invisible character in the host' => ["[pulsa](https://bank\u{200B}.example)"];
+        yield 'an invisible character in the path' => ["[pulsa](/ay\u{200B}uda)"];
+        yield 'no name' => ['[](https://example.org)'];
+        yield 'a blank name' => ['[  ](https://example.org)'];
+        yield 'an invisible name' => ["[\u{200B}\u{3164}\u{2060}](https://example.org)"];
+        yield 'the address of another site' => ['[https://bank.example/](https://evil.example/)'];
+        yield 'an address without its scheme' => ['[www.bank.example](https://evil.example)'];
+        yield 'an address among other words' => ['[entra en bank.example ahora](https://evil.example)'];
+        yield 'an address in capitals' => ['[BANK.EXAMPLE](https://evil.example)'];
+        yield 'an address with an invisible character' => ["[bank\u{200B}.exam\u{2060}ple](https://evil.example)"];
+        yield 'an address with letters that look like others' => ["[b\u{0430}nk.example](https://bank.example)"];
+        yield 'an address with a full width dot' => ["[bank\u{FF0E}example](https://evil.example)"];
+        yield 'an address with a user' => ['[https://evil.example@bank.example](https://evil.example)'];
+        yield 'an address with no dots' => ['[https://localhost/a](https://evil.example)'];
+        yield 'an address of http' => ['[http://bank.example](https://evil.example)'];
+        yield 'the domain and the address of its attacker' => ['[bank.example](https://bank.example.evil.example)'];
+        yield 'a subdomain passing for its parent' => ['[bank.example](https://login.bank.example)'];
+        yield 'another port' => ['[bank.example](https://bank.example:8443)'];
+        yield 'another page of the same site' => ['[https://example.org/a](https://example.org/b)'];
+        yield 'a mail address of another site' => ['[hola@example.org](https://evil.example)'];
+        yield 'an address leading to a path of the site' => ['[example.org](/ayuda)'];
+        yield 'a path leading to another' => ['[/ayuda](/transparencia)'];
+        yield 'a path leading to another site' => ['[/ayuda](https://evil.example/ayuda)'];
+    }
+
+    #[DataProvider('refusedLinks')]
+    public function test_what_is_not_a_valid_link_stays_as_written(string $written): void
+    {
+        $this->assertSame([[['text' => 'Aquí: '.$written.' fin', 'href' => null]]], NamedLinkText::lines('Aquí: '.$written.' fin', self::MAX));
+        $this->assertSame([[['text' => $written, 'href' => null]]], NamedLinkText::lines($written, self::MAX));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function namesThatTellTheirAddress(): iterable
+    {
+        yield 'the same address' => ['https://example.org/a?b=1', 'https://example.org/a?b=1'];
+        yield 'the site of a page' => ['example.org', 'https://example.org/a/b'];
+        yield 'without the www' => ['Example.org', 'https://www.example.org/'];
+        yield 'with the www' => ['www.example.org.', 'https://example.org'];
+        yield 'without the scheme' => ['example.org/bases', 'https://example.org/bases/'];
+        yield 'a path of the site' => ['/ayuda', '/ayuda'];
+        yield 'the usual port' => ['example.org', 'https://example.org:443/a'];
+    }
+
+    #[DataProvider('namesThatTellTheirAddress')]
+    public function test_a_name_may_be_the_address_it_leads_to(string $name, string $url): void
+    {
+        $this->assertSame([[['text' => $name, 'href' => $url]]], NamedLinkText::lines("[{$name}]({$url})", self::MAX));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function ordinaryNames(): iterable
+    {
+        yield 'a file' => ['estatutos.pdf'];
+        yield 'an abbreviation' => ['S.A. y arts. 3.1 y 4.2'];
+        yield 'an amount' => ['1.500,00 €'];
+        yield 'an emoji of several characters' => ["Familias \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"];
+        yield 'a bar' => ['y/o cuotas'];
+        yield 'markup' => ['<b>negrita</b>'];
+    }
+
+    #[DataProvider('ordinaryNames')]
+    public function test_ordinary_names_are_not_taken_for_addresses(string $name): void
+    {
+        $this->assertSame([[['text' => $name, 'href' => 'https://example.org/a']]], NamedLinkText::lines("[{$name}](https://example.org/a)", self::MAX));
+    }
+
+    public function test_a_link_never_completes_an_address_written_around_it(): void
+    {
+        foreach ([
+            'https://bank.example/[login](https://evil.example)',
+            'bank.example/[login](https://evil.example)',
+            'bank.[example](https://evil.example)',
+            '[bank](https://evil.example).example',
+        ] as $written) {
+            $hrefs = array_column(NamedLinkText::lines($written, self::MAX)[0], 'href');
+
+            $this->assertNotContains('https://evil.example', $hrefs, $written);
+        }
+
+        // Two links that together read as an address
+        $this->assertSame(
+            [[['text' => '[bank.](https://evil.example)[example](https://evil.example)', 'href' => null]]],
+            NamedLinkText::lines('[bank.](https://evil.example)[example](https://evil.example)', self::MAX),
+        );
+    }
+
+    public function test_direction_marks_are_dropped_before_reading_the_link(): void
+    {
+        $this->assertSame(
+            [[['text' => 'elpmaxe', 'href' => 'https://example.org']]],
+            NamedLinkText::lines("[\u{202E}elpmaxe](https://exam\u{2066}ple.org)", self::MAX),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function textsWithoutNamedLinks(): iterable
+    {
+        yield 'loose addresses' => ["Ver https://example.org/a), http://example.com.\n\nY javascript:alert(1)"];
+        yield 'brackets of a sentence' => ['El artículo [12] (ver https://example.org) y [13]'];
+        yield 'an address with blanks' => ['[nombre](https://example.org "título")'];
+        yield 'a link left open' => ['[nombre](https://example.org/a'];
+        yield 'a name in two lines' => ["[nom\nbre](https://example.org)"];
+        yield 'nothing' => [" \n "];
+    }
+
+    #[DataProvider('textsWithoutNamedLinks')]
+    public function test_a_text_without_named_links_is_drawn_as_always(string $text): void
+    {
+        $this->assertSame(LinkedPlainText::lines($text, self::MAX), NamedLinkText::lines($text, self::MAX));
+    }
+
+    public function test_the_limit_never_cuts_a_link_through(): void
+    {
+        $this->assertSame('Ver', NamedLinkText::cut('Ver [las bases](https://example.org/bases)', 30));
+        $this->assertSame('Ver', NamedLinkText::cut('Ver [las bases](/ayuda/bases)', 10));
+        $this->assertSame('Ver', NamedLinkText::cut('Ver https://bank.example.evil.example/a', 24));
+        $this->assertSame('Ver [las bases](/a)', NamedLinkText::cut('Ver [las bases](/a) y más', 19));
+        $this->assertSame('ññ', NamedLinkText::cut('ñññ', 2));
+        $this->assertSame('igual', NamedLinkText::cut('igual', 5));
+
+        $this->assertSame([[['text' => 'Ver', 'href' => null]]], NamedLinkText::lines('Ver [las bases](https://example.org/bases)', 30));
+    }
+
+    public function test_the_introduction_and_the_purposes_take_named_links(): void
+    {
+        $lines = [[['text' => 'Bases', 'href' => '/bases']]];
+
+        $this->assertSame($lines, Introduction::fromInput('[Bases](/bases)')->lines());
+        $this->assertSame($lines, AssociationDetails::fromInput(null, null, '[Bases](/bases)', null)->purposeLines());
+
+        // The text kept is what was written, and a link the limit splits is left out whole
+        $this->assertSame('[Bases](/bases)', Introduction::fromInput('[Bases](/bases)')->text);
+        $long = str_repeat('a', Introduction::MAX_LENGTH - 10);
+        $this->assertSame($long, Introduction::fromInput($long.' [Bases](https://example.org)')->text);
+    }
+
+    public function test_a_hostile_text_is_read_in_no_time(): void
+    {
+        $start = hrtime(true);
+        foreach (['[a](', '[', '](', '(', '[a](/b)', 'a.', '[a.](/b)', 'https://a.b/['] as $piece) {
+            NamedLinkText::lines(mb_substr(str_repeat($piece, self::MAX), 0, self::MAX), self::MAX);
+        }
+
+        $this->assertLessThan(2.0, (hrtime(true) - $start) / 1e9);
+    }
+}

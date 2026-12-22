@@ -32,6 +32,29 @@ describe('Transparency/Index', () => {
         expect(link.attributes('rel')).toBe('nofollow ugc noopener');
     });
 
+    it('opens a path of the site as its own link, and nothing that only looks like one', () => {
+        const wrapper = mount(Index, {
+            props: {
+                introduction: [
+                    [
+                        { text: 'las preguntas', href: '/ayuda/preguntas' },
+                        { text: 'uno', href: '//evil.example' },
+                        { text: 'dos', href: '/\\evil.example' },
+                        { text: 'tres', href: 'ayuda' },
+                    ],
+                ],
+                documents: [],
+            },
+        });
+
+        const links = wrapper.get('[data-testid="transparency-introduction"]').findAll('a');
+        expect(links).toHaveLength(1);
+        expect(links[0]?.text()).toBe('las preguntas');
+        expect(links[0]?.attributes('href')).toBe('/ayuda/preguntas');
+        expect(links[0]?.attributes('rel')).toBeUndefined();
+        expect(links[0]?.attributes('target')).toBeUndefined();
+    });
+
     it('never links an address that is not http or https', () => {
         const wrapper = mount(Index, {
             props: {
