@@ -272,7 +272,7 @@ return [
         ],
         'helpers' => [
             'position' => 'For example: President, Treasurer, Member at large.',
-            'display_name' => 'The name members see. If the linked account is erased, it is kept while they hold the position and, after that, for the former members period set in “Privacy”.',
+            'display_name' => 'The name members see. If the linked account is erased, it is kept while they hold the position and, after that, for the time set in “Former members kept” in “Privacy”.',
             'account' => 'Optional. If the person has an account, the portal links their profile for whoever may see it. Search by public name.',
             'ends_on' => 'Leave empty while they hold the position. The last day still counts as in force.',
             'sort' => 'Positions in force are shown from lowest to highest.',

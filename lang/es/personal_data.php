@@ -66,16 +66,21 @@ return [
             'ends_on' => 'Fin',
         ],
         'erased_name' => 'Nombre borrado',
+        'erased' => [
+            'name' => 'El nombre se borró al cumplirse el plazo y no se puede volver a escribir.',
+            'account' => 'No se puede vincular una cuenta a un cargo con el nombre borrado.',
+        ],
         'pending' => [
             'column' => 'Pendiente de borrarse',
             'on' => 'Este nombre se borrará el :date.',
+            'next_sweep' => 'Este nombre se borrará en la próxima pasada diaria.',
             'no_end' => 'Este nombre está pendiente de borrarse: el plazo cuenta desde la fecha de fin, que falta.',
-            'unknown' => 'Este nombre se borrará cuando se cumpla el plazo de antiguos socios.',
-            'decides' => 'Esta fecha decide cuándo se borra el nombre, y no se puede deshacer.',
+            'unknown' => 'Este nombre se borrará cuando se cumpla el plazo de «Conservación de exsocios».',
+            'decides' => 'Esta fecha decide cuándo se borra el nombre. Puedes corregirla hasta entonces; una vez borrado, el nombre no se puede recuperar.',
         ],
         'erase_now' => [
             'label' => 'Entiendo que el nombre se borrará y no se puede recuperar',
-            'helper' => 'Con esta fecha de fin, el plazo ya está cumplido: el nombre se borrará en la próxima pasada diaria.',
+            'helper' => 'Con esta fecha de fin, el nombre se borrará en la próxima pasada diaria.',
         ],
         'somebody_elses' => [
             'label' => 'El nombre es de otra persona',

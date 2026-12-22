@@ -272,7 +272,7 @@ return [
         ],
         'helpers' => [
             'position' => 'Por ejemplo: Presidencia, Tesorería, Vocalía.',
-            'display_name' => 'El nombre que ven los socios. Si se borra la cuenta vinculada, se conserva mientras siga en el cargo y, después, el plazo de antiguos socios de «Privacidad».',
+            'display_name' => 'El nombre que ven los socios. Si se borra la cuenta vinculada, se conserva mientras siga en el cargo y, después, el tiempo que marque «Conservación de exsocios» en «Privacidad».',
             'account' => 'Opcional. Si la persona tiene cuenta, el portal enlaza su perfil a quien pueda verlo. Se busca por nombre público.',
             'ends_on' => 'Déjalo vacío mientras siga en el cargo. El último día cuenta como vigente.',
             'sort' => 'Los cargos vigentes se muestran de menor a mayor.',

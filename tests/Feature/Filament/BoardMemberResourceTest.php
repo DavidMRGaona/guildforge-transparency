@@ -310,7 +310,7 @@ final class BoardMemberResourceTest extends ModuleTestCase
 
         Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
             ->assertSee('Este nombre se borrará el 31/01/2032.')
-            ->assertSee('Esta fecha decide cuándo se borra el nombre, y no se puede deshacer.')
+            ->assertSee('Esta fecha decide cuándo se borra el nombre. Puedes corregirla hasta entonces; una vez borrado, el nombre no se puede recuperar.')
             // Follows the date being written, before saving it
             ->fillForm(['ends_on' => null])
             ->assertSee('Este nombre está pendiente de borrarse: el plazo cuenta desde la fecha de fin, que falta.')
@@ -326,7 +326,7 @@ final class BoardMemberResourceTest extends ModuleTestCase
         $entry = $this->boardMember('Presidencia', 'Luis Pérez', ['ends_on' => '1995-01-01', 'starts_on' => '1990-01-01']);
 
         Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
-            ->assertDontSee('no se puede deshacer')
+            ->assertDontSee('no se puede recuperar')
             ->assertFormFieldHidden('name_is_somebody_elses')
             ->assertFormFieldHidden('erase_name_now')
             ->fillForm(['sort' => 2])
@@ -341,7 +341,7 @@ final class BoardMemberResourceTest extends ModuleTestCase
         $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::failing());
 
         Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
-            ->assertSee('Este nombre se borrará cuando se cumpla el plazo de antiguos socios.')
+            ->assertSee('Este nombre se borrará cuando se cumpla el plazo de «Conservación de exsocios».')
             ->fillForm(['sort' => 2])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -356,11 +356,15 @@ final class BoardMemberResourceTest extends ModuleTestCase
         $entry = $this->pendingName(['starts_on' => '2018-01-01']);
         $page = Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])->assertFormFieldHidden('erase_name_now');
 
-        $page->fillForm(['ends_on' => '2020-06-17'])->assertFormFieldHidden('erase_name_now');
+        $page->fillForm(['ends_on' => '2020-06-17'])
+            ->assertFormFieldHidden('erase_name_now')
+            ->assertSee('Este nombre se borrará el 17/06/2026.');
 
         $page->fillForm(['ends_on' => '2020-06-16'])
             ->assertFormFieldVisible('erase_name_now')
-            ->assertSee('el nombre se borrará en la próxima pasada diaria')
+            ->assertSee('Con esta fecha de fin, el nombre se borrará en la próxima pasada diaria.')
+            ->assertSee('Este nombre se borrará en la próxima pasada diaria.')
+            ->assertDontSee('Este nombre se borrará el')
             ->call('save')
             ->assertHasFormErrors(['erase_name_now']);
         $this->assertNull($entry->refresh()->ends_on);
@@ -369,6 +373,62 @@ final class BoardMemberResourceTest extends ModuleTestCase
         $saved = BoardMemberModel::query()->findOrFail($entry->id);
         $this->assertSame('2020-06-16', $saved->ends_on?->format('Y-m-d'));
         $this->assertTrue($saved->name_erasure_pending);
+    }
+
+    /**
+     * The help and the box to accept always agree, also on the last day: before the sweep of the
+     * day the period ends it is already the next one, and the day before it is not
+     */
+    #[DataProvider('momentsAroundTheEndOfThePeriod')]
+    public function test_the_help_and_the_box_tell_the_same_around_the_day_the_period_ends(string $now, bool $nextSweep): void
+    {
+        $this->travelTo(Carbon::parse($now, 'Europe/Madrid'));
+        $entry = $this->pendingName(['starts_on' => '2018-01-01', 'ends_on' => '2020-06-16']);
+
+        $page = Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()]);
+
+        if ($nextSweep) {
+            $page->assertSee('Este nombre se borrará en la próxima pasada diaria.')->assertDontSee('Este nombre se borrará el')->assertFormFieldVisible('erase_name_now');
+        } else {
+            $page->assertSee('Este nombre se borrará el 16/06/2026.')->assertDontSee('en la próxima pasada diaria')->assertFormFieldHidden('erase_name_now');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function momentsAroundTheEndOfThePeriod(): iterable
+    {
+        yield 'the day before, with that day\'s sweep still to run' => ['2026-06-15 02:59:00', false];
+        yield 'the day before, once swept' => ['2026-06-15 03:00:00', true];
+        yield 'the day itself, before the sweep' => ['2026-06-16 02:59:00', true];
+        yield 'long after, if no sweep ran' => ['2026-09-01 12:00:00', true];
+    }
+
+    public function test_an_erased_name_says_so_instead_of_how_long_it_is_kept(): void
+    {
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez', ['ends_on' => '2010-06-30', 'starts_on' => '2009-01-01']);
+        BoardMemberModel::query()->whereKey($entry->id)->update(['display_name' => null]);
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->assertSee('El nombre se borró al cumplirse el plazo y no se puede volver a escribir.')
+            ->assertSee('No se puede vincular una cuenta a un cargo con el nombre borrado.')
+            ->assertDontSee('se conserva mientras siga en el cargo')
+            ->assertDontSee('Se busca por nombre público');
+    }
+
+    /**
+     * The setting is named as the page «Privacidad» shows it, in each language
+     */
+    public function test_the_help_names_the_setting_as_the_privacy_page_does(): void
+    {
+        foreach (['es', 'en'] as $locale) {
+            $setting = (string) __('filament.privacy_settings.periods.former_members.label', [], $locale);
+            $this->assertStringNotContainsString('filament.', $setting);
+
+            $this->assertStringContainsString($setting, (string) __('transparency::messages.board.helpers.display_name', [], $locale));
+            $this->assertStringContainsString($setting, (string) __('transparency::personal_data.board.pending.unknown', [], $locale));
+        }
     }
 
     public function test_only_a_name_said_to_be_somebody_elses_stops_waiting_to_be_erased(): void
