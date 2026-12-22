@@ -54,10 +54,21 @@ final readonly class AssemblyPlan
     public function changesFrom(self $before): array
     {
         return array_values(array_filter(AssemblyPlanField::cases(), fn (AssemblyPlanField $field): bool => match ($field) {
-            AssemblyPlanField::HeldAt => intdiv($this->heldAt->getTimestamp(), 60) !== intdiv($before->heldAt->getTimestamp(), 60),
+            AssemblyPlanField::HeldAt => ! self::sameMinute($this->heldAt, $before->heldAt),
             AssemblyPlanField::Place => $this->place !== $before->place,
             AssemblyPlanField::OnlineUrl => $this->onlineUrl !== $before->onlineUrl,
         }));
+    }
+
+    public static function sameMinute(DateTimeImmutable $one, DateTimeImmutable $other): bool
+    {
+        return intdiv($one->getTimestamp(), 60) === intdiv($other->getTimestamp(), 60);
+    }
+
+    /** What a notice may carry of it: everything but the link */
+    public function told(): ToldAssembly
+    {
+        return new ToldAssembly($this->kind, $this->heldAt, $this->place, $this->onlineUrl !== null);
     }
 
     /** It has started, or it is over */

@@ -8,8 +8,10 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
@@ -35,6 +37,7 @@ use Modules\Transparency\Tests\Support\CreatesRuleVersions;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\RunsMemberNotices;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -226,6 +229,31 @@ final class MemberNoticesPanelTest extends ModuleTestCase
 
         $this->assertDatabaseMissing('transparency_assemblies', ['id' => $assembly->id]);
         $this->assertSame($silently ? [] : [AssemblyNoticeKind::Cancelled], array_slice($this->told(), 1));
+    }
+
+    public function test_a_save_and_its_notice_are_kept_together_or_not_at_all(): void
+    {
+        $assembly = $this->assemblyMembersKnow();
+        DB::listen(static function (QueryExecuted $query): void {
+            if (str_starts_with($query->sql, 'update "transparency_assembly_notices"')) {
+                throw new RuntimeException('the notice could not be kept');
+            }
+        });
+
+        foreach ([
+            fn () => AssemblyResource::saving(false, static fn (): bool => $assembly->update(['place' => 'Biblioteca'])),
+            fn () => AssemblyResource::saving(false, static fn (): bool => AssemblyResource::changeStatus($assembly->id, AssemblyStatus::Called, AssemblyStatus::Cancelled)),
+            fn () => AssemblyResource::saving(false, static fn (): ?bool => $assembly->delete()),
+        ] as $save) {
+            try {
+                $save();
+                $this->fail('An assembly was saved without its notice');
+            } catch (RuntimeException $exception) {
+                $this->assertSame('the notice could not be kept', $exception->getMessage());
+            }
+        }
+
+        $this->assertDatabaseHas('transparency_assemblies', ['id' => $assembly->id, 'place' => 'Local social', 'status' => 'called']);
     }
 
     private function assemblyMembersKnow(): AssemblyModel

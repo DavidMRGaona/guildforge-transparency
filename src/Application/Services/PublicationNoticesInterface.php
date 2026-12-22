@@ -22,6 +22,13 @@ interface PublicationNoticesInterface
     public function published(Publication $publication, bool $silently = false): void;
 
     /**
+     * Something stops being readable without being deleted (unpublished, a proposal withdrawn): the
+     * notices that named it go, from the bell and from the daily digests still to be sent. It stays
+     * told, so publishing it again says nothing.
+     */
+    public function takenDown(Publication $publication): void;
+
+    /**
      * Something is deleted: the notices that named it go with it, and nothing remembers it.
      */
     public function forget(Publication ...$publications): void;

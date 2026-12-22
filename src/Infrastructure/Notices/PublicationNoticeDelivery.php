@@ -7,6 +7,7 @@ namespace Modules\Transparency\Infrastructure\Notices;
 use Illuminate\Support\Facades\DB;
 use Modules\Transparency\Application\DTOs\PublishedItemDTO;
 use Modules\Transparency\Application\Services\PublishedItemsInterface;
+use Modules\Transparency\Domain\Enums\MemberNoticeKind;
 use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Infrastructure\Notices\Models\AnnouncementModel;
 use Modules\Transparency\Infrastructure\Notices\Models\NoticeWaitModel;
@@ -22,17 +23,17 @@ final readonly class PublicationNoticeDelivery
         private MemberNoticeDelivery $members,
     ) {}
 
-    public function deliver(string $dueAt): void
+    public function deliver(string $waitId): void
     {
-        DB::transaction(function () use ($dueAt): void {
+        DB::transaction(function () use ($waitId): void {
             $wait = NoticeWaitModel::locked(NoticeWaitModel::PUBLICATIONS);
 
             // Sent already, or a later publication started the wait again with a job of its own
-            if ($wait->due_at === null || ! $wait->due_at->equalTo($dueAt)) {
+            if ($wait->wait_id !== $waitId) {
                 return;
             }
 
-            $wait->update(['started_at' => null, 'due_at' => null]);
+            $wait->finish();
 
             $waiting = AnnouncementModel::query()->whereNull('announced_at')->orderBy('id')->get();
             $readable = array_map(
@@ -48,7 +49,7 @@ final readonly class PublicationNoticeDelivery
                 return;
             }
 
-            $noticeId = $this->members->start(static fn (string $id): PublicationsNotification => new PublicationsNotification($id, $readable));
+            $noticeId = $this->members->start(MemberNoticeKind::Publications, PublicationsNotification::contentOf($readable));
             $told->each(static fn (AnnouncementModel $row) => $row->update(['notice_id' => $noticeId, 'announced_at' => now()]));
         });
     }

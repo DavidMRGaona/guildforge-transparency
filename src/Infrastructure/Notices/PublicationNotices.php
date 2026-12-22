@@ -56,29 +56,42 @@ final readonly class PublicationNotices implements PublicationNoticesInterface
             }
 
             $next = NoticeWait::from(now()->startOfSecond()->toDateTimeImmutable(), $wait->started_at?->toDateTimeImmutable());
-            $wait->update(['started_at' => Carbon::instance($next->startedAt), 'due_at' => Carbon::instance($next->dueAt)]);
-            $this->queue->afterCommit(new SendPublicationNoticeJob($next->dueAt->format(DATE_ATOM)), $next->dueAt);
+            $waitId = (string) Str::uuid7();
+            $wait->update(['wait_id' => $waitId, 'started_at' => Carbon::instance($next->startedAt), 'due_at' => Carbon::instance($next->dueAt)]);
+            $this->queue->afterCommit(new SendPublicationNoticeJob($waitId), $next->dueAt);
         });
+    }
+
+    public function takenDown(Publication $publication): void
+    {
+        $this->forgetNoticeOf($this->find($publication));
     }
 
     public function forget(Publication ...$publications): void
     {
         foreach ($publications as $publication) {
-            $announcement = AnnouncementModel::query()
-                ->where('subject_type', $publication->thing->value)
-                ->where('subject_id', $publication->id)
-                ->first();
-
-            if (! $announcement instanceof AnnouncementModel) {
-                continue;
-            }
-
-            $announcement->delete();
-
-            if ($announcement->notice_id !== null) {
-                $this->subjects->forgetSubject(PublicationsNotification::SUBJECT, $announcement->notice_id);
-            }
+            $announcement = $this->find($publication);
+            $announcement?->delete();
+            $this->forgetNoticeOf($announcement);
         }
+    }
+
+    /**
+     * The whole notice, whatever else it named: its text cannot be written again
+     */
+    private function forgetNoticeOf(?AnnouncementModel $announcement): void
+    {
+        if ($announcement?->notice_id !== null) {
+            $this->subjects->forgetSubject(PublicationsNotification::SUBJECT, $announcement->notice_id);
+        }
+    }
+
+    private function find(Publication $publication): ?AnnouncementModel
+    {
+        return AnnouncementModel::query()
+            ->where('subject_type', $publication->thing->value)
+            ->where('subject_id', $publication->id)
+            ->first();
     }
 
     private function announcementOf(Publication $publication): AnnouncementModel

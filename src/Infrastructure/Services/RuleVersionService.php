@@ -137,6 +137,7 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
             $this->assertStatus($version, RuleVersionStatus::Proposed);
 
             $version->forceFill(['status' => RuleVersionStatus::Draft, 'proposed_kind' => null, 'assembly_on' => null])->save();
+            $this->notices->takenDown(new Publication(AnnouncedThing::RuleProposal, $version->id));
         });
     }
 

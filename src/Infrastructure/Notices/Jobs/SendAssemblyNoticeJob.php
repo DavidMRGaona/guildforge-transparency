@@ -11,7 +11,7 @@ use Modules\Transparency\Infrastructure\Notices\AssemblyNoticeDelivery;
 
 /**
  * Sends the notice about an assembly once its wait is over. Every edit queues one; only the job of
- * the last finds the notice due at its own time, the rest do nothing.
+ * the last finds its own wait, the rest do nothing.
  */
 final class SendAssemblyNoticeJob implements ShouldQueue
 {
@@ -19,16 +19,13 @@ final class SendAssemblyNoticeJob implements ShouldQueue
     use Queueable;
     use RetriesNotice;
 
-    /**
-     * @param  string  $dueAt  ISO 8601 instant the wait ended at when this job was queued
-     */
     public function __construct(
         public readonly string $assemblyId,
-        public readonly string $dueAt,
+        public readonly string $waitId,
     ) {}
 
     public function handle(AssemblyNoticeDelivery $delivery): void
     {
-        $delivery->deliver($this->assemblyId, $this->dueAt);
+        $delivery->deliver($this->assemblyId, $this->waitId);
     }
 }

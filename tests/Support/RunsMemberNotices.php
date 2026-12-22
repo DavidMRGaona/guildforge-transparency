@@ -8,6 +8,7 @@ use App\Application\Authorization\Services\AssociationMembersAmongInterface;
 use App\Domain\Authorization\Exceptions\AssociationMembersUnavailableException;
 use App\Infrastructure\Authorization\Services\AssociationMembersAmong;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use DateTimeInterface;
 use Illuminate\Notifications\Notification as LaravelNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -47,7 +48,7 @@ trait RunsMemberNotices
     {
         foreach ([SendPublicationNoticeJob::class, SendAssemblyNoticeJob::class] as $class) {
             foreach ($this->pending($class) as $job) {
-                if (Carbon::parse($job->dueAt)->isFuture()) {
+                if ($job->delay instanceof DateTimeInterface && Carbon::instance($job->delay)->isFuture()) {
                     unset($this->ranJobs[spl_object_id($job)]);
 
                     continue;
@@ -80,6 +81,8 @@ trait RunsMemberNotices
 
     /**
      * The jobs of a class not taken before by these helpers; they count as taken from now on.
+     *
+     * @phpstan-impure
      *
      * @template T of object
      *

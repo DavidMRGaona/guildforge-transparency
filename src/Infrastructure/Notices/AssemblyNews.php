@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Notices;
 
+use DateTimeInterface;
 use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
 use Modules\Transparency\Domain\Notices\AssemblyPlan;
 use Modules\Transparency\Infrastructure\Notices\Models\AssemblyNoticeModel;
@@ -17,7 +18,7 @@ final readonly class AssemblyNews
 {
     private function __construct(
         public AssemblyNoticeKind $kind,
-        /** What the notice names: the assembly now, or the one members knew when it is cancelled */
+        /** The assembly now, or the one members knew when it is cancelled */
         public AssemblyPlan $plan,
         public ?AssemblyPlan $before,
     ) {}
@@ -46,5 +47,13 @@ final readonly class AssemblyNews
         $plan = $kind === AssemblyNoticeKind::Cancelled && $before instanceof AssemblyPlan ? $before->cancelled() : $now;
 
         return $plan->isPast(now()->toDateTimeImmutable()) ? null : new self($kind, $plan, $kind === AssemblyNoticeKind::Changed ? $before : null);
+    }
+
+    /**
+     * Whether it cannot wait until then: the assembly, or the one members still expect, starts first.
+     */
+    public function isUrgentBy(DateTimeInterface $instant): bool
+    {
+        return $this->plan->heldAt <= $instant || ($this->before instanceof AssemblyPlan && $this->before->heldAt <= $instant);
     }
 }

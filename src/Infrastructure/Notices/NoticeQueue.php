@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Queues the job of a wait once its save commits. The save stands whatever happens to the queue:
- * a job that could not be queued is logged, and the next publication carries what it left behind.
+ * a job that could not be queued is logged, and NoticeRecovery sends its notice.
  */
 final readonly class NoticeQueue
 {

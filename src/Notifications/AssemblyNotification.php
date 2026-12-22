@@ -9,48 +9,100 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\LiteralMailLine;
 use Closure;
+use DateTimeImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
+use InvalidArgumentException;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
 use Modules\Transparency\Domain\Enums\AssemblyPlanField;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\PortalBlock;
-use Modules\Transparency\Domain\Notices\AssemblyPlan;
+use Modules\Transparency\Domain\Notices\ToldAssembly;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\TransparencyServiceProvider;
 
 /**
  * Tells the members that an assembly was called, changed or cancelled: its kind, date and place,
- * and what changed. The link to attend online never travels in it, only that there is one or that
- * it changed: it is read in the portal. The mail says it does not replace the call the statutes
- * require.
+ * and what changed. It carries what members knew; how the assembly is now is read when it is
+ * delivered, so one that arrives late never gives an old date. The link to attend online never
+ * travels in it, only that there is one or that it changed: it is read in the portal. The mail says
+ * it does not replace the call the statutes require.
  */
 final class AssemblyNotification extends MemberNotification
 {
     /** Mail subject type of an assembly: whoever mutes one hears no more of it */
     public const string SUBJECT = 'transparency.assembly';
 
+    /** The assembly now; null when it is not called, and always for a cancelled one */
+    private ?ToldAssembly $now = null;
+
     /**
-     * @param  AssemblyPlan  $plan  the assembly it names
-     * @param  AssemblyPlan|null  $before  what members knew, when it changed
+     * @param  ToldAssembly|null  $known  what members knew, when it changed or was cancelled
+     * @param  bool  $linkReplaced  whether the link to attend online was another one then
      */
     public function __construct(
         public readonly string $assemblyId,
         public readonly AssemblyNoticeKind $kind,
-        public readonly AssemblyPlan $plan,
-        public readonly ?AssemblyPlan $before = null,
+        public readonly ?ToldAssembly $known = null,
+        public readonly bool $linkReplaced = false,
     ) {}
 
-    protected function stillStands(): bool
+    /**
+     * @return array<string, mixed>
+     */
+    public function content(): array
     {
-        if ($this->plan->isPast(now()->toDateTimeImmutable()) || ! app(PortalSettingsInterface::class)->shows(PortalBlock::Assembly)) {
+        return [
+            'assembly_id' => $this->assemblyId,
+            'kind' => $this->kind->value,
+            'link_replaced' => $this->linkReplaced,
+            'known' => $this->known instanceof ToldAssembly ? [
+                'kind' => $this->known->kind->value,
+                'held_at' => $this->known->heldAt->format(DATE_ATOM),
+                'place' => $this->known->place,
+                'online' => $this->known->online,
+            ] : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $content  as content() gave it
+     */
+    public static function fromContent(array $content): self
+    {
+        $known = $content['known'] ?? null;
+
+        return new self(
+            self::string($content, 'assembly_id'),
+            AssemblyNoticeKind::from(self::string($content, 'kind')),
+            is_array($known) ? new ToldAssembly(
+                AssemblyKind::from(self::string($known, 'kind')),
+                new DateTimeImmutable(self::string($known, 'held_at')),
+                is_string($known['place'] ?? null) ? $known['place'] : null,
+                ($known['online'] ?? null) === true,
+            ) : null,
+            ($content['link_replaced'] ?? null) === true,
+        );
+    }
+
+    public function stillStands(): bool
+    {
+        $assembly = AssemblyModel::query()->whereKey($this->assemblyId)->where('status', AssemblyStatus::Called->value)->first();
+        $this->now = $this->kind === AssemblyNoticeKind::Cancelled ? null : $assembly?->plan()->told();
+        $told = $this->told();
+
+        if (! $told instanceof ToldAssembly || $told->isPast(now()->toDateTimeImmutable()) || ! app(PortalSettingsInterface::class)->shows(PortalBlock::Assembly)) {
             return false;
         }
 
-        $called = AssemblyModel::query()->whereKey($this->assemblyId)->where('status', AssemblyStatus::Called->value)->exists();
-
-        // Called again meanwhile, its cancellation no longer stands; and the other way round
-        return $this->kind === AssemblyNoticeKind::Cancelled ? ! $called : $called;
+        return match ($this->kind) {
+            AssemblyNoticeKind::Called => true,
+            // Put back as members knew it: there is no change any more
+            AssemblyNoticeKind::Changed => $this->changes() !== [],
+            // Called again meanwhile, its cancellation no longer stands
+            AssemblyNoticeKind::Cancelled => ! $assembly instanceof AssemblyModel,
+        };
     }
 
     public function mailCategory(): string
@@ -58,9 +110,9 @@ final class AssemblyNotification extends MemberNotification
         return TransparencyServiceProvider::MAIL_ASSEMBLIES;
     }
 
-    public function mailSubject(): MailSubjectDTO
+    public function mailSubject(): ?MailSubjectDTO
     {
-        return new MailSubjectDTO(self::SUBJECT, $this->assemblyId, $this->name(), 'transparency::messages.notices.assemblies.subject_type');
+        return $this->told() instanceof ToldAssembly ? new MailSubjectDTO(self::SUBJECT, $this->assemblyId, $this->name(), 'transparency::messages.notices.assemblies.subject_type') : null;
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -68,7 +120,7 @@ final class AssemblyNotification extends MemberNotification
         $mail = $this->greeting($notifiable)
             ->subject($this->title())
             ->line($this->text('intro.'.$this->kind->value))
-            ->line('**'.$this->text('kind').':** '.$this->plan->kind->title());
+            ->line('**'.$this->text('kind').':** '.$this->told()?->kind->title());
 
         foreach ($this->details(AssemblyPlanField::cases()) as [$label, $write]) {
             $mail->line(LiteralMailLine::of(static fn (Closure $literal): string => '**'.$label.':** '.$write($literal)));
@@ -83,11 +135,15 @@ final class AssemblyNotification extends MemberNotification
             ->action(__('transparency::messages.notices.open'), route('transparency.index'));
     }
 
-    public function toSiteNotification(object $notifiable): SiteNotificationDTO
+    public function toSiteNotification(object $notifiable): ?SiteNotificationDTO
     {
+        if (! $this->told() instanceof ToldAssembly) {
+            return null;
+        }
+
         $details = array_map(
             static fn (array $detail): string => $detail[0].': '.$detail[1](static fn (string|int|float $value): string => (string) $value),
-            $this->details($this->before instanceof AssemblyPlan ? $this->plan->changesFrom($this->before) : AssemblyPlanField::cases()),
+            $this->details($this->kind === AssemblyNoticeKind::Changed ? $this->changes() : AssemblyPlanField::cases()),
         );
 
         return new SiteNotificationDTO(
@@ -107,7 +163,27 @@ final class AssemblyNotification extends MemberNotification
 
     private function name(): string
     {
-        return $this->text('name', ['title' => $this->plan->kind->title(), 'date' => $this->when($this->plan)]);
+        $told = $this->told();
+
+        return $told instanceof ToldAssembly
+            ? $this->text('name', ['title' => $told->kind->title(), 'date' => $this->when($told)])
+            : $this->text('subject_type');
+    }
+
+    /** The assembly it names: how it is now, or how members knew it when it is cancelled */
+    private function told(): ?ToldAssembly
+    {
+        return $this->kind === AssemblyNoticeKind::Cancelled ? $this->known : $this->now;
+    }
+
+    /**
+     * @return list<AssemblyPlanField>
+     */
+    private function changes(): array
+    {
+        return $this->kind === AssemblyNoticeKind::Changed && $this->known instanceof ToldAssembly && $this->now instanceof ToldAssembly
+            ? $this->now->changesFrom($this->known, $this->linkReplaced)
+            : [];
     }
 
     /**
@@ -120,22 +196,27 @@ final class AssemblyNotification extends MemberNotification
      */
     private function details(array $fields): array
     {
-        $before = $this->before;
-        $changes = $before instanceof AssemblyPlan ? $this->plan->changesFrom($before) : [];
+        $told = $this->told();
+
+        if (! $told instanceof ToldAssembly) {
+            return [];
+        }
+
+        $changes = $this->changes();
         $details = [];
 
         foreach ($fields as $field) {
-            $was = in_array($field, $changes, true) ? $before : null;
+            $was = in_array($field, $changes, true) ? $this->known : null;
 
             if ($field === AssemblyPlanField::HeldAt) {
-                $details[] = [$this->text('held_at'), fn (Closure $literal): string => $this->change($was, fn (AssemblyPlan $plan): string => $this->when($plan))];
+                $details[] = [$this->text('held_at'), fn (Closure $literal): string => $this->change($was, $told, $this->when(...))];
             } elseif ($field === AssemblyPlanField::Place) {
-                $details[] = [$this->text('place'), fn (Closure $literal): string => $this->change($was, fn (AssemblyPlan $plan): string => $this->place($plan, $literal))
-                    .(! $before instanceof AssemblyPlan && $this->plan->place !== null && $this->plan->onlineUrl !== null ? $this->text('online_too') : '')];
-            } elseif ($was instanceof AssemblyPlan) {
+                $details[] = [$this->text('place'), fn (Closure $literal): string => $this->change($was, $told, fn (ToldAssembly $assembly): string => $this->place($assembly, $literal))
+                    .($this->kind !== AssemblyNoticeKind::Changed && $told->place !== null && $told->online ? $this->text('online_too') : '')];
+            } elseif ($was instanceof ToldAssembly) {
                 $details[] = [$this->text('link'), fn (Closure $literal): string => $this->text('link_changes.'.match (true) {
-                    $was->onlineUrl === null => 'added',
-                    $this->plan->onlineUrl === null => 'removed',
+                    ! $was->online => 'added',
+                    ! $told->online => 'removed',
                     default => 'replaced',
                 })];
             }
@@ -147,27 +228,35 @@ final class AssemblyNotification extends MemberNotification
     /**
      * «Local social → Biblioteca», or only what it is when it did not change
      *
-     * @param  Closure(AssemblyPlan): string  $write
+     * @param  Closure(ToldAssembly): string  $write
      */
-    private function change(?AssemblyPlan $was, Closure $write): string
+    private function change(?ToldAssembly $was, ToldAssembly $is, Closure $write): string
     {
-        return $was instanceof AssemblyPlan
-            ? $this->text('change', ['before' => $write($was), 'after' => $write($this->plan)])
-            : $write($this->plan);
+        return $was instanceof ToldAssembly ? $this->text('change', ['before' => $write($was), 'after' => $write($is)]) : $write($is);
     }
 
     /** In the display zone */
-    private function when(AssemblyPlan $plan): string
+    private function when(ToldAssembly $assembly): string
     {
-        return app(TimezoneServiceInterface::class)->format($plan->heldAt);
+        return app(TimezoneServiceInterface::class)->format($assembly->heldAt);
     }
 
     /**
      * @param  Closure(string|int|float): string  $literal
      */
-    private function place(AssemblyPlan $plan, Closure $literal): string
+    private function place(ToldAssembly $assembly, Closure $literal): string
     {
-        return $plan->place !== null ? $literal($plan->place) : $this->text('online');
+        return $assembly->place !== null ? $literal($assembly->place) : $this->text('online');
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $content
+     */
+    private static function string(array $content, string $key): string
+    {
+        $value = $content[$key] ?? null;
+
+        return is_string($value) ? $value : throw new InvalidArgumentException('Malformed notice content: '.$key);
     }
 
     /**

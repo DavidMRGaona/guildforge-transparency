@@ -9,10 +9,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * The wait of a kind of notice: both instants null while none is running. Whoever writes or sends
- * locks its row first.
+ * The wait of a kind of notice: everything null while none is running. Whoever writes or sends locks
+ * its row first.
  *
  * @property string $name
+ * @property string|null $wait_id another one each time the wait starts again
  * @property Carbon|null $started_at
  * @property Carbon|null $due_at
  * @property Carbon|null $created_at
@@ -35,7 +36,7 @@ final class NoticeWaitModel extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['name', 'started_at', 'due_at'];
+    protected $fillable = ['name', 'wait_id', 'started_at', 'due_at'];
 
     /**
      * The row of a kind of notice, created the first time and locked until the transaction ends.
@@ -45,6 +46,12 @@ final class NoticeWaitModel extends Model
         self::query()->insertOrIgnore(['name' => $name]);
 
         return self::query()->lockForUpdate()->findOrFail($name);
+    }
+
+    /** Its notice went out, or was given up */
+    public function finish(): void
+    {
+        $this->update(['wait_id' => null, 'started_at' => null, 'due_at' => null]);
     }
 
     /**

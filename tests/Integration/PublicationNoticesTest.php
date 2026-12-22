@@ -334,7 +334,7 @@ final class PublicationNoticesTest extends ModuleTestCase
         $this->assertCount(1, $this->noticesTo($member, PublicationsNotification::class));
     }
 
-    public function test_accounts_are_taken_in_batches_and_a_repeated_batch_reaches_nobody_twice(): void
+    public function test_accounts_are_taken_in_batches_and_a_job_run_twice_reaches_nobody_twice(): void
     {
         $members = [];
         for ($index = 0; $index < 5; $index++) {
@@ -351,7 +351,7 @@ final class PublicationNoticesTest extends ModuleTestCase
         while (($jobs = $this->pending(DeliverMemberNoticeJob::class)) !== []) {
             foreach ($jobs as $job) {
                 $this->runJob($job);
-                // A worker that died after sending runs it again
+                // Run twice, it takes the next batch, never the same one
                 $this->runJob($job);
                 $batches++;
             }

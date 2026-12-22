@@ -347,7 +347,8 @@ final class AssemblyResource extends BaseResource
     }
 
     /**
-     * Runs a save, telling the members or not
+     * Runs a save, telling the members or not, in one transaction with what it keeps for them: neither
+     * is stored without the other
      *
      * @template T
      *
@@ -356,23 +357,19 @@ final class AssemblyResource extends BaseResource
      */
     public static function saving(bool $silently, Closure $save): mixed
     {
-        return $silently ? app(AssemblyNoticesInterface::class)->silently($save) : $save();
+        return DB::transaction(static fn (): mixed => $silently ? app(AssemblyNoticesInterface::class)->silently($save) : $save());
     }
 
     /**
-     * Changes the status only while the stored one is still $from: false when somebody changed it
-     * meanwhile. A query fires no model events, so what they do is done here.
+     * Changes the status only while the stored one, locked, is still $from: false when somebody
+     * changed it meanwhile.
      */
     public static function changeStatus(string $id, AssemblyStatus $from, AssemblyStatus $to): bool
     {
         return DB::transaction(static function () use ($id, $from, $to): bool {
-            $changed = AssemblyModel::query()->whereKey($id)->where('status', $from->value)->update(['status' => $to->value, 'visible_changed_at' => now()]) === 1;
+            $assembly = AssemblyModel::query()->lockForUpdate()->find($id);
 
-            if ($changed) {
-                app(AssemblyNoticesInterface::class)->changed($id);
-            }
-
-            return $changed;
+            return $assembly?->status === $from && $assembly->update(['status' => $to]);
         });
     }
 

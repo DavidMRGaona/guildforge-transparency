@@ -41,6 +41,7 @@ use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
 use Modules\Transparency\Filament\Media\RuleVersionCopyMediaSource;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
+use Modules\Transparency\Infrastructure\Console\ResumeNoticesCommand;
 use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
 use Modules\Transparency\Infrastructure\Notices\AssemblyNotices;
 use Modules\Transparency\Infrastructure\Notices\EloquentPublishedItems;
@@ -188,7 +189,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         // Enabling a module runs no hook of its own (onEnable() is never called), so what was
         // anonymized while it was off is caught up daily
         if ($this->app->runningInConsole()) {
-            $this->commands([SweepAnonymizedAccountsCommand::class]);
+            $this->commands([SweepAnonymizedAccountsCommand::class, ResumeNoticesCommand::class]);
         }
 
         $this->callAfterResolving(
@@ -197,6 +198,12 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
                 ->dailyAt('03:00')
                 ->timezone($this->app->make(TimezoneServiceInterface::class)->displayTimezone())
                 ->withoutOverlapping(),
+        );
+
+        // Notices to the members whose job was lost or ran out of tries
+        $this->callAfterResolving(
+            Schedule::class,
+            static fn (Schedule $schedule) => $schedule->command('transparency:resume-notices')->everyFiveMinutes()->withoutOverlapping(10),
         );
 
         // A permanent deletion drops the requests with the foreign key, without telling their
@@ -384,15 +391,13 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
      */
     private function tellMembersOfAssemblies(): void
     {
-        $changed = static fn (AssemblyModel $assembly) => app(AssemblyNoticesInterface::class)->changed($assembly->id);
-
-        AssemblyModel::created($changed);
-        AssemblyModel::updated(static function (AssemblyModel $assembly) use ($changed): void {
+        AssemblyModel::created(static fn (AssemblyModel $assembly) => app(AssemblyNoticesInterface::class)->changed($assembly->id, null));
+        AssemblyModel::updated(static function (AssemblyModel $assembly): void {
             if ($assembly->wasChanged(['held_at', 'place', 'online_url', 'status'])) {
-                $changed($assembly);
+                app(AssemblyNoticesInterface::class)->changed($assembly->id, $assembly->planBefore());
             }
         });
-        AssemblyModel::deleted($changed);
+        AssemblyModel::deleted(static fn (AssemblyModel $assembly) => app(AssemblyNoticesInterface::class)->changed($assembly->id, $assembly->planBefore()));
     }
 
     /**

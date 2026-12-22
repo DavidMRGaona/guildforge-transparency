@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Integration;
 
+use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\Mail\Services\MailPreferenceServiceInterface;
+use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\SiteNotifications\DTOs\SiteNotificationItemDTO;
 use App\Application\SiteNotifications\Services\SiteNotificationServiceInterface;
 use App\Application\SiteNotifications\SiteNotificationIcons;
@@ -21,11 +23,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use Modules\Transparency\Application\DTOs\DocumentDataDTO;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PublicationNoticesInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
 use Modules\Transparency\Domain\Enums\AnnouncedThing;
+use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
@@ -34,7 +38,9 @@ use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Infrastructure\Notices\Jobs\DeliverMemberNoticeJob;
 use Modules\Transparency\Infrastructure\Notices\Jobs\SendAssemblyNoticeJob;
 use Modules\Transparency\Infrastructure\Notices\Jobs\SendPublicationNoticeJob;
+use Modules\Transparency\Infrastructure\Notices\Models\NoticeDeliveryModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
+use Modules\Transparency\Notifications\AssemblyNotification;
 use Modules\Transparency\Notifications\MemberNotification;
 use Modules\Transparency\Notifications\PublicationsNotification;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
@@ -46,6 +52,7 @@ use Modules\Transparency\TransparencyServiceProvider;
 use RuntimeException;
 use Symfony\Component\Mime\Email;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\PrivateFiles\PrivateFileFixtures;
 
 /**
  * The notices as members get them, through the real channels: the bell, the mail and the daily
@@ -57,6 +64,7 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
     use CreatesAssemblies;
     use CreatesRuleVersions;
     use CreatesTransparencyDocuments;
+    use PrivateFileFixtures;
     use RunsMemberNotices;
 
     protected ?string $moduleName = 'transparency';
@@ -64,6 +72,8 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
     protected bool $autoEnableModule = true;
 
     private UserModel $member;
+
+    private bool $queueIsDown = false;
 
     protected function setUp(): void
     {
@@ -77,6 +87,7 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
+        $this->removePrivateFileFixtures();
 
         parent::tearDown();
     }
@@ -157,6 +168,127 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
 
         $this->assertSame([], $this->bell());
         $this->assertDatabaseCount('user_mail_digest_items', 0);
+    }
+
+    public function test_what_is_unpublished_or_withdrawn_leaves_the_bell_and_the_digest_and_is_not_told_again(): void
+    {
+        $this->wantsMail(MailDelivery::Digest);
+        $id = app(DocumentServiceInterface::class)->create($this->documentData(DocumentStatus::Published), $this->pdfFixture());
+        $this->after(10);
+        $version = $this->proposed(RuleKind::Statutes, '2027-03-01');
+        $this->after(10);
+        $this->assertDatabaseCount('user_mail_digest_items', 2);
+
+        app(DocumentServiceInterface::class)->update($id, $this->documentData(DocumentStatus::Draft));
+        $this->assertDatabaseCount('user_mail_digest_items', 1);
+        app(RuleVersionServiceInterface::class)->withdraw($version);
+        $this->assertDatabaseCount('user_mail_digest_items', 0);
+        $this->assertSame([], $this->bell());
+
+        app(DocumentServiceInterface::class)->update($id, $this->documentData(DocumentStatus::Published));
+        app(RuleVersionServiceInterface::class)->propose($version, new DateTimeImmutable('2027-03-01'));
+        $this->after(120);
+        $this->assertSame([], $this->bell());
+        $this->assertDatabaseCount('user_mail_digest_items', 0);
+    }
+
+    public function test_hiding_the_block_leaves_the_notices_already_delivered(): void
+    {
+        $this->publishDocument(['title' => 'Acta']);
+        $this->after(10);
+
+        config(['modules.settings.transparency.show_documents' => false]);
+
+        $this->assertCount(1, $this->bell());
+    }
+
+    public function test_a_batch_that_could_not_be_queued_is_not_taken_as_delivered(): void
+    {
+        $this->publishDocument(['title' => 'Con corte']);
+        Carbon::setTestNow(Carbon::now()->addMinutes(10));
+        $this->runJob($this->pending(SendPublicationNoticeJob::class)[0]);
+        [$job] = $this->pending(DeliverMemberNoticeJob::class);
+        $this->queueIsDown = true;
+        Event::listen(NotificationSending::class, function (NotificationSending $event): void {
+            if ($this->queueIsDown && $event->notification instanceof MemberNotification) {
+                throw new RuntimeException('the queue is down');
+            }
+        });
+
+        try {
+            $this->runJob($job);
+            $this->fail('A batch nobody got was taken as delivered');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('the queue is down', $exception->getMessage());
+        }
+        $this->assertDatabaseHas('transparency_notice_deliveries', ['id' => $job->noticeId, 'delivered_through' => null]);
+
+        $this->queueIsDown = false;
+        $this->runJob($job);
+        $this->assertCount(1, $this->bell());
+        $this->assertDatabaseCount('transparency_notice_deliveries', 0);
+    }
+
+    public function test_a_late_notice_gives_the_assembly_as_it_is_now(): void
+    {
+        $assembly = $this->assembly();
+        $late = new AssemblyNotification($assembly->id, AssemblyNoticeKind::Called);
+
+        // Told by another notice, or by none: either way this one never gives the old date
+        app(AssemblyNoticesInterface::class)->silently(fn (): bool => $assembly->update(['held_at' => '2027-03-08 18:00:00', 'place' => 'Biblioteca']));
+
+        $this->assertTrue($late->shouldSend($this->member, 'mail'));
+        $text = strip_tags((string) $late->toMail($this->member)->render());
+        $this->assertStringContainsString('08/03/2027 19:00', $text);
+        $this->assertStringContainsString('Biblioteca', $text);
+        $this->assertStringNotContainsString('01/03/2027', $text);
+    }
+
+    public function test_a_late_change_counts_from_what_members_knew_to_what_it_is_now(): void
+    {
+        $assembly = $this->assembly();
+        $late = new AssemblyNotification($assembly->id, AssemblyNoticeKind::Changed, $assembly->plan()->told());
+
+        $assembly->update(['held_at' => '2027-03-08 18:00:00']);
+        $assembly->update(['held_at' => '2027-03-15 18:00:00']);
+        $this->assertTrue($late->shouldSend($this->member, 'mail'));
+        $this->assertSame('Fecha y hora: 01/03/2027 19:00 → 15/03/2027 19:00', $late->toSiteNotification($this->member)?->body);
+
+        // Put back as they knew it: there is nothing to tell
+        $assembly->update(['held_at' => '2027-03-01 18:00:00']);
+        $this->assertFalse($late->shouldSend($this->member, 'mail'));
+    }
+
+    public function test_the_link_to_attend_online_never_reaches_the_queue(): void
+    {
+        $assembly = $this->assembly(['online_url' => 'https://meet.example.org/uno']);
+        $this->after(10);
+        $assembly->update(['online_url' => 'https://meet.example.org/dos']);
+        Carbon::setTestNow(Carbon::now()->addMinutes(10));
+        foreach ($this->pending(SendAssemblyNoticeJob::class) as $job) {
+            $this->assertStringNotContainsString('meet.example', serialize($job));
+            $this->runJob($job);
+        }
+
+        $content = NoticeDeliveryModel::query()->sole()->content;
+        $this->assertStringNotContainsString('meet.example', json_encode($content, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES).serialize(AssemblyNotification::fromContent($content)));
+
+        $this->runDeliveries();
+        $this->assertSame('Enlace para asistir en línea: ha cambiado', $this->bell()[0]->body);
+    }
+
+    public function test_whoever_muted_an_assembly_hears_nothing_when_it_is_deleted(): void
+    {
+        $assembly = $this->assembly();
+        $this->after(10);
+        $this->assertCount(1, $this->mails());
+        app(MailSubjectMuteServiceInterface::class)->mute($this->member, new MailSubjectDTO(AssemblyNotification::SUBJECT, $assembly->id, 'Asamblea'));
+
+        $assembly->delete();
+        $this->after(10);
+
+        $this->assertCount(1, $this->mails());
+        $this->assertSame([], $this->bell());
     }
 
     public function test_an_assembly_goes_by_mail_and_bell_with_its_time_in_the_display_zone(): void
@@ -258,7 +390,7 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $this->assertSame([], $this->mails());
     }
 
-    public function test_a_block_shown_again_tells_the_next_change_of_an_assembly_as_a_call(): void
+    public function test_a_block_shown_again_tells_the_next_change_from_what_members_read_there(): void
     {
         config(['modules.settings.transparency.show_assembly' => false]);
         $assembly = $this->assembly();
@@ -268,7 +400,7 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $assembly->update(['place' => 'Biblioteca']);
         $this->after(10);
 
-        $this->assertStringStartsWith('Convocada', $this->bell()[0]->title);
+        $this->assertSame('Lugar: Local social → Biblioteca', $this->bell()[0]->body);
     }
 
     public function test_each_delivery_asks_again(): void
@@ -312,15 +444,15 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         foreach ($this->pending(SendAssemblyNoticeJob::class) as $job) {
             $this->runJob($job);
         }
-        [$delivery] = $this->pending(DeliverMemberNoticeJob::class);
-        $this->assertTrue($delivery->notification->shouldSend($this->member, 'mail'));
+        $notice = AssemblyNotification::fromContent(NoticeDeliveryModel::query()->sole()->content);
+        $this->assertTrue($notice->shouldSend($this->member, 'mail'));
 
         $assembly->update(['status' => AssemblyStatus::Cancelled]);
-        $this->assertFalse($delivery->notification->shouldSend($this->member, 'mail'));
+        $this->assertFalse($notice->shouldSend($this->member, 'mail'));
 
         $assembly->update(['status' => AssemblyStatus::Called]);
         Carbon::setTestNow(Carbon::parse('2027-03-01 18:00:00', 'UTC'));
-        $this->assertFalse($delivery->notification->shouldSend($this->member, 'mail'));
+        $this->assertFalse($notice->shouldSend($this->member, 'mail'));
     }
 
     public function test_nothing_is_kept_nor_queued_while_impersonating(): void
@@ -413,6 +545,11 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         app(PublicationNoticesInterface::class)->published(new Publication(AnnouncedThing::Document, $document->id));
 
         return $document;
+    }
+
+    private function documentData(DocumentStatus $status): DocumentDataDTO
+    {
+        return DocumentDataDTO::fromInput('Presupuesto', DocumentType::Other, '2026-12-15', null, '', $status, 2027);
     }
 
     private function publicationNotice(TransparencyDocumentModel $document): PublicationsNotification

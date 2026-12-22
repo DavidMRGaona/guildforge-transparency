@@ -13,6 +13,7 @@ use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Notifications\Messages\MailMessage;
 use Modules\Transparency\Application\DTOs\PublishedItemDTO;
 use Modules\Transparency\Application\Services\PublishedItemsInterface;
+use Modules\Transparency\Domain\Enums\AnnouncedThing;
 use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\TransparencyServiceProvider;
 
@@ -42,7 +43,32 @@ final class PublicationsNotification extends MemberNotification implements HasMa
         public readonly array $publications,
     ) {}
 
-    protected function stillStands(): bool
+    /**
+     * @param  list<Publication>  $publications
+     * @return array{publications: list<array{thing: string, id: string}>}
+     */
+    public static function contentOf(array $publications): array
+    {
+        return ['publications' => array_map(static fn (Publication $publication): array => ['thing' => $publication->thing->value, 'id' => $publication->id], $publications)];
+    }
+
+    /**
+     * @param  array<string, mixed>  $content  as contentOf() gave it
+     */
+    public static function fromContent(string $noticeId, array $content): self
+    {
+        $publications = [];
+
+        foreach (is_array($content['publications'] ?? null) ? $content['publications'] : [] as $row) {
+            if (is_array($row) && is_string($row['thing'] ?? null) && is_string($row['id'] ?? null)) {
+                $publications[] = new Publication(AnnouncedThing::from($row['thing']), $row['id']);
+            }
+        }
+
+        return new self($noticeId, $publications);
+    }
+
+    public function stillStands(): bool
     {
         // Asked again for each delivery, whatever an earlier one read
         $this->items = null;

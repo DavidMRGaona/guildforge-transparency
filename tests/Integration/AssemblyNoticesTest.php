@@ -73,9 +73,7 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->after(0, 1);
 
         $this->assertSame([AssemblyNoticeKind::Called], $this->told());
-        $notice = $this->notices()[0];
-        $this->assertSame('2027-03-05 18:00', $notice->plan->heldAt->format('Y-m-d H:i'));
-        $this->assertSame('Biblioteca', $notice->plan->place);
+        $this->assertSame('Fecha y hora: 05/03/2027 19:00 · Lugar: Biblioteca', $this->bodyOf($this->notices()[0]));
     }
 
     public function test_changing_date_or_place_is_told_with_what_it_was(): void
@@ -87,9 +85,7 @@ final class AssemblyNoticesTest extends ModuleTestCase
 
         $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Changed], $this->told());
         $notice = $this->notices()[1];
-        $this->assertSame('2027-03-01', $notice->before?->heldAt->format('Y-m-d'));
-        $this->assertSame('Local social', $notice->before->place);
-        $this->assertSame('2027-03-08', $notice->plan->heldAt->format('Y-m-d'));
+        $this->assertSame('Fecha y hora: 01/03/2027 19:00 → 08/03/2027 19:00 · Lugar: Local social → Biblioteca', $this->bodyOf($notice));
     }
 
     public function test_changing_back_or_changing_the_agenda_says_nothing(): void
@@ -144,8 +140,7 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->after(10);
 
         $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Cancelled], $this->told());
-        $this->assertSame('2027-03-01', $this->notices()[1]->plan->heldAt->format('Y-m-d'));
-        $this->assertDatabaseCount('transparency_assembly_notices', 0);
+        $this->assertSame('2027-03-01', $this->notices()[1]->known?->heldAt->format('Y-m-d'));
     }
 
     public function test_one_cancelled_with_another_date_names_the_date_members_knew(): void
@@ -156,7 +151,7 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $assembly->update(['status' => AssemblyStatus::Cancelled]);
         $this->after(10);
 
-        $this->assertSame('2027-03-01', $this->notices()[1]->plan->heldAt->format('Y-m-d'));
+        $this->assertSame('2027-03-01', $this->notices()[1]->known?->heldAt->format('Y-m-d'));
     }
 
     public function test_one_already_past_is_never_told(): void
@@ -169,14 +164,51 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->assertSame([], $this->pending(SendAssemblyNoticeJob::class));
     }
 
-    public function test_one_that_starts_during_the_wait_is_not_told(): void
+    public function test_what_starts_before_the_wait_ends_is_told_at_once(): void
     {
-        $this->assembly(['held_at' => '2027-02-01 10:10:00']);
-        $later = $this->assembly(['held_at' => '2027-02-01 10:11:00']);
+        $soon = $this->assembly(['held_at' => '2027-02-01 10:10:00']);
+        $this->assembly(['held_at' => '2027-02-01 10:11:00']);
 
+        $this->after(0);
+
+        $this->assertSame([$soon->id], array_map(static fn (AssemblyNotification $notice): string => $notice->assemblyId, $this->notices()));
+    }
+
+    public function test_cancelling_or_putting_off_one_about_to_start_is_told_at_once(): void
+    {
+        $cancelled = $this->assembly(['held_at' => '2027-02-01 10:18:00']);
+        $putOff = $this->assembly(['held_at' => '2027-02-01 10:18:00']);
         $this->after(10);
 
-        $this->assertSame([$later->id], array_map(static fn (AssemblyNotification $notice): string => $notice->assemblyId, $this->notices()));
+        $cancelled->update(['status' => AssemblyStatus::Cancelled]);
+        $putOff->update(['held_at' => '2027-02-08 10:18:00']);
+        $this->after(0);
+
+        $this->assertSame([AssemblyNoticeKind::Cancelled, AssemblyNoticeKind::Changed], array_slice($this->told(), 2));
+    }
+
+    public function test_one_called_before_there_were_notices_is_told_when_it_changes_is_cancelled_or_deleted(): void
+    {
+        [$changed, $cancelled, $deleted] = AssemblyModel::withoutEvents(fn (): array => [$this->assembly(), $this->assembly(), $this->assembly()]);
+        $this->assertDatabaseCount('transparency_assembly_notices', 0);
+
+        $changed->update(['place' => 'Biblioteca']);
+        $cancelled->update(['status' => AssemblyStatus::Cancelled]);
+        $deleted->delete();
+        $this->after(10);
+
+        $this->assertSame([AssemblyNoticeKind::Changed, AssemblyNoticeKind::Cancelled, AssemblyNoticeKind::Cancelled], $this->told());
+        $this->assertSame('Lugar: Local social → Biblioteca', $this->bodyOf($this->notices()[0]));
+    }
+
+    public function test_one_written_with_a_past_date_by_mistake_is_told_as_called_once_corrected(): void
+    {
+        $assembly = $this->assembly(['held_at' => '2026-03-01 18:00:00']);
+
+        $assembly->update(['held_at' => '2027-03-01 18:00:00']);
+        $this->after(10);
+
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
     }
 
     public function test_a_past_one_deleted_or_cancelled_says_nothing(): void
@@ -220,7 +252,7 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $assembly->update(['place' => 'Biblioteca']);
         $this->after(10);
         $this->assertSame([AssemblyNoticeKind::Changed], $this->told());
-        $this->assertSame('Local social', $this->notices()[0]->before?->place);
+        $this->assertSame('Local social', $this->notices()[0]->known?->place);
     }
 
     public function test_a_silent_edit_never_stops_a_call_that_is_waiting(): void
@@ -231,7 +263,7 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->after(10);
 
         $this->assertSame([AssemblyNoticeKind::Called], $this->told());
-        $this->assertSame('Biblioteca', $this->notices()[0]->plan->place);
+        $this->assertStringContainsString('Biblioteca', (string) $this->bodyOf($this->notices()[0]));
     }
 
     public function test_cancelling_or_deleting_silently_says_nothing_even_with_a_change_waiting(): void
@@ -278,6 +310,14 @@ final class AssemblyNoticesTest extends ModuleTestCase
     private function silently(callable $save): mixed
     {
         return app(AssemblyNoticesInterface::class)->silently($save(...));
+    }
+
+    /** What the bell would say now */
+    private function bodyOf(AssemblyNotification $notice): ?string
+    {
+        $notice->stillStands();
+
+        return $notice->toSiteNotification($this->member)?->body;
     }
 
     /**

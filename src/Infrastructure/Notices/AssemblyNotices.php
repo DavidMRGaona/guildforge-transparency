@@ -6,12 +6,16 @@ namespace Modules\Transparency\Infrastructure\Notices;
 
 use App\Application\Impersonation\Services\ImpersonationContextInterface;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
+use App\Application\SiteNotifications\Services\SiteNotificationServiceInterface;
 use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
+use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
+use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Notices\AssemblyPlan;
 use Modules\Transparency\Domain\Notices\NoticeWait;
 use Modules\Transparency\Infrastructure\Notices\Jobs\SendAssemblyNoticeJob;
@@ -29,6 +33,8 @@ final class AssemblyNotices implements AssemblyNoticesInterface
 
     public function __construct(
         private readonly ImpersonationContextInterface $impersonation,
+        private readonly PortalSettingsInterface $settings,
+        private readonly SiteNotificationServiceInterface $bell,
         private readonly MailSubjectMuteServiceInterface $subjects,
         private readonly NoticeQueue $queue,
     ) {}
@@ -44,40 +50,73 @@ final class AssemblyNotices implements AssemblyNoticesInterface
         }
     }
 
-    public function changed(string $assemblyId): void
+    public function changed(string $assemblyId, ?AssemblyPlan $before): void
     {
         // The safety net undoes the save anyway; nothing of it may reach the queue
         if ($this->impersonation->isActive()) {
             return;
         }
 
-        DB::transaction(function () use ($assemblyId): void {
+        DB::transaction(function () use ($assemblyId, $before): void {
             // Its row first, always: two edits at once wait for each other, and for the job sending
             AssemblyNoticeModel::query()->insertOrIgnore(['assembly_id' => $assemblyId]);
             $notice = AssemblyNoticeModel::query()->lockForUpdate()->findOrFail($assemblyId);
+
+            if ($this->wasReadWithoutNotice($notice, $before)) {
+                $notice->announce($before);
+                $notice->save();
+            }
+
             $assembly = AssemblyModel::query()->find($assemblyId);
             $now = AssemblyNews::planOf($assembly, $notice);
+            $news = null;
 
             if ($this->silent > 0) {
                 $this->takeAsTold($notice, $now);
-            } elseif (AssemblyNews::between($notice, $now) instanceof AssemblyNews) {
-                $dueAt = now()->startOfSecond()->addMinutes(NoticeWait::MINUTES);
-                $notice->update(['due_at' => $dueAt]);
-                $this->queue->afterCommit(new SendAssemblyNoticeJob($assemblyId, $dueAt->toAtomString()), $dueAt);
+            } else {
+                $news = AssemblyNews::between($notice, $now);
+            }
+
+            if ($news instanceof AssemblyNews) {
+                $this->wait($notice, $news);
             }
 
             if (! $assembly instanceof AssemblyModel) {
-                // Its notices name something that is gone, except the one that says it is cancelled:
-                // whoever has not read it yet still needs it
-                if (! $notice->cancellation_told) {
-                    $this->subjects->forgetSubject(AssemblyNotification::SUBJECT, $assemblyId);
-                }
-
-                if ($this->silent > 0 || $notice->due_at === null || $notice->announced_status !== AssemblyStatus::Called) {
-                    $notice->delete();
-                }
+                $this->forgetDeleted($notice, $news instanceof AssemblyNews);
             }
         });
+    }
+
+    /**
+     * Members read it in the portal although no notice told them: it was called before there were
+     * notices, or while its block was hidden.
+     *
+     * @phpstan-assert-if-true AssemblyPlan $before
+     */
+    private function wasReadWithoutNotice(AssemblyNoticeModel $notice, ?AssemblyPlan $before): bool
+    {
+        return $before?->status === AssemblyStatus::Called
+            && $notice->announced_status === null
+            && $notice->wait_id === null
+            && ! $before->isPast(now()->toDateTimeImmutable())
+            && $this->settings->shows(PortalBlock::Assembly);
+    }
+
+    /**
+     * Every edit starts the wait again. What cannot wait goes out at once: an assembly that starts
+     * before the wait would end, or that members expect by then.
+     */
+    private function wait(AssemblyNoticeModel $notice, AssemblyNews $news): void
+    {
+        $dueAt = now()->startOfSecond()->addMinutes(NoticeWait::MINUTES);
+
+        if ($news->isUrgentBy($dueAt)) {
+            $dueAt = now()->startOfSecond();
+        }
+
+        $waitId = (string) Str::uuid7();
+        $notice->update(['wait_id' => $waitId, 'due_at' => $dueAt]);
+        $this->queue->afterCommit(new SendAssemblyNoticeJob($notice->assembly_id, $waitId), $dueAt);
     }
 
     private function takeAsTold(AssemblyNoticeModel $notice, ?AssemblyPlan $now): void
@@ -88,11 +127,32 @@ final class AssemblyNotices implements AssemblyNoticesInterface
         ]);
 
         // A call or a change already waiting is still told, with this edit in it
-        $waits = $notice->due_at !== null && $now?->status === AssemblyStatus::Called;
+        $waits = $notice->wait_id !== null && $now?->status === AssemblyStatus::Called;
 
         if ($now instanceof AssemblyPlan && ! $waits && $now->status !== AssemblyStatus::Held) {
             $notice->announce($now);
             $notice->save();
         }
+    }
+
+    /**
+     * Its notices in the bell name something that is gone, except the one that says it is cancelled:
+     * whoever has not read it yet still needs it. Who muted the assembly is remembered as long as a
+     * cancellation may still reach them (NoticeRecovery forgets them on its date).
+     */
+    private function forgetDeleted(AssemblyNoticeModel $notice, bool $willBeTold): void
+    {
+        if ($willBeTold) {
+            $this->bell->forgetSubject(AssemblyNotification::SUBJECT, $notice->assembly_id);
+
+            return;
+        }
+
+        if ($this->silent === 0 && $notice->cancellation_told && $notice->announced_held_at?->isFuture() === true) {
+            return;
+        }
+
+        $this->subjects->forgetSubject(AssemblyNotification::SUBJECT, $notice->assembly_id);
+        $notice->delete();
     }
 }

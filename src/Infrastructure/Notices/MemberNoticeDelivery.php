@@ -6,14 +6,16 @@ namespace Modules\Transparency\Infrastructure\Notices;
 
 use App\Application\Authorization\Services\AssociationMembersAmongInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Modules\Transparency\Domain\Enums\MemberNoticeKind;
 use Modules\Transparency\Infrastructure\Notices\Jobs\DeliverMemberNoticeJob;
 use Modules\Transparency\Infrastructure\Notices\Models\NoticeDeliveryModel;
+use Modules\Transparency\Notifications\AssemblyNotification;
 use Modules\Transparency\Notifications\MemberNotification;
+use Modules\Transparency\Notifications\PublicationsNotification;
 use Throwable;
 
 /**
@@ -22,9 +24,6 @@ use Throwable;
  */
 final readonly class MemberNoticeDelivery
 {
-    /** Days a notice that never finished stays before its row is dropped */
-    private const int ABANDONED_AFTER_DAYS = 30;
-
     public function __construct(
         private AssociationMembersAmongInterface $members,
         private int $batchSize = 100,
@@ -34,38 +33,86 @@ final readonly class MemberNoticeDelivery
      * Starts a notice, inside the transaction that decides it: its first batch is queued with the
      * commit. Returns its id.
      *
-     * @param  Closure(string): MemberNotification  $notification
+     * @param  array<string, mixed>  $content  what the notification needs to be built again
      */
-    public function start(Closure $notification): string
+    public function start(MemberNoticeKind $kind, array $content): string
     {
-        $id = (string) Str::uuid7();
-        NoticeDeliveryModel::query()->where('created_at', '<', now()->subDays(self::ABANDONED_AFTER_DAYS))->delete();
-        NoticeDeliveryModel::query()->create(['id' => $id]);
-        DeliverMemberNoticeJob::dispatch($id, $notification($id))->afterCommit();
+        $delivery = NoticeDeliveryModel::query()->create(['id' => (string) Str::uuid7(), 'kind' => $kind, 'content' => $content]);
+        DeliverMemberNoticeJob::dispatch($delivery->id)->afterCommit();
 
-        return $id;
+        return $delivery->id;
     }
 
-    public function deliverNextBatch(string $id, MemberNotification $notification): void
+    /**
+     * Queues the notice for the next accounts and only then moves on, in one transaction with the
+     * row locked: a cut in between repeats a batch at worst, and never skips one, and two runs of
+     * the same job never take the same accounts.
+     */
+    public function deliverNextBatch(string $id): void
     {
-        $batch = DB::transaction(fn (): ?array => $this->takeBatch($id));
+        $more = DB::transaction(function () use ($id): bool {
+            $delivery = NoticeDeliveryModel::query()->lockForUpdate()->find($id);
 
-        if ($batch === null) {
-            return;
+            if (! $delivery instanceof NoticeDeliveryModel) {
+                return false;
+            }
+
+            // An assembly already started, everything taken down: nobody else gets it
+            if (! $this->notificationOf($delivery)->stillStands()) {
+                $delivery->delete();
+
+                return false;
+            }
+
+            // Deactivated accounts and bots are out by the model's own scopes
+            $accounts = UserModel::query()
+                ->whereNull('anonymized_at')
+                ->when($delivery->delivered_through !== null, static fn (Builder $query) => $query->where('id', '>', $delivery->delivered_through))
+                ->orderBy('id')
+                ->limit($this->batchSize)
+                ->get();
+            $ids = array_values($accounts->map(static fn (UserModel $account): string => (string) $account->id)->all());
+            $members = $ids === [] ? [] : $this->members->among($ids);
+
+            $this->queueFor(
+                array_values($accounts->filter(static fn (UserModel $account): bool => isset($members[strtolower((string) $account->id)]))->all()),
+                // Another one: what the check read (titles, places) never goes to the queue
+                $this->notificationOf($delivery),
+                $id,
+            );
+
+            if (count($ids) < $this->batchSize) {
+                $delivery->delete();
+
+                return false;
+            }
+
+            return $delivery->update(['delivered_through' => array_last($ids)]);
+        });
+
+        if ($more) {
+            DeliverMemberNoticeJob::dispatch($id);
         }
+    }
 
-        [$accounts, $isLast] = $batch;
-
-        // The next batch first: whatever happens to this one, the rest still get the notice
-        if (! $isLast) {
-            DeliverMemberNoticeJob::dispatch($id, $notification);
-        }
+    /**
+     * One account that cannot be reached does not leave the others without it; when none can, it is
+     * the queue that fails, and the batch is tried again.
+     *
+     * @param  list<UserModel>  $accounts
+     */
+    private function queueFor(array $accounts, MemberNotification $notification, string $id): void
+    {
+        $failed = 0;
+        $failure = null;
 
         foreach ($accounts as $account) {
             try {
-                $account->notify($notification);
+                // A savepoint each: in PostgreSQL a failed query would spoil the rest of the batch
+                DB::transaction(static fn () => $account->notify($notification));
             } catch (Throwable $exception) {
-                // One account that cannot be reached does not leave the others without it
+                $failed++;
+                $failure = $exception;
                 Log::warning('Transparency notice not delivered to an account', [
                     'notice_id' => $id,
                     'user_id' => $account->id,
@@ -73,39 +120,20 @@ final readonly class MemberNoticeDelivery
                 ]);
             }
         }
+
+        if ($failure instanceof Throwable && $failed === count($accounts)) {
+            throw $failure;
+        }
     }
 
-    /**
-     * The members among the next accounts, which count as reached from now on: the row is locked,
-     * so two runs of the same job never take the same accounts.
-     *
-     * @return array{0: list<UserModel>, 1: bool}|null the members and whether they are the last ones; null when it is out
-     */
-    private function takeBatch(string $id): ?array
+    private function notificationOf(NoticeDeliveryModel $delivery): MemberNotification
     {
-        $delivery = NoticeDeliveryModel::query()->lockForUpdate()->find($id);
+        $notification = match ($delivery->kind) {
+            MemberNoticeKind::Publications => PublicationsNotification::fromContent($delivery->id, $delivery->content),
+            MemberNoticeKind::Assembly => AssemblyNotification::fromContent($delivery->content),
+        };
 
-        if (! $delivery instanceof NoticeDeliveryModel) {
-            return null;
-        }
-
-        // Deactivated accounts and bots are out by the model's own scopes
-        $accounts = UserModel::query()
-            ->whereNull('anonymized_at')
-            ->when($delivery->delivered_through !== null, static fn (Builder $query) => $query->where('id', '>', $delivery->delivered_through))
-            ->orderBy('id')
-            ->limit($this->batchSize)
-            ->get();
-
-        $ids = array_values($accounts->map(static fn (UserModel $account): string => (string) $account->id)->all());
-        $members = $ids === [] ? [] : $this->members->among($ids);
-        $isLast = count($ids) < $this->batchSize;
-
-        $isLast ? $delivery->delete() : $delivery->update(['delivered_through' => array_last($ids)]);
-
-        return [
-            array_values($accounts->filter(static fn (UserModel $account): bool => isset($members[strtolower((string) $account->id)]))->all()),
-            $isLast,
-        ];
+        // Queued with the batch, never after its commit: a cut then would lose it
+        return $notification->beforeCommit();
     }
 }

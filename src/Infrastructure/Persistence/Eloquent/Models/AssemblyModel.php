@@ -86,6 +86,12 @@ final class AssemblyModel extends Model
         });
     }
 
+    /** As it was stored before the save running, for the model's own events */
+    public function planBefore(): AssemblyPlan
+    {
+        return (new self)->setRawAttributes($this->getRawOriginal())->plan();
+    }
+
     /** What members are told of it when it changes */
     public function plan(): AssemblyPlan
     {

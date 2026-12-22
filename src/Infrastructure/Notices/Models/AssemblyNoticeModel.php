@@ -23,6 +23,7 @@ use Modules\Transparency\Domain\Notices\AssemblyPlan;
  * @property string|null $announced_place
  * @property string|null $announced_online_url
  * @property bool $cancellation_told members got the notice of its cancellation
+ * @property string|null $wait_id the wait of the notice about to go; null while none is
  * @property Carbon|null $due_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -44,7 +45,7 @@ final class AssemblyNoticeModel extends Model
      */
     protected $fillable = [
         'assembly_id', 'announced_status', 'announced_kind', 'announced_held_at', 'announced_place', 'announced_online_url',
-        'cancellation_told', 'due_at',
+        'cancellation_told', 'wait_id', 'due_at',
     ];
 
     public function announced(): ?AssemblyPlan
@@ -76,6 +77,7 @@ final class AssemblyNoticeModel extends Model
             'announced_place' => $plan->place,
             'announced_online_url' => $plan->onlineUrl,
             'cancellation_told' => $told === AssemblyNoticeKind::Cancelled,
+            'wait_id' => null,
             'due_at' => null,
         ]);
     }

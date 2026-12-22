@@ -162,13 +162,16 @@ final readonly class DocumentService implements DocumentServiceInterface
     }
 
     /**
-     * Members are told of a document the first time it is published
+     * Members are told of a document the first time it is published, and the notices that name it go
+     * when it is unpublished
      */
     private function announce(TransparencyDocumentModel $document, bool $silently): void
     {
-        if ($document->status === DocumentStatus::Published) {
-            $this->notices->published(new Publication(AnnouncedThing::Document, $document->id), $silently);
-        }
+        $publication = new Publication(AnnouncedThing::Document, $document->id);
+
+        $document->status === DocumentStatus::Published
+            ? $this->notices->published($publication, $silently)
+            : $this->notices->takenDown($publication);
     }
 
     /**

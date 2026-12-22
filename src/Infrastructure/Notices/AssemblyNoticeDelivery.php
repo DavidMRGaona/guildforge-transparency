@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Notices;
 
+use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use Illuminate\Support\Facades\DB;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
+use Modules\Transparency\Domain\Enums\MemberNoticeKind;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Notices\AssemblyPlan;
 use Modules\Transparency\Infrastructure\Notices\Models\AssemblyNoticeModel;
@@ -21,30 +24,50 @@ final readonly class AssemblyNoticeDelivery
     public function __construct(
         private PortalSettingsInterface $settings,
         private MemberNoticeDelivery $members,
+        private MailSubjectMuteServiceInterface $subjects,
     ) {}
 
-    public function deliver(string $assemblyId, string $dueAt): void
+    public function deliver(string $assemblyId, string $waitId): void
     {
-        DB::transaction(function () use ($assemblyId, $dueAt): void {
+        DB::transaction(function () use ($assemblyId, $waitId): void {
             $notice = AssemblyNoticeModel::query()->lockForUpdate()->find($assemblyId);
 
             // Sent already, or a later edit started the wait again with a job of its own
-            if ($notice?->due_at === null || ! $notice->due_at->equalTo($dueAt)) {
+            if (! $notice instanceof AssemblyNoticeModel || $notice->wait_id !== $waitId) {
                 return;
             }
 
             $assembly = AssemblyModel::query()->find($assemblyId);
             $now = AssemblyNews::planOf($assembly, $notice);
             $news = AssemblyNews::between($notice, $now);
-            $notice->due_at = null;
 
             // With the block hidden nobody is told, and what members last heard stays as it was
             if ($now instanceof AssemblyPlan && $news instanceof AssemblyNews && $this->settings->shows(PortalBlock::Assembly)) {
-                $this->members->start(static fn (): AssemblyNotification => new AssemblyNotification($assemblyId, $news->kind, $news->plan, $news->before));
+                $this->members->start(MemberNoticeKind::Assembly, $this->notificationOf($assemblyId, $news)->content());
                 $notice->announce($now, $news->kind);
+                $notice->save();
+
+                return;
             }
 
-            $assembly instanceof AssemblyModel ? $notice->save() : $notice->delete();
+            if ($assembly instanceof AssemblyModel) {
+                $notice->update(['wait_id' => null, 'due_at' => null]);
+
+                return;
+            }
+
+            $this->subjects->forgetSubject(AssemblyNotification::SUBJECT, $assemblyId);
+            $notice->delete();
         });
+    }
+
+    private function notificationOf(string $assemblyId, AssemblyNews $news): AssemblyNotification
+    {
+        return new AssemblyNotification(
+            $assemblyId,
+            $news->kind,
+            $news->kind === AssemblyNoticeKind::Cancelled ? $news->plan->told() : $news->before?->told(),
+            $news->before instanceof AssemblyPlan && $news->before->onlineUrl !== $news->plan->onlineUrl,
+        );
     }
 }

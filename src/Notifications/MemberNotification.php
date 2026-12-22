@@ -15,7 +15,6 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Modules\Transparency\Infrastructure\Notices\Jobs\RetriesNotice;
 
 /**
  * A notice to the members, by mail and in the bell. It may wait in the queue after it was sent, so
@@ -25,12 +24,17 @@ use Modules\Transparency\Infrastructure\Notices\Jobs\RetriesNotice;
 abstract class MemberNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
     use Queueable;
-    use RetriesNotice;
+
+    /** Each delivery to an account is on its own once queued: it is tried for about two hours */
+    public int $tries = 6;
+
+    /** @var list<int> seconds */
+    public array $backoff = [60, 300, 900, 1800, 3600];
 
     /**
-     * What it tells still stands now: members would find it in the portal.
+     * What it tells still stands now: members would find it in the portal. Read again on each call.
      */
-    abstract protected function stillStands(): bool;
+    abstract public function stillStands(): bool;
 
     final public function shouldSend(object $notifiable, string $channel): bool
     {
