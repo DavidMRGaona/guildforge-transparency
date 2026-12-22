@@ -62,6 +62,7 @@ const tooLong = computed(
                 : undefined
         "
         :updated-on="updatedOn"
+        guide="transparency.site.request-documents"
         data-testid="transparency-requests"
     >
         <BoardForm

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Resources\RuleVersionResource\Pages;
 
+use App\Filament\Concerns\HasKnowledgeGuideAction;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ use Modules\Transparency\Filament\Support\RuleVersionActions;
  */
 final class EditRuleVersion extends EditRecord
 {
+    use HasKnowledgeGuideAction;
     use SavesThroughRuleVersionService;
 
     protected static string $resource = RuleVersionResource::class;
@@ -29,7 +31,7 @@ final class EditRuleVersion extends EditRecord
      */
     protected function getHeaderActions(): array
     {
-        return RuleVersionActions::all();
+        return array_filter([...RuleVersionActions::all(), $this->knowledgeGuideAction('transparency.panel.rules')]);
     }
 
     /**

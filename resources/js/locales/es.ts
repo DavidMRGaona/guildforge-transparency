@@ -5,6 +5,7 @@ export default {
             subtitle: 'Lo que la asociación pone a disposición de sus socios.',
             introduction: 'Presentación',
             updatedOn: 'Actualizado el {date}',
+            help: 'Ayuda sobre «{title}»',
         },
         documents: {
             title: 'Documentos',

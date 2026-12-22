@@ -40,6 +40,7 @@ function day(value: string | null): string {
         :title="t('transparency.rules.block.title')"
         :intro="t('transparency.rules.block.subtitle')"
         :updated-on="updatedOn"
+        guide="transparency.site.rules"
         class="border-2 border-primary-500/40"
         data-testid="transparency-rules"
     >

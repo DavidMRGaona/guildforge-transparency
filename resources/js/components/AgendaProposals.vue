@@ -115,6 +115,7 @@ function details(proposal: AgendaProposal): string {
                 : undefined
         "
         :updated-on="updatedOn"
+        guide="transparency.site.agenda-proposals"
         data-testid="transparency-proposals"
     >
         <template v-if="taken">
