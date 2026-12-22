@@ -39,6 +39,16 @@ final class ArticleBodyTest extends TestCase
         $this->assertSame(['1.', '2.º', 'ii)'], array_column($blocks[0]['items'] ?? [], 'marker'));
     }
 
+    public function test_an_o_is_a_marker_only_after_another_item(): void
+    {
+        $markers = static fn (string $body): array => array_map(static fn (array $block): ?array => isset($block['items']) ? array_column($block['items'], 'marker') : null, ArticleBody::blocks($body));
+
+        $this->assertSame([[null, 'o', 'o']], $markers("- Leves\no Llegar tarde.\no Hacer ruido."));
+        $this->assertSame([null], $markers('o Llegar tarde.'));
+        $this->assertSame([null], $markers("Son faltas\no Llegar tarde."));
+        $this->assertSame(['a.-', 'b.-', '1.º-'], $markers("a.- Uno.\nb.- Dos.\n1.º- Tres.")[0]);
+    }
+
     public function test_an_empty_text_has_no_blocks(): void
     {
         $this->assertSame([], ArticleBody::blocks(''));

@@ -558,7 +558,7 @@ return [
         'refusals' => [
             'empty' => 'Paste the whole text of the rules.',
             'too_long' => 'The text is too long: :max characters at most.',
-            'no_articles' => 'No article was recognised. Each article must start on a new line with «Artículo 1.», «Art. 1.» or «Artículo primero.».',
+            'no_articles' => 'No article was recognised. Each article must start on a new line with «Artículo 1.», «Art. 1.», «ART 1.» or «Artículo primero.».',
             'too_many_articles' => 'There are too many articles: :max at most.',
         ],
         'version_refusals' => [
@@ -626,7 +626,7 @@ return [
                 'name' => 'To tell versions apart, for instance “Statutes of 2019” or “2027 reform”.',
                 'assembly_on' => 'Members will read it as “Proposal for the assembly of …”.',
                 'registered_on' => 'Optional: the day the register of associations inscribed this version.',
-                'text' => 'Paste the whole text. Each article starts on a new line with «Artículo 1.», «Art. 1.» or «Artículo primero.», followed by its title if it has one, and its text goes below. Titles, chapters and sections («TÍTULO I», «CAPÍTULO II. Fines») group the articles. Lists start with «-», «a)» or «1.». No formatting: web addresses become links.',
+                'text' => 'Paste the whole text. Each article starts on a new line with «Artículo 1.», «Art. 1.», «ART 1.» or «Artículo primero.», followed by its title if it has one, and its text goes below. Titles, chapters and sections («TÍTULO I», «CAPÍTULO II. Fines») group the articles. Lists start with «-», «a)», «1.» or «1-». No formatting: web addresses become links.',
                 'text_internal_rules' => 'In the internal rules, each rule may also start with «Norma 1.» or «Regla 1.». A plain numbering («1. Socios») is not recognised as a rule: lists are written that way.',
                 'text_locked' => 'The text of a version in force or repealed can no longer change; its dates can.',
                 'preview' => 'Check it before saving: members will read it this way.',
