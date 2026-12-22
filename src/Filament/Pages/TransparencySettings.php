@@ -7,6 +7,7 @@ namespace Modules\Transparency\Filament\Pages;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Filament\Clusters\SettingsCluster;
 use App\Filament\Concerns\ChecksPermissions;
+use App\Filament\Concerns\HasKnowledgeGuideAction;
 use App\Filament\Concerns\SafeModuleNavigation;
 use App\Filament\Pages\Settings\LegalPagesSettings;
 use Filament\Actions\Action;
@@ -47,6 +48,7 @@ use Modules\Transparency\Domain\ValueObjects\Introduction;
 final class TransparencySettings extends Page implements HasForms
 {
     use ChecksPermissions;
+    use HasKnowledgeGuideAction;
     use InteractsWithForms;
     use SafeModuleNavigation;
 
@@ -288,6 +290,14 @@ final class TransparencySettings extends Page implements HasForms
             ->state($legal->isEmpty() ? null : $legal->value)
             ->placeholder(__('transparency::messages.settings.legal.empty'))
             ->helperText($legal->isExample() ? (string) __('transparency::messages.settings.legal.example') : null);
+    }
+
+    /**
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return array_filter([$this->knowledgeGuideAction('transparency.panel.settings')]);
     }
 
     /**

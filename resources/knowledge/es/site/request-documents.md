@@ -1,0 +1,48 @@
+---
+id: transparency.site.request-documents
+title: Pedir documentación a la junta
+summary: Pide un documento que no está en el portal y lee la respuesta de la junta.
+category: membership
+audience: site
+order: 130
+keywords: [pedir documentación, solicitar documento, solicitud, petición, acceso a la documentación, derecho de acceso, pedir un acta, pedir las cuentas, ver las cuentas, respuesta de la junta, atendida, rechazada, pendiente]
+related: [transparency.site.portal, transparency.site.notices]
+conditions:
+  association_member: true
+---
+Si necesitas un documento de la asociación que no está publicado en el portal, puedes pedírselo a la junta. Te contesta por escrito.
+
+## Pedir un documento
+
+1. Abre el portal de transparencia y baja hasta **Pedir documentación**.
+2. Pulsa **Pedir documentación**.
+3. En **Documento que pides**, di cuál es, por ejemplo «Acta de la asamblea de marzo de 2024».
+4. En **Para qué lo necesitas**, explícalo en pocas palabras.
+5. Pulsa **Enviar la solicitud**.
+
+La solicitud aparece en **Tus solicitudes** como **Pendiente**, y la junta recibe un aviso.
+
+> [!IMPORTANT]
+> La ve quien lleva el portal en la junta, con tu nombre público. Los demás socios no la ven.
+
+## Leer la respuesta
+
+Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. La respuesta está en **Tus solicitudes**, debajo de lo que pediste, en **Respuesta de la junta**.
+
+| Estado | Qué significa |
+|---|---|
+| **Pendiente** | La junta aún no ha contestado. |
+| **Atendida** | La junta te facilita el documento. La respuesta dice dónde está o cómo te lo entrega. |
+| **Rechazada** | La junta no te lo facilita. La respuesta dice por qué. |
+
+El portal no envía ficheros. La junta puede publicar el documento para todos los socios o dártelo por otra vía.
+
+Una solicitud enviada no se puede cambiar ni retirar. Si te equivocas, envía otra. Si no estás de acuerdo con la respuesta, habla con la junta: qué puedes hacer lo dicen los estatutos y la ley.
+
+## Si algo no sale bien
+
+- **No sale el botón Pedir documentación**: la junta no admite solicitudes desde el portal. Pídeselo por otra vía. Las que ya hiciste siguen en **Tus solicitudes de documentación**.
+- **«Hay demasiadas solicitudes seguidas»**: puedes enviar hasta 5 por hora y 20 al día. Inténtalo más tarde.
+- **No deja enviarla**: rellena los dos campos y comprueba que no te sobran caracteres. Debajo de cada uno pone cuántos te quedan.
+
+[[action:transparency.index|Abrir el portal]]

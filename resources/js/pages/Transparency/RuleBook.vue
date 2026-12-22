@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import HelpLink from '@/components/knowledge/HelpLink.vue';
 import { useNotifications } from '@/composables/useNotifications';
 import ArticleText from '../../components/ArticleText.vue';
 import HighlightedText from '../../components/HighlightedText.vue';
@@ -159,9 +160,12 @@ const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
                 >
                     ← {{ t('transparency.title') }}
                 </Link>
-                <h1 class="mt-2 text-3xl font-bold tracking-tight text-base-primary">
-                    {{ t(`transparency.rules.kinds.${book.kind}`) }}
-                </h1>
+                <div class="mt-2 flex items-center gap-3">
+                    <h1 class="text-3xl font-bold tracking-tight text-base-primary">
+                        {{ t(`transparency.rules.kinds.${book.kind}`) }}
+                    </h1>
+                    <HelpLink guide="transparency.site.rules" />
+                </div>
                 <div
                     v-if="book.current"
                     :class="[

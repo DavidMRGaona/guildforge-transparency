@@ -1,0 +1,51 @@
+---
+id: transparency.panel.settings
+title: 'Ajustes del portal: bloques, presentación y datos'
+summary: Elige qué bloques ven los socios, escribe la presentación y rellena los datos de la asociación.
+category: association
+audience: panel
+order: 190
+keywords: [ajustes, configuración, configurar, ocultar bloque, mostrar bloque, bloques, presentación, texto de presentación, datos de la asociación, denominación, nombre de la asociación, cif, registro, domicilio, fecha de constitución, ámbito, fines, cargos gratuitos, cargos retribuidos, socios en cifras, número de socios, cuotas vigentes]
+related: [transparency.panel.overview, transparency.panel.requests, transparency.panel.member-notices, core.panel.legal-pages]
+conditions:
+  permissions:
+    all: ['transparency:transparency.manage']
+---
+En el menú lateral, abre **Sistema**, elige **Configuración** y después **Transparencia**. Al terminar, pulsa **Guardar**.
+
+## Elegir los bloques
+
+En **Bloques del portal**, desactiva los que no quieras mostrar. **Normas de la asociación** no está en la lista porque se muestra siempre.
+
+> [!IMPORTANT]
+> Ocultar un bloque solo lo quita de la página. Los documentos publicados se siguen abriendo desde su enlace. Para que los socios dejen de ver un documento, ponlo en **Borrador**.
+
+Un bloque oculto tampoco avisa: con **Documentos** o **Próxima asamblea** desactivados, publicar un documento o convocar una asamblea no envía nada a los socios.
+
+Con **Pedir documentación** desactivado, la web no admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.
+
+## Escribir la presentación
+
+El **Texto de presentación** es lo primero que se lee en el portal. Es texto sin formato: separa los párrafos con una línea en blanco, y las direcciones web se convierten en enlaces. Si lo dejas vacío, no sale nada.
+
+## Rellenar los datos de la asociación
+
+El bloque reúne datos de dos sitios:
+
+- La **Denominación**, el **CIF**, el **Registro** y el **Domicilio social** salen de los textos legales de la web. Se cambian en **Sitio web** → **Páginas legales** → **Datos de la asociación**. Si puedes editarlas, el botón **Abrir las páginas legales** te lleva allí.
+- La **Fecha de constitución**, el **Ámbito territorial**, los **Fines** y si los **Cargos de la junta** son gratuitos o retribuidos se escriben en esta página. Copia lo que digan los estatutos.
+
+Un dato vacío no se muestra. Tampoco el de ejemplo que trae la web al instalarla.
+
+## Socios en cifras
+
+Este bloque se calcula solo cada vez que alguien abre el portal. Muestra cuántos socios hay y las cuotas vigentes, y dice de dónde sale el número: del libro de socios o de las cuentas de la web con el rol {{association_role}}. Si uno de los dos datos no se puede calcular, no sale.
+
+## Si algo no sale bien
+
+- **«Otra persona ha cambiado…» al guardar**: alguien ha guardado ese mismo ajuste mientras tenías la página abierta. No se ha guardado nada tuyo. La página te enseña el valor actual: revísalo y guarda otra vez.
+- **«No se pueden leer los ajustes guardados»**: no se puede guardar para no borrar lo que hay. Inténtalo de nuevo en un momento.
+- **Un dato legal pone «Sin rellenar: no se muestra»**: rellénalo en las páginas legales o pídeselo a quien las lleve.
+
+[[action:filament.admin.configuracion.pages.transparencia|Abrir los ajustes]]
+[[action:filament.admin.pages.legal-pages-settings|Abrir las páginas legales|if=pages.manage]]

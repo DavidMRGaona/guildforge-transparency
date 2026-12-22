@@ -6,6 +6,7 @@ namespace Modules\Transparency\Filament\Resources\TransparencyDocumentResource\P
 
 use App\Domain\PrivateFiles\Exceptions\PrivateFileRefusedException;
 use App\Domain\PrivateFiles\Exceptions\PrivateFileUnavailableException;
+use App\Filament\Concerns\HasKnowledgeGuideAction;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -21,6 +22,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\Transparency
 
 final class EditTransparencyDocument extends EditRecord
 {
+    use HasKnowledgeGuideAction;
+
     protected static string $resource = TransparencyDocumentResource::class;
 
     /**
@@ -28,13 +31,14 @@ final class EditTransparencyDocument extends EditRecord
      */
     protected function getHeaderActions(): array
     {
-        return [
+        return array_filter([
             TransparencyDocumentResource::downloadAction(),
             // They refresh the record, so the file and the type lock or unlock in the form at once
             TransparencyDocumentResource::approveAction(),
             TransparencyDocumentResource::withdrawApprovalAction(),
             TransparencyDocumentResource::deleteAction(DeleteAction::make()),
-        ];
+            $this->knowledgeGuideAction('transparency.panel.documents'),
+        ]);
     }
 
     /**

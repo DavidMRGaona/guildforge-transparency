@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Resources\RuleVersionResource\Pages;
 
+use App\Filament\Concerns\HasKnowledgeGuideAction;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
@@ -19,9 +21,18 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionM
  */
 final class CreateRuleVersion extends CreateRecord
 {
+    use HasKnowledgeGuideAction;
     use SavesThroughRuleVersionService;
 
     protected static string $resource = RuleVersionResource::class;
+
+    /**
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return array_filter([$this->knowledgeGuideAction('transparency.panel.rules')]);
+    }
 
     /**
      * @param  array<string, mixed>  $data

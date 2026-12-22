@@ -56,6 +56,16 @@ vi.mock('@inertiajs/vue3', async () => {
     };
 });
 
+// The help button asks the server which guides the person may read: a mark naming its guide
+vi.mock('@/components/knowledge/HelpLink.vue', async () => {
+    const { h } = await import('vue');
+    const HelpLink = (props: { guide: string }): VNode =>
+        h('span', { 'data-testid': 'help-link', 'data-guide': props.guide }, '?');
+    HelpLink.props = ['guide'];
+
+    return { default: HelpLink };
+});
+
 // The core's texts with the module's on top, in Spanish, as the site loads them
 config.global.plugins = [
     createI18n({
