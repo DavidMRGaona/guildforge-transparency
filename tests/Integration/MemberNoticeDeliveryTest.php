@@ -446,6 +446,49 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $this->assertStringNotContainsString('Enlace para asistir en línea:', $html);
     }
 
+    public function test_the_mails_name_the_second_call_and_leave_no_empty_line_without_one(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
+        $this->after(10);
+        $assembly->update(['second_call_at' => null]);
+        $this->after(10);
+        $assembly->update(['place' => 'Biblioteca']);
+        $this->after(10);
+
+        [$called, $changed, $later] = array_map(static fn (Email $mail): string => (string) $mail->getTextBody(), $this->mails());
+        $this->assertStringContainsString('Segunda convocatoria:** 19:30', $called);
+        $this->assertLessThan(strpos($called, 'Lugar:'), strpos($called, 'Segunda convocatoria:'));
+        $this->assertStringContainsString('Segunda convocatoria:** 19:30 → ninguna', $changed);
+        $this->assertStringNotContainsString('Segunda convocatoria', $later);
+    }
+
+    public function test_a_late_change_is_delivered_until_the_last_call_starts(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $late = new AssemblyNotification($assembly->id, AssemblyNoticeKind::Changed, $assembly->plan()->told());
+        $assembly->update(['second_call_at' => null]);
+
+        Carbon::setTestNow(Carbon::parse('2027-03-02 17:59:00', 'UTC'));
+        $this->assertTrue($late->shouldSend($this->member, 'mail'));
+        Carbon::setTestNow(Carbon::parse('2027-03-02 18:00:00', 'UTC'));
+        $this->assertFalse($late->shouldSend($this->member, 'mail'));
+    }
+
+    public function test_a_change_kept_before_there_were_second_calls_still_goes_out(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $content = (new AssemblyNotification($assembly->id, AssemblyNoticeKind::Changed, $assembly->plan()->told()))->content();
+        $this->assertIsArray($content['known']);
+        $this->assertEquals($assembly->plan()->told(), AssemblyNotification::fromContent($content)->known);
+
+        unset($content['known']['second_call_at']);
+        $notice = AssemblyNotification::fromContent($content);
+
+        $this->assertNull($notice->known?->secondCallAt);
+        $this->assertTrue($notice->stillStands());
+        $this->assertSame('Segunda convocatoria: ninguna → 02/03/2027 19:00', $notice->toSiteNotification($this->member)?->body);
+    }
+
     public function test_deleting_an_assembly_leaves_only_the_notice_of_its_cancellation(): void
     {
         $assembly = $this->assembly();

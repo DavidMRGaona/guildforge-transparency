@@ -249,6 +249,29 @@ final class MemberNoticesPanelTest extends ModuleTestCase
         $this->assertSame($silently ? [] : [AssemblyNoticeKind::Called], array_slice($this->told(), 2));
     }
 
+    /**
+     * The box to say nothing is there as long as cancelling tells somebody: until the last call starts
+     */
+    public function test_cancelling_silently_is_offered_until_the_last_call_starts(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $taken = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(10);
+
+        // Its second call taken away with the notice still waiting: members still expect it
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:30:00', 'UTC'));
+        $taken->update(['second_call_at' => null]);
+        Livewire::test(EditAssembly::class, ['record' => $taken->getKey()])
+            ->mountAction(AssemblyResource::CANCEL_ACTION)
+            ->assertFormFieldVisible(SilentNotice::FIELD);
+
+        foreach (['2027-03-01 18:30:00' => true, '2027-03-02 18:00:00' => false] as $now => $offered) {
+            Carbon::setTestNow(Carbon::parse($now, 'UTC'));
+            $page = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])->mountAction(AssemblyResource::CANCEL_ACTION);
+            $offered ? $page->assertFormFieldVisible(SilentNotice::FIELD) : $page->assertFormFieldHidden(SilentNotice::FIELD);
+        }
+    }
+
     #[DataProvider('box')]
     public function test_cancelling_an_assembly_from_the_table(bool $silently): void
     {

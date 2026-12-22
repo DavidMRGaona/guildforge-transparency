@@ -23,6 +23,7 @@ export default {
         assembly: {
             title: 'Next assembly | Next assemblies',
             when: 'Date and time',
+            secondCall: 'Second call',
             place: 'Place',
             online: 'Online',
             join: 'Link to attend',

@@ -19,14 +19,16 @@ interface PortalAssembliesInterface
 {
     /**
      * Where «still to come» starts, as a storage-zone instant: the start of today in the display
-     * zone, so an assembly already started stays until its day ends. The panel's filter uses it too.
+     * zone, so an assembly already started stays until the day of its last call ends. The panel's
+     * filter uses it too.
      */
     public function stillToComeFrom(): DateTimeImmutable;
 
     /**
-     * The called assemblies of the first day (in the display zone) that has one still to come, in
+     * The called assemblies of the first day (in the display zone) that has a call still to come, in
      * the order they are held: usually one, sometimes an ordinary and an extraordinary one right
-     * after it. Empty when there is none.
+     * after it. One whose first call has gone by goes with them until the day of its second one ends.
+     * Empty when there is none.
      *
      * @return list<UpcomingAssemblyDTO>
      */

@@ -318,6 +318,7 @@ return [
         'fields' => [
             'kind' => 'Kind',
             'held_at' => 'Date and time',
+            'second_call_at' => 'Second call',
             'place' => 'Place',
             'online_url' => 'Link to attend online',
             'agenda' => 'Agenda',
@@ -327,7 +328,8 @@ return [
             'status' => 'Status',
         ],
         'helpers' => [
-            'held_at' => 'In the site\'s time.',
+            'held_at' => 'In the site\'s time. When there are two calls, the first one.',
+            'second_call_at' => 'Optional. After the first one. The statutes may ask for a minimum time between the two: check it yourself.',
             'place' => 'Address or room. If it is online only, leave it empty and write the link.',
             'online_url' => 'Optional when there is a place. https:// addresses only.',
             'agenda' => 'One item in each field, in order and without formatting. Up to :max items.',
@@ -347,6 +349,8 @@ return [
         'actions' => [
             'add_item' => 'Add an item',
             'add_minutes' => 'Add minutes',
+            'clear_second_call_at' => 'Remove the second call',
+            'clear_proposals_until' => 'Remove the last day to propose items',
         ],
         'still_called' => [
             'heading' => '{1} One past assembly is still marked as called|[2,*] :count past assemblies are still marked as called',
@@ -354,6 +358,7 @@ return [
             'all' => 'See the :count assemblies',
         ],
         'calendar' => [
+            'second_call' => 'Second call: :when',
             'agenda' => 'Agenda:',
             'online' => 'Link to attend online: :url',
             'file' => 'assembly',
@@ -375,6 +380,7 @@ return [
         'validation' => [
             'place_or_link' => 'Write the place, the link to attend online or both.',
             'online_url' => 'Write a full address starting with https://.',
+            'second_call_at' => 'The second call has to be after the first one.',
             'proposals_until' => 'The last day to propose items cannot be after the day of the assembly.',
             'held_not_started' => 'An assembly can only be held once it has started. Check the date or the status.',
         ],
@@ -722,7 +728,7 @@ return [
             ],
             'assembly' => [
                 'label' => 'Save without telling the members',
-                'helper' => 'When an assembly is called or its date, its time, its place or the link to attend online changes, members get a notice about ten minutes after the last change, or at once if it starts before that. With the box ticked these changes start no new notice, but if a notice is already waiting, it goes out all the same and includes them. It does not replace the call the statutes require.',
+                'helper' => 'When an assembly is called or its date, its time, its second call, its place or the link to attend online changes, members get a notice about ten minutes after the last change, or at once if it starts before that. With the box ticked these changes start no new notice, but if a notice is already waiting, it goes out all the same and includes them. It does not replace the call the statutes require.',
             ],
             'cancel' => [
                 'label' => 'Cancel without telling the members',
@@ -747,7 +753,7 @@ return [
             ],
             'assemblies' => [
                 'label' => 'Calls of assemblies',
-                'description' => 'A notice to the members when an assembly is called, its date, its time, its place or the link to attend online changes, or it is cancelled. It does not replace the call the statutes require.',
+                'description' => 'A notice to the members when an assembly is called, its date, its time, its second call, its place or the link to attend online changes, or it is cancelled. It does not replace the call the statutes require.',
             ],
         ],
         'publications' => [
@@ -786,6 +792,8 @@ return [
             ],
             'kind' => 'Kind',
             'held_at' => 'Date and time',
+            'second_call_at' => 'Second call',
+            'no_second_call' => 'none',
             'place' => 'Place',
             'online' => 'Online',
             'online_too' => ', and also online',

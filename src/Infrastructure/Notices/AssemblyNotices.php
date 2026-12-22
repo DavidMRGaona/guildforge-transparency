@@ -63,19 +63,27 @@ final class AssemblyNotices implements AssemblyNoticesInterface
             AssemblyNoticeModel::query()->insertOrIgnore(['assembly_id' => $assemblyId]);
             $notice = AssemblyNoticeModel::query()->lockForUpdate()->findOrFail($assemblyId);
 
-            if ($this->wasReadWithoutNotice($notice, $before)) {
+            $assembly = AssemblyModel::query()->find($assemblyId);
+
+            if ($this->wasReadWithoutNotice($notice, $before, $assembly?->plan())) {
                 $notice->announce($before);
                 $notice->save();
             }
 
-            $assembly = AssemblyModel::query()->find($assemblyId);
             $now = AssemblyNews::planOf($assembly, $notice);
+            $isCalledOff = $now?->status === AssemblyStatus::Cancelled && $before instanceof AssemblyPlan;
             $news = null;
 
             if ($this->silent > 0) {
                 $this->takeAsTold($notice, $now);
+            } elseif ($isCalledOff) {
+                $news = AssemblyNews::ofCallingOff($notice, $before);
             } else {
                 $news = AssemblyNews::between($notice, $now);
+            }
+
+            if ($isCalledOff) {
+                $this->keepWhatIsCalledOff($notice, $assembly, $news);
             }
 
             if ($news instanceof AssemblyNews) {
@@ -90,17 +98,35 @@ final class AssemblyNotices implements AssemblyNoticesInterface
 
     /**
      * Members read it in the portal although no notice told them: it was called before there were
-     * notices, or while its block was hidden.
+     * notices, or while its block was hidden. One already past counts only when it now gets another
+     * second call: with a new date, it was written with a wrong one.
      *
      * @phpstan-assert-if-true AssemblyPlan $before
      */
-    private function wasReadWithoutNotice(AssemblyNoticeModel $notice, ?AssemblyPlan $before): bool
+    private function wasReadWithoutNotice(AssemblyNoticeModel $notice, ?AssemblyPlan $before, ?AssemblyPlan $now): bool
     {
         return $before?->status === AssemblyStatus::Called
             && $notice->announced_status === null
             && $notice->wait_id === null
-            && ! $before->isPast(now()->toDateTimeImmutable())
+            && (! $before->isPast(now()->toDateTimeImmutable()) || $now?->hasAnotherSecondCallThan($before) === true)
             && $this->settings->shows(PortalBlock::Assembly);
+    }
+
+    /**
+     * What members were told changes only when a notice goes out or a save is silent, so called again
+     * they hear of whatever is still different. Two things the job sending cannot work out later: that
+     * there is nothing to tell although a change was waiting, and what a deleted assembly was like,
+     * which nobody can call again.
+     */
+    private function keepWhatIsCalledOff(AssemblyNoticeModel $notice, ?AssemblyModel $assembly, ?AssemblyNews $news): void
+    {
+        if (! $news instanceof AssemblyNews) {
+            $notice->fill(['wait_id' => null, 'due_at' => null]);
+        } elseif (! $assembly instanceof AssemblyModel) {
+            $notice->announce($news->plan->called());
+        }
+
+        $notice->save();
     }
 
     /**
@@ -161,7 +187,7 @@ final class AssemblyNotices implements AssemblyNoticesInterface
             return;
         }
 
-        if ($this->silent === 0 && $notice->cancellation_told && $notice->announced_held_at?->isFuture() === true) {
+        if ($this->silent === 0 && $notice->cancellation_told && $notice->announced()?->isPast(now()->toDateTimeImmutable()) === false) {
             return;
         }
 

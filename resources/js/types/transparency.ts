@@ -217,6 +217,8 @@ export interface UpcomingAssembly {
     /** «Asamblea general ordinaria» */
     title: string;
     startsAt: string;
+    /** Always after `startsAt`; null when it has no second call */
+    secondCallAt: string | null;
     place: string | null;
     /** An https address only */
     onlineUrl: string | null;

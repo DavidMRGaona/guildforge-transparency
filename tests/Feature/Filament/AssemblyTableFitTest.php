@@ -50,8 +50,8 @@ final class AssemblyTableFitTest extends ModuleTestCase
     {
         $columns = $this->table()->getColumns();
 
-        $this->assertSame(['held_at', 'status', 'kind', 'place', 'notice'], array_keys($columns));
-        $expected = ['held_at' => null, 'status' => null, 'kind' => 'sm', 'place' => 'md', 'notice' => 'xl'];
+        $this->assertSame(['held_at', 'second_call_at', 'status', 'kind', 'place', 'notice'], array_keys($columns));
+        $expected = ['held_at' => null, 'second_call_at' => '2xl', 'status' => null, 'kind' => 'sm', 'place' => 'md', 'notice' => 'xl'];
 
         foreach ($expected as $name => $breakpoint) {
             $column = $columns[$name];

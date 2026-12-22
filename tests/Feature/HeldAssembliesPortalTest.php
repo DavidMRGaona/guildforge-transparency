@@ -113,6 +113,16 @@ final class HeldAssembliesPortalTest extends ModuleTestCase
         });
     }
 
+    public function test_the_second_call_is_never_sent(): void
+    {
+        $this->held('2027-01-20 18:00:00', ['second_call_at' => '2027-01-20 18:30:00']);
+
+        $this->portal(function (Assert $page): void {
+            $page->missing('heldAssemblies.latest.secondCallAt');
+            $this->assertStringNotContainsString('19:30', (string) json_encode($page->toArray()['props']['heldAssemblies'] ?? null));
+        });
+    }
+
     public function test_every_published_minutes_is_shown_with_its_approval_and_the_sites_own_download(): void
     {
         $assembly = $this->held('2027-01-20 18:00:00');

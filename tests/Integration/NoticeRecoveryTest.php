@@ -6,9 +6,7 @@ namespace Modules\Transparency\Tests\Integration;
 
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
-use App\Application\Services\SettingsServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use App\Infrastructure\Time\StorageTimezoneResolver;
 use DateTimeInterface;
 use Illuminate\Console\Scheduling\Event as SchedulingEvent;
 use Illuminate\Console\Scheduling\Schedule;
@@ -33,6 +31,7 @@ use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\RunsMemberNotices;
+use Modules\Transparency\Tests\Support\StoresDatesInAZone;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -45,6 +44,7 @@ final class NoticeRecoveryTest extends ModuleTestCase
     use CreatesAssemblies;
     use CreatesTransparencyDocuments;
     use RunsMemberNotices;
+    use StoresDatesInAZone;
 
     protected ?string $moduleName = 'transparency';
 
@@ -185,6 +185,20 @@ final class NoticeRecoveryTest extends ModuleTestCase
         $this->assertDatabaseMissing('user_mail_subject_mutes', ['subject_id' => $assembly->id]);
     }
 
+    public function test_a_deleted_assembly_with_a_second_call_is_forgotten_when_that_one_starts(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(10);
+        $assembly->delete();
+        $this->after(10);
+
+        foreach (['2027-03-01 18:00:00' => 1, '2027-03-02 17:59:00' => 1, '2027-03-02 18:00:00' => 0] as $now => $rows) {
+            Carbon::setTestNow(Carbon::parse($now, 'UTC'));
+            $this->resume();
+            $this->assertSame($rows, AssemblyNoticeModel::query()->count(), $now);
+        }
+    }
+
     public function test_a_wait_that_ends_in_the_repeated_hour_is_sent_with_dates_kept_in_madrid(): void
     {
         $this->storeDatesIn('Europe/Madrid');
@@ -228,15 +242,5 @@ final class NoticeRecoveryTest extends ModuleTestCase
         Carbon::setTestNow(Carbon::now()->addMinutes($minutes));
         $this->resume();
         $this->runDeliveries();
-    }
-
-    private function storeDatesIn(string $zone): void
-    {
-        DB::table('settings')->updateOrInsert(
-            ['key' => StorageTimezoneResolver::SETTING_KEY],
-            ['id' => (string) Str::uuid(), 'value' => $zone, 'created_at' => now()->toDateTimeString(), 'updated_at' => now()->toDateTimeString()],
-        );
-        (new StorageTimezoneResolver)->apply($this->app);
-        app(SettingsServiceInterface::class)->clearCache();
     }
 }

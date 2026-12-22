@@ -8,9 +8,9 @@ use Closure;
 use Modules\Transparency\Domain\Notices\AssemblyPlan;
 
 /**
- * Telling the members when an assembly is called, changes its date, time, place or link to attend
- * online, or is cancelled: ten minutes after the last edit, and only how it ended up; at once when
- * it starts before that. One already past is never told.
+ * Telling the members when an assembly is called, changes its date, time, second call, place or link
+ * to attend online, or is cancelled: ten minutes after the last edit, and only how it ended up; at once
+ * when one of its calls starts before that. Nothing once its last call has started, nor once it is held.
  */
 interface AssemblyNoticesInterface
 {

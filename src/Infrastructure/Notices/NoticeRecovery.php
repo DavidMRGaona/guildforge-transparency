@@ -6,6 +6,7 @@ namespace Modules\Transparency\Infrastructure\Notices;
 
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -95,7 +96,7 @@ final readonly class NoticeRecovery
     }
 
     /**
-     * A deleted assembly keeps its row until its date: who muted it, and the notice of its
+     * A deleted assembly keeps its row until its last call starts: who muted it, and the notice of its
      * cancellation, still matter until then.
      */
     private function forgetPastAssemblies(): void
@@ -103,6 +104,8 @@ final readonly class NoticeRecovery
         $gone = AssemblyNoticeModel::query()
             ->whereNull('wait_id')
             ->where('announced_held_at', '<=', now())
+            // Until its last call starts, as every notice (ToldAssembly::isPast())
+            ->where(static fn (Builder $second): Builder => $second->whereNull('announced_second_call_at')->orWhere('announced_second_call_at', '<=', now()))
             ->whereNotIn('assembly_id', AssemblyModel::query()->select('id'))
             ->get();
 

@@ -22,6 +22,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -36,6 +37,7 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
+use Modules\Transparency\Application\Support\SecondCallText;
 use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
@@ -48,6 +50,8 @@ use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblie
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Filament\Support\VisibleTextRule;
+use Modules\Transparency\Infrastructure\Notices\AssemblyNews;
+use Modules\Transparency\Infrastructure\Notices\Models\AssemblyNoticeModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
@@ -143,7 +147,8 @@ final class AssemblyResource extends BaseResource
                         ->default(AssemblyKind::Ordinary->value)
                         ->inline()
                         ->required()
-                        ->in(array_keys(AssemblyKind::options())),
+                        ->in(array_keys(AssemblyKind::options()))
+                        ->columnSpanFull(),
 
                     DateTimePicker::make('held_at')
                         ->label(self::text('fields.held_at'))
@@ -152,6 +157,17 @@ final class AssemblyResource extends BaseResource
                         ->seconds(false)
                         ->displayFormat('d/m/Y H:i')
                         ->required(),
+
+                    DateTimePicker::make('second_call_at')
+                        ->label(self::text('fields.second_call_at'))
+                        ->helperText(self::text('helpers.second_call_at'))
+                        ->native(false)
+                        ->seconds(false)
+                        ->displayFormat('d/m/Y H:i')
+                        ->nullable()
+                        ->live()
+                        ->suffixAction(self::clearAction('second_call_at'))
+                        ->rules([static fn (Get $get): Closure => self::secondCallRule($get('held_at'), $get('second_call_at'))]),
 
                     TextInput::make('place')
                         ->label(self::text('fields.place'))
@@ -202,6 +218,8 @@ final class AssemblyResource extends BaseResource
                         ->native(false)
                         ->displayFormat('d/m/Y')
                         ->nullable()
+                        ->live()
+                        ->suffixAction(self::clearAction('proposals_until'))
                         ->rules([static fn (Get $get): Closure => self::proposalsUntilRule($get('held_at'))]),
 
                     ToggleButtons::make('status')
@@ -226,6 +244,22 @@ final class AssemblyResource extends BaseResource
         ]);
     }
 
+    /**
+     * Empties an optional date: the picker itself only does with a key phones do not have
+     */
+    private static function clearAction(string $field): Action
+    {
+        return Action::make('clear_'.$field)
+            ->label(self::text('actions.clear_'.$field))
+            ->icon('heroicon-m-x-mark')
+            ->color('gray')
+            // The button goes with the date: whoever is on it goes to the field, not to the top of the
+            // page. Written `@click`: Filament keeps `x-on:click` for its own and drops this one
+            ->extraAttributes(['@click' => "\$el.closest('.fi-input-wrp')?.querySelector('.fi-fo-date-time-picker-trigger')?.focus()"])
+            ->visible(static fn (Get $get): bool => filled($get($field)))
+            ->action(static fn (Set $set): mixed => $set($field, null));
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -234,6 +268,14 @@ final class AssemblyResource extends BaseResource
                     ->label(self::text('fields.held_at'))
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
+
+                TextColumn::make('second_call_at')
+                    ->label(self::text('fields.second_call_at'))
+                    ->state(static fn (AssemblyModel $record): ?string => $record->second_call_at instanceof Carbon
+                        ? app(SecondCallText::class)->write($record->second_call_at, $record->held_at)
+                        : null)
+                    ->placeholder('—')
+                    ->visibleFrom('2xl'),
 
                 TextColumn::make('status')
                     ->label(self::text('fields.status'))
@@ -297,12 +339,12 @@ final class AssemblyResource extends BaseResource
      */
     public static function filterByWhen(Builder $query, array $data): Builder
     {
-        // The portal's cut: from the start of today in the display zone
+        // The portal's cut: from the start of today in the display zone, by the last call
         $cut = app(PortalAssembliesInterface::class)->stillToComeFrom();
 
         return match ($data['value'] ?? null) {
-            'upcoming' => $query->heldFrom($cut),
-            'past' => $query->heldBefore($cut),
+            'upcoming' => $query->stillToCome($cut),
+            'past' => $query->alreadyPast($cut),
             default => $query,
         };
     }
@@ -317,7 +359,7 @@ final class AssemblyResource extends BaseResource
     {
         return AssemblyModel::query()
             ->where('status', AssemblyStatus::Called->value)
-            ->heldBefore(app(PortalAssembliesInterface::class)->stillToComeFrom())
+            ->alreadyPast(app(PortalAssembliesInterface::class)->stillToComeFrom())
             ->orderByDesc('held_at')
             ->orderByDesc('id')
             ->get();
@@ -440,6 +482,12 @@ final class AssemblyResource extends BaseResource
         return $assembly->status === AssemblyStatus::Held && $assembly->held_at->isFuture();
     }
 
+    /** Its second call is not after the first one */
+    public static function isSecondCallTooSoon(AssemblyModel $assembly): bool
+    {
+        return $assembly->second_call_at instanceof Carbon && $assembly->second_call_at->lte($assembly->held_at);
+    }
+
     /** Its last day for proposals is after its own, in the display zone */
     public static function takesProposalsTooLong(AssemblyModel $assembly): bool
     {
@@ -453,10 +501,17 @@ final class AssemblyResource extends BaseResource
         return app(TimezoneServiceInterface::class)->toDisplay($instant)->format('Y-m-d');
     }
 
-    /** Called and still to be held: members are told when it is cancelled or deleted */
+    /**
+     * Cancelling or deleting it tells the members, or would if they had heard of it: the box to say
+     * nothing goes with it.
+     */
     private static function isStillToCome(AssemblyModel $record): bool
     {
-        return $record->status === AssemblyStatus::Called && $record->held_at->isFuture();
+        $plan = $record->plan();
+        $notice = AssemblyNoticeModel::query()->find($record->id);
+
+        return ($plan->status === AssemblyStatus::Called && ! $plan->isPast(now()->toDateTimeImmutable()))
+            || ($notice instanceof AssemblyNoticeModel && AssemblyNews::ofCallingOff($notice, $plan) instanceof AssemblyNews);
     }
 
     /**
@@ -558,13 +613,31 @@ final class AssemblyResource extends BaseResource
         };
     }
 
-    private static function instantOf(mixed $heldAt): ?Carbon
+    private static function instantOf(mixed $value): ?Carbon
     {
         try {
-            return is_string($heldAt) ? Carbon::parse($heldAt) : null;
+            return is_string($value) && $value !== '' ? Carbon::parse($value) : null;
         } catch (InvalidArgumentException) {
             return null;
         }
+    }
+
+    /**
+     * Compared as instants, never as they are written: the clocks may change between the two
+     *
+     * @param  mixed  $heldAt  both dates in the form, which the picker gives in the storage zone
+     */
+    private static function secondCallRule(mixed $heldAt, mixed $secondCallAt): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($heldAt, $secondCallAt): void {
+            $first = self::instantOf($heldAt);
+            $second = self::instantOf($secondCallAt);
+
+            // A date missing or impossible has its own error
+            if ($first instanceof Carbon && $second instanceof Carbon && $second->lte($first)) {
+                $fail(self::text('validation.second_call_at'));
+            }
+        };
     }
 
     /**

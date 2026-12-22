@@ -20,6 +20,7 @@ use Modules\Transparency\Domain\Notices\AssemblyPlan;
  * @property AssemblyStatus|null $announced_status
  * @property AssemblyKind|null $announced_kind
  * @property Carbon|null $announced_held_at
+ * @property Carbon|null $announced_second_call_at
  * @property string|null $announced_place
  * @property string|null $announced_online_url
  * @property bool $cancellation_told members got the notice of its cancellation
@@ -44,8 +45,8 @@ final class AssemblyNoticeModel extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'assembly_id', 'announced_status', 'announced_kind', 'announced_held_at', 'announced_place', 'announced_online_url',
-        'cancellation_told', 'wait_id', 'due_at',
+        'assembly_id', 'announced_status', 'announced_kind', 'announced_held_at', 'announced_second_call_at', 'announced_place',
+        'announced_online_url', 'cancellation_told', 'wait_id', 'due_at',
     ];
 
     public function announced(): ?AssemblyPlan
@@ -57,6 +58,7 @@ final class AssemblyNoticeModel extends Model
         return new AssemblyPlan(
             $this->announced_kind,
             $this->announced_held_at->toDateTimeImmutable(),
+            $this->announced_second_call_at?->toDateTimeImmutable(),
             $this->announced_place,
             $this->announced_online_url,
             $this->announced_status,
@@ -74,6 +76,7 @@ final class AssemblyNoticeModel extends Model
             'announced_status' => $plan->status,
             'announced_kind' => $plan->kind,
             'announced_held_at' => $plan->heldAt,
+            'announced_second_call_at' => $plan->secondCallAt,
             'announced_place' => $plan->place,
             'announced_online_url' => $plan->onlineUrl,
             'cancellation_told' => $told === AssemblyNoticeKind::Cancelled,
@@ -91,6 +94,7 @@ final class AssemblyNoticeModel extends Model
             'announced_status' => AssemblyStatus::class,
             'announced_kind' => AssemblyKind::class,
             'announced_held_at' => 'datetime',
+            'announced_second_call_at' => 'datetime',
             'cancellation_told' => 'boolean',
             'due_at' => 'datetime',
         ];

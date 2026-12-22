@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
 use InvalidArgumentException;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Application\Support\SecondCallText;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
 use Modules\Transparency\Domain\Enums\AssemblyPlanField;
@@ -23,11 +24,11 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyMode
 use Modules\Transparency\TransparencyServiceProvider;
 
 /**
- * Tells the members that an assembly was called, changed or cancelled: its kind, date and place,
- * and what changed. It carries what members knew; how the assembly is now is read when it is
- * delivered, so one that arrives late never gives an old date. The link to attend online never
- * travels in it, only that there is one or that it changed: it is read in the portal. The mail says
- * it does not replace the call the statutes require.
+ * Tells the members that an assembly was called, changed or cancelled: its kind, date, second call
+ * if it has one and place, and what changed. It carries what members knew; how the assembly is now
+ * is read when it is delivered, so one that arrives late never gives an old date. The link to
+ * attend online never travels in it, only that there is one or that it changed: it is read in the
+ * portal. The mail says it does not replace the call the statutes require.
  */
 final class AssemblyNotification extends MemberNotification
 {
@@ -60,6 +61,7 @@ final class AssemblyNotification extends MemberNotification
             'known' => $this->known instanceof ToldAssembly ? [
                 'kind' => $this->known->kind->value,
                 'held_at' => $this->known->heldAt->format(DATE_ATOM),
+                'second_call_at' => $this->known->secondCallAt?->format(DATE_ATOM),
                 'place' => $this->known->place,
                 'online' => $this->known->online,
             ] : null,
@@ -67,7 +69,8 @@ final class AssemblyNotification extends MemberNotification
     }
 
     /**
-     * @param  array<string, mixed>  $content  as content() gave it
+     * @param  array<string, mixed>  $content  as content() gave it; one kept before there were second
+     *                                         calls has no such key
      */
     public static function fromContent(array $content): self
     {
@@ -79,6 +82,7 @@ final class AssemblyNotification extends MemberNotification
             is_array($known) ? new ToldAssembly(
                 AssemblyKind::from(self::string($known, 'kind')),
                 new DateTimeImmutable(self::string($known, 'held_at')),
+                isset($known['second_call_at']) ? new DateTimeImmutable(self::string($known, 'second_call_at')) : null,
                 is_string($known['place'] ?? null) ? $known['place'] : null,
                 ($known['online'] ?? null) === true,
             ) : null,
@@ -92,7 +96,7 @@ final class AssemblyNotification extends MemberNotification
         $this->now = $this->kind === AssemblyNoticeKind::Cancelled ? null : $assembly?->plan()->told();
         $told = $this->told();
 
-        if (! $told instanceof ToldAssembly || $told->isPast(now()->toDateTimeImmutable()) || ! app(PortalSettingsInterface::class)->shows(PortalBlock::Assembly)) {
+        if (! $told instanceof ToldAssembly || $this->isTooLate($told) || ! app(PortalSettingsInterface::class)->shows(PortalBlock::Assembly)) {
             return false;
         }
 
@@ -103,6 +107,16 @@ final class AssemblyNotification extends MemberNotification
             // Called again meanwhile, its cancellation no longer stands
             AssemblyNoticeKind::Cancelled => ! $assembly instanceof AssemblyModel,
         };
+    }
+
+    /** As when it was sent (AssemblyNews::between()) */
+    private function isTooLate(ToldAssembly $told): bool
+    {
+        $now = now()->toDateTimeImmutable();
+
+        return $this->kind === AssemblyNoticeKind::Changed && $this->known instanceof ToldAssembly
+            ? $told->isPastSince($this->known, $now)
+            : $told->isPast($now);
     }
 
     public function mailCategory(): string
@@ -187,9 +201,10 @@ final class AssemblyNotification extends MemberNotification
     }
 
     /**
-     * The date, the place and the link, in that order: what each one was and is when it changed, and
-     * what it is when it did not (the link then says nothing: the place tells there is one). Each is
-     * a label and what writes its value, which passes through the closure whatever people wrote.
+     * The date, the second call, the place and the link, in that order: what each one was and is when
+     * it changed, and what it is when it did not (the link then says nothing: the place tells there is
+     * one; nor does a second call there is not). Each is a label and what writes its value, which
+     * passes through the closure whatever people wrote.
      *
      * @param  list<AssemblyPlanField>  $fields
      * @return list<array{0: string, 1: Closure(Closure(string|int|float): string): string}>
@@ -210,6 +225,10 @@ final class AssemblyNotification extends MemberNotification
 
             if ($field === AssemblyPlanField::HeldAt) {
                 $details[] = [$this->text('held_at'), fn (Closure $literal): string => $this->change($was, $told, $this->when(...))];
+            } elseif ($field === AssemblyPlanField::SecondCallAt) {
+                if ($was instanceof ToldAssembly || $told->secondCallAt instanceof DateTimeImmutable) {
+                    $details[] = [$this->text('second_call_at'), fn (Closure $literal): string => $this->secondCall($was, $told)];
+                }
             } elseif ($field === AssemblyPlanField::Place) {
                 $details[] = [$this->text('place'), fn (Closure $literal): string => $this->change($was, $told, fn (ToldAssembly $assembly): string => $this->place($assembly, $literal))
                     .($this->kind !== AssemblyNoticeKind::Changed && $told->place !== null && $told->online ? $this->text('online_too') : '')];
@@ -239,6 +258,26 @@ final class AssemblyNotification extends MemberNotification
     private function when(ToldAssembly $assembly): string
     {
         return app(TimezoneServiceInterface::class)->format($assembly->heldAt);
+    }
+
+    /**
+     * Of one that changed, both say their date as soon as one of them needs it, or they are on
+     * different days: «19:30 → 19:30» would say nothing of an assembly put off whole.
+     */
+    private function secondCall(?ToldAssembly $was, ToldAssembly $is): string
+    {
+        $beside = [];
+
+        foreach ([$was, $is] as $assembly) {
+            if ($assembly?->secondCallAt instanceof DateTimeImmutable) {
+                $beside[] = $assembly->heldAt;
+                $beside[] = $assembly->secondCallAt;
+            }
+        }
+
+        return $this->change($was, $is, fn (ToldAssembly $assembly): string => $assembly->secondCallAt instanceof DateTimeImmutable
+            ? app(SecondCallText::class)->write($assembly->secondCallAt, ...$beside)
+            : $this->text('no_second_call'));
     }
 
     /**

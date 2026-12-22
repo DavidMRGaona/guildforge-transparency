@@ -6,7 +6,7 @@ namespace Modules\Transparency\Application\DTOs;
 
 /**
  * The next assembly as the portal shows it: the instant in the display zone (ISO 8601 with its
- * offset), where it is held, its agenda, its notice only when that document is published (the
+ * offset), its second call the same way when it has one, where it is held, its agenda, its notice only when that document is published (the
  * site's own download route) and links to add it to a calendar.
  */
 final readonly class UpcomingAssemblyDTO
@@ -21,6 +21,7 @@ final readonly class UpcomingAssemblyDTO
         public string $kind,
         public string $title,
         public string $startsAt,
+        public ?string $secondCallAt,
         public ?string $place,
         public ?string $onlineUrl,
         public array $agenda,
@@ -31,7 +32,7 @@ final readonly class UpcomingAssemblyDTO
     ) {}
 
     /**
-     * @return array{id: string, kind: string, title: string, startsAt: string, place: string|null, onlineUrl: string|null, agenda: list<string>, notice: array{title: string, url: string}|null, calendarLinks: array{google: string, outlook: string, ics: string}}
+     * @return array{id: string, kind: string, title: string, startsAt: string, secondCallAt: string|null, place: string|null, onlineUrl: string|null, agenda: list<string>, notice: array{title: string, url: string}|null, calendarLinks: array{google: string, outlook: string, ics: string}}
      */
     public function toArray(): array
     {
@@ -40,6 +41,7 @@ final readonly class UpcomingAssemblyDTO
             'kind' => $this->kind,
             'title' => $this->title,
             'startsAt' => $this->startsAt,
+            'secondCallAt' => $this->secondCallAt,
             'place' => $this->place,
             'onlineUrl' => $this->onlineUrl,
             'agenda' => $this->agenda,

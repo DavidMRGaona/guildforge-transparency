@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Tests\Feature;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
@@ -13,6 +14,8 @@ use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
+use Modules\Transparency\Tests\Support\StoresDatesInAZone;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -25,6 +28,7 @@ final class AssemblyPortalTest extends ModuleTestCase
     use ActsWithTransparencyAccounts;
     use CreatesAssemblies;
     use CreatesTransparencyDocuments;
+    use StoresDatesInAZone;
 
     protected ?string $moduleName = 'transparency';
 
@@ -74,6 +78,35 @@ final class AssemblyPortalTest extends ModuleTestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function storageZones(): iterable
+    {
+        yield 'dates kept in UTC' => ['UTC'];
+        yield 'dates kept in Madrid' => ['Europe/Madrid'];
+    }
+
+    /**
+     * The night between the two the clocks go back, and each one keeps the time it was written with
+     */
+    #[DataProvider('storageZones')]
+    public function test_the_second_call_is_shown_in_the_display_zone(string $zone): void
+    {
+        $this->storeDatesIn($zone);
+        $first = Carbon::parse('2027-10-30 19:00:00', 'Europe/Madrid');
+        $second = Carbon::parse('2027-10-31 19:00:00', 'Europe/Madrid');
+        $this->assertSame(25 * 60, (int) $first->diffInMinutes($second));
+        $this->assembly(['held_at' => $first, 'second_call_at' => $second]);
+        $this->assembly(['held_at' => $first->copy()->addHour()]);
+
+        $this->actingAs($this->member())->get('/transparencia')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('assemblies.0.startsAt', '2027-10-30T19:00:00+02:00')
+                ->where('assemblies.0.secondCallAt', '2027-10-31T19:00:00+01:00')
+                ->where('assemblies.1.secondCallAt', null));
+    }
+
+    /**
      * 00:30 in Madrid in summer is 22:30 UTC of the day before: an assembly that started at 00:10
      * today stays in the block all day, and one of 23:00 yesterday (still «today» in UTC) does not.
      */
@@ -113,6 +146,33 @@ final class AssemblyPortalTest extends ModuleTestCase
                 ->where('assemblies.1.id', $later->id)
                 ->where('assemblies.1.title', 'Asamblea general extraordinaria')
                 ->where('assemblies.2.id', $lateThatDay->id));
+    }
+
+    /**
+     * With a second call on another day the assembly stays until that day ends in the display zone,
+     * whatever is called meanwhile; without one, or with it the same day, only until its own ends.
+     */
+    public function test_an_assembly_stays_until_the_day_of_its_last_call_ends(): void
+    {
+        $twoDays = $this->assembly(['held_at' => '2027-03-01 18:00:00', 'second_call_at' => '2027-03-04 18:00:00'])->id;
+        $oneDay = $this->assembly(['held_at' => '2027-03-01 18:15:00', 'second_call_at' => '2027-03-01 18:45:00'])->id;
+        $alone = $this->assembly(['held_at' => '2027-03-01 18:30:00'])->id;
+        $between = $this->assembly(['held_at' => '2027-03-03 18:00:00'])->id;
+        $later = $this->assembly(['held_at' => '2027-03-20 18:00:00'])->id;
+        $member = $this->member();
+
+        foreach ([
+            '2027-02-15 12:00' => [$twoDays, $oneDay, $alone],
+            '2027-03-01 23:59' => [$twoDays, $oneDay, $alone],
+            '2027-03-02 00:00' => [$twoDays, $between],
+            '2027-03-04 00:00' => [$twoDays],
+            '2027-03-04 23:59' => [$twoDays],
+            '2027-03-05 00:00' => [$later],
+        ] as $now => $shown) {
+            $this->travelTo(Carbon::parse($now, 'Europe/Madrid'));
+            $this->actingAs($member)->get('/transparencia')
+                ->assertInertia(fn (Assert $page): Assert => $page->where('assemblies', fn (Collection $assemblies): bool => $assemblies->pluck('id')->all() === $shown));
+        }
     }
 
     public function test_what_was_stored_is_cleaned_again_when_read(): void

@@ -46,8 +46,10 @@ De cada una puedes leer la fecha, el lugar, el orden del día y la convocatoria,
 2. Elige **Google Calendar**, **Outlook** o **Apple Calendar u otro (.ics)**.
 3. Guarda el evento en tu calendario.
 
+Si la asamblea tiene segunda convocatoria, el evento empieza en la primera y la descripción dice cuándo es la segunda.
+
 > [!IMPORTANT]
-> Tu calendario no se entera de los cambios. Si cambia la fecha, el lugar o el enlace, vuelve a añadirla y borra la anterior si te queda repetida. Si se desconvoca, bórrala tú. Los avisos de la web sí te cuentan esos cambios, mientras los tengas activados.
+> Tu calendario no se entera de los cambios. Si cambia la fecha, la segunda convocatoria, el lugar o el enlace, vuelve a añadirla y borra la anterior si te queda repetida. Si se desconvoca, bórrala tú. Los avisos de la web sí te cuentan esos cambios, mientras los tengas activados.
 
 ## Si tienes un cargo en la junta
 
