@@ -10,9 +10,9 @@ use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Services\TimezoneServiceInterface;
-use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Media\Observers\RefreshMediaUsagesObserver;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Modules\ModuleServiceProvider;
@@ -21,7 +21,6 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\AssociationFactsInterface;
@@ -54,6 +53,9 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionM
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedGrants;
+use Modules\Transparency\Infrastructure\PersonalData\BoardNames;
+use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataSource;
+use Modules\Transparency\Infrastructure\PersonalData\DocumentRequestsPersonalDataSource;
 use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
 use Modules\Transparency\Infrastructure\Search\RuleArticleSearchSource;
 use Modules\Transparency\Infrastructure\Search\SiteRuleSearch;
@@ -67,7 +69,6 @@ use Modules\Transparency\Infrastructure\Services\EloquentRuleBookReader;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
 use Modules\Transparency\Infrastructure\Services\RuleVersionService;
 use Modules\Transparency\Infrastructure\Services\SiteAssociationFacts;
-use Modules\Transparency\Listeners\ReleaseAnonymizedAccount;
 use Modules\Transparency\Policies\AssemblyPolicy;
 use Modules\Transparency\Policies\BoardMemberPolicy;
 use Modules\Transparency\Policies\DocumentRequestPolicy;
@@ -182,12 +183,8 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->tellMembersOfAssemblies();
         RefreshRuleSearchDocuments::register();
 
-        // The board is the association's record: an erased account only loses its link, and keeps
-        // no requests for documentation
-        Event::listen(UserAnonymized::class, ReleaseAnonymizedAccount::class);
-
         // Enabling a module runs no hook of its own (onEnable() is never called), so what was
-        // anonymized while it was off is caught up daily
+        // anonymized while it was off is caught up daily; names of the board also expire then
         if ($this->app->runningInConsole()) {
             $this->commands([SweepAnonymizedAccountsCommand::class, ResumeNoticesCommand::class]);
         }
@@ -195,7 +192,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->callAfterResolving(
             Schedule::class,
             fn (Schedule $schedule) => $schedule->command('transparency:sweep-anonymized')
-                ->dailyAt('03:00')
+                ->dailyAt(BoardNames::SWEEP_AT)
                 ->timezone($this->app->make(TimezoneServiceInterface::class)->displayTimezone())
                 ->withoutOverlapping(),
         );
@@ -206,10 +203,10 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             static fn (Schedule $schedule) => $schedule->command('transparency:resume-notices')->everyFiveMinutes()->withoutOverlapping(10),
         );
 
-        // A permanent deletion drops the requests with the foreign key, without telling their
-        // notices and mutes: they are forgotten first
+        // A permanent deletion runs no personal data source: the foreign keys drop the requests and
+        // the links to the board, so their notices are forgotten and the names marked first
         UserModel::forceDeleting(
-            fn (UserModel $user) => $this->app->make(AnonymizedAccountsSweep::class)->forAccountQuietly((string) $user->getKey()),
+            fn (UserModel $user) => $this->app->make(AnonymizedAccountsSweep::class)->beforeDeletingForGood((string) $user->getKey()),
         );
     }
 
@@ -237,6 +234,16 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     public function registerMediaSources(): array
     {
         return [TransparencyDocumentMediaSource::class, RuleVersionCopyMediaSource::class];
+    }
+
+    /**
+     * What the module keeps of an account: its requests for documentation and its positions on the board
+     *
+     * @return array<class-string<PersonalDataSourceInterface>>
+     */
+    public function registerPersonalDataSources(): array
+    {
+        return [DocumentRequestsPersonalDataSource::class, BoardPositionsPersonalDataSource::class];
     }
 
     /**

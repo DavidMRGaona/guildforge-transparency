@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Feature\Filament;
 
+use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Services\UserServiceInterface;
 use App\Filament\Support\PanelNavigationGroup;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Filament\AssertsGlobalSearchConvention;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Privacy\FakeRetentionPolicy;
 
 /**
  * «Asociación → Transparencia → Junta directiva»: the board's whole history, written with
@@ -248,6 +250,164 @@ final class BoardMemberResourceTest extends ModuleTestCase
         $this->assertSame($account->id, $entry->refresh()->user_id);
     }
 
+    public function test_an_erased_name_is_told_in_the_list_and_cannot_be_written_again(): void
+    {
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez', ['ends_on' => '2024-06-30']);
+        $page = Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])->assertFormFieldEnabled('display_name');
+        // Erased while the form was open with the name in it
+        BoardMemberModel::query()->whereKey($entry->id)->update(['display_name' => null]);
+
+        $page->fillForm(['position' => 'Presidencia interina'])->call('save')->assertHasNoFormErrors();
+
+        $this->assertNull($entry->refresh()->display_name);
+        $this->assertSame('Presidencia interina', $entry->position);
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->assertFormFieldDisabled('display_name')
+            ->fillForm(['display_name' => 'Luis Pérez', 'sort' => 3])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($entry->refresh()->display_name);
+        $this->assertSame(3, $entry->sort);
+
+        Livewire::test(ListBoardMembers::class)->assertSee('Nombre borrado');
+    }
+
+    /**
+     * The name is left as it is: a disabled field is not saved, but it is still validated
+     */
+    public function test_a_position_whose_name_was_erased_can_still_be_saved(): void
+    {
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez', ['ends_on' => '2024-06-30']);
+        BoardMemberModel::query()->whereKey($entry->id)->update(['display_name' => null]);
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->fillForm(['sort' => 7])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(7, $entry->refresh()->sort);
+        $this->assertNull($entry->display_name);
+    }
+
+    public function test_no_account_can_be_linked_to_an_erased_name_even_by_force(): void
+    {
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez', ['ends_on' => '2024-06-30']);
+        BoardMemberModel::query()->whereKey($entry->id)->update(['display_name' => null]);
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->assertFormFieldDisabled('user_id')
+            ->set('data.user_id', $this->account('Luis Pérez')->id)
+            ->call('save');
+
+        $this->assertNull($entry->refresh()->user_id);
+    }
+
+    public function test_a_name_waiting_to_be_erased_says_when_it_goes_and_what_decides_it(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
+        $entry = $this->pendingName(['ends_on' => '2026-01-31']);
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->assertSee('Este nombre se borrará el 31/01/2032.')
+            ->assertSee('Esta fecha decide cuándo se borra el nombre, y no se puede deshacer.')
+            // Follows the date being written, before saving it
+            ->fillForm(['ends_on' => null])
+            ->assertSee('Este nombre está pendiente de borrarse: el plazo cuenta desde la fecha de fin, que falta.')
+            // Linked to an account it follows that account
+            ->fillForm(['user_id' => $this->account('Luis Pérez')->id])
+            ->assertDontSee('pendiente de borrarse');
+
+        Livewire::test(ListBoardMembers::class)->assertSee('Pendiente de borrarse');
+    }
+
+    public function test_other_names_say_nothing_about_being_erased(): void
+    {
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez', ['ends_on' => '1995-01-01', 'starts_on' => '1990-01-01']);
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->assertDontSee('no se puede deshacer')
+            ->assertFormFieldHidden('name_is_somebody_elses')
+            ->assertFormFieldHidden('erase_name_now')
+            ->fillForm(['sort' => 2])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        Livewire::test(ListBoardMembers::class)->assertDontSee('Pendiente de borrarse');
+    }
+
+    public function test_an_unreadable_period_never_gives_a_date(): void
+    {
+        $entry = $this->pendingName(['ends_on' => '2010-01-31', 'starts_on' => '2009-01-01']);
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::failing());
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->assertSee('Este nombre se borrará cuando se cumpla el plazo de antiguos socios.')
+            ->fillForm(['sort' => 2])
+            ->call('save')
+            ->assertHasNoFormErrors();
+    }
+
+    /**
+     * The sweep of 15 June has already run: the next one is on the 16th at 03:00
+     */
+    public function test_a_date_that_erases_the_name_in_the_next_sweep_has_to_be_accepted(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
+        $entry = $this->pendingName(['starts_on' => '2018-01-01']);
+        $page = Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])->assertFormFieldHidden('erase_name_now');
+
+        $page->fillForm(['ends_on' => '2020-06-17'])->assertFormFieldHidden('erase_name_now');
+
+        $page->fillForm(['ends_on' => '2020-06-16'])
+            ->assertFormFieldVisible('erase_name_now')
+            ->assertSee('el nombre se borrará en la próxima pasada diaria')
+            ->call('save')
+            ->assertHasFormErrors(['erase_name_now']);
+        $this->assertNull($entry->refresh()->ends_on);
+
+        $page->fillForm(['erase_name_now' => true])->call('save')->assertHasNoFormErrors();
+        $saved = BoardMemberModel::query()->findOrFail($entry->id);
+        $this->assertSame('2020-06-16', $saved->ends_on?->format('Y-m-d'));
+        $this->assertTrue($saved->name_erasure_pending);
+    }
+
+    public function test_only_a_name_said_to_be_somebody_elses_stops_waiting_to_be_erased(): void
+    {
+        $entry = $this->pendingName();
+        $page = Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()]);
+
+        // A typo put right is still the same person
+        $page->fillForm(['display_name' => 'Luis Pérez Gil'])->call('save')->assertHasNoFormErrors();
+        $this->assertTrue($entry->refresh()->name_erasure_pending);
+
+        // The box alone, with the same name, takes nothing back
+        $page->fillForm(['name_is_somebody_elses' => true, 'display_name' => ' Luis Pérez Gil '])->call('save')->assertHasFormErrors(['name_is_somebody_elses']);
+        $this->assertTrue($entry->refresh()->name_erasure_pending);
+
+        // Somebody else's name does not expire, whatever the date: nothing to accept
+        $page->fillForm(['display_name' => 'Marta Ruiz', 'starts_on' => '2009-01-01', 'ends_on' => '2010-01-01'])
+            ->assertFormFieldHidden('erase_name_now')
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertFalse($entry->refresh()->name_erasure_pending);
+        $this->assertSame('Marta Ruiz', $entry->display_name);
+    }
+
+    public function test_the_mark_cannot_be_taken_off_by_forging_the_box_on_another_entry(): void
+    {
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez');
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->set('data.name_is_somebody_elses', true)
+            ->set('data.name_erasure_pending', true)
+            ->fillForm(['display_name' => 'Marta Ruiz'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertFalse($entry->refresh()->name_erasure_pending);
+        $this->assertSame('Marta Ruiz', $entry->display_name);
+    }
+
     /**
      * 00:30 in Madrid in summer is 22:30 UTC of the day before: the three states follow the
      * display zone's day, and no entry falls in two of them.
@@ -395,6 +555,19 @@ final class BoardMemberResourceTest extends ModuleTestCase
         app(UserServiceInterface::class)->anonymize($account->id);
 
         return $account;
+    }
+
+    /**
+     * A name kept after its account was erased
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function pendingName(array $attributes = []): BoardMemberModel
+    {
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez', $attributes);
+        $entry->forceFill(['name_erasure_pending' => true])->save();
+
+        return $entry;
     }
 
     private function deactivatedAccount(): UserModel

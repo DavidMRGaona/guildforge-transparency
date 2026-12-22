@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'requests' => [
+        'label' => 'Solicitudes de documentación',
+        'category' => 'Los documentos pedidos a la junta, para qué, cuándo y la respuesta',
+        'purpose' => 'Atender el derecho de los socios a acceder a la documentación de la asociación',
+        'record' => 'Solicitud de documentación',
+        'fields' => [
+            'document' => 'Documento',
+            'purpose' => 'Para qué',
+            'asked_at' => 'Pedida el',
+            'status' => 'Estado',
+            'response' => 'Respuesta de la junta',
+            'answered_at' => 'Respondida el',
+        ],
+        'no_answer' => 'Sin respuesta',
+    ],
+    // What whoever closes requests did: never whose request it was nor what it said
+    'answered' => [
+        'category' => 'Las solicitudes respondidas por quien gestiona el portal: resultado y fecha',
+        'purpose' => 'Saber quién de la junta respondió cada solicitud',
+        'record' => 'Solicitud respondida',
+        'fields' => [
+            'status' => 'Resultado',
+            'answered_at' => 'Fecha',
+        ],
+    ],
+    'board' => [
+        'label' => 'Cargos en la junta directiva',
+        'category' => 'Los cargos en la junta, con el nombre publicado y sus fechas',
+        'purpose' => 'Informar a los socios de quién forma la junta y conservar su historial',
+        'record' => 'Cargo en la junta directiva',
+        'fields' => [
+            'position' => 'Cargo',
+            'name' => 'Nombre publicado',
+            'starts_on' => 'Inicio',
+            'ends_on' => 'Fin',
+        ],
+        'erased_name' => 'Nombre borrado',
+        'pending' => [
+            'column' => 'Pendiente de borrarse',
+            'on' => 'Este nombre se borrará el :date.',
+            'no_end' => 'Este nombre está pendiente de borrarse: el plazo cuenta desde la fecha de fin, que falta.',
+            'unknown' => 'Este nombre se borrará cuando se cumpla el plazo de antiguos socios.',
+            'decides' => 'Esta fecha decide cuándo se borra el nombre, y no se puede deshacer.',
+        ],
+        'erase_now' => [
+            'label' => 'Entiendo que el nombre se borrará y no se puede recuperar',
+            'helper' => 'Con esta fecha de fin, el plazo ya está cumplido: el nombre se borrará en la próxima pasada diaria.',
+        ],
+        'somebody_elses' => [
+            'label' => 'El nombre es de otra persona',
+            'helper' => 'Márcalo solo si cambias el titular del cargo: el nombre nuevo no se borrará. Para corregir una errata, déjalo sin marcar.',
+            'same_name' => 'Escribe el nombre de la otra persona o desmarca esta casilla.',
+        ],
+        // Read right after «Hasta el <fecha>, si se borrara hoy.»
+        'kept' => 'La asociación conserva el historial de su junta: el nombre se mantiene :count año después de dejar el cargo.|La asociación conserva el historial de su junta: el nombre se mantiene :count años después de dejar el cargo.',
+        'kept_while_held' => 'Es la fecha más temprana posible, la que tocaría si dejara hoy el cargo. La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y :count año después de dejarlo.|Es la fecha más temprana posible, la que tocaría si dejara hoy el cargo. La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y :count años después de dejarlo.',
+    ],
+];
