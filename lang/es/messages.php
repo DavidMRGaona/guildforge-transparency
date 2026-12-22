@@ -408,11 +408,10 @@ return [
                 'notice_rejected' => 'La junta ha rechazado tu solicitud del documento «:document»',
                 'mail' => [
                     'subject' => 'La junta ha respondido a tu solicitud',
-                    'greeting' => 'Hola, :name',
                     'body_granted' => 'La junta ha atendido tu solicitud del documento «:document».',
                     'body_rejected' => 'La junta ha rechazado tu solicitud del documento «:document».',
                     'hint' => 'Puedes leer su respuesta por escrito en el portal de transparencia. El correo no lleva ficheros.',
-                    'action' => 'Abrir el portal',
+                    'former_member_hint' => 'Como ya no eres socio, no puedes abrir el portal de transparencia. El correo no lleva ficheros. Esta es la respuesta de la junta:',
                 ],
             ],
         ],
@@ -440,7 +439,7 @@ return [
                 'rejected' => 'Rechazada',
             ],
             'actions' => [
-                'close_description' => 'La respuesta se guarda y el socio la lee en el portal; se le avisa de que la has cerrado. Después, la respuesta no se puede cambiar ni la solicitud volver a abrirse. El portal no envía ficheros: si procede, publica el documento o entrégalo por otra vía.',
+                'close_description' => 'La respuesta se guarda y el socio la lee en el portal. Se le avisa de que la has cerrado. Quien ya no sea socio la recibe por correo. Después, la respuesta no se puede cambiar ni la solicitud volver a abrirse. El portal no envía ficheros: si procede, publica el documento o entrégalo por otra vía.',
                 'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse',
                 'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza.',
                 'closed' => 'Solicitud cerrada',
@@ -498,6 +497,7 @@ return [
                     'body_accepted' => 'La junta ha aceptado tu propuesta para el orden del día: «:point».',
                     'body_rejected' => 'La junta ha rechazado tu propuesta para el orden del día: «:point».',
                     'hint' => 'Puedes leer su respuesta por escrito en el portal de transparencia.',
+                    'former_member_hint' => 'Como ya no eres socio, no puedes abrir el portal de transparencia. Esta es la respuesta de la junta:',
                 ],
             ],
         ],
@@ -526,7 +526,7 @@ return [
             ],
             'actions' => [
                 'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la propuesta volver a abrirse',
-                'response_helper' => 'Texto sin formato. El socio la lee en el portal.',
+                'response_helper' => 'Texto sin formato. El socio la lee en el portal. Quien ya no lo sea, en el correo.',
                 'response_empty' => 'Escribe una respuesta con texto.',
                 'closed' => 'Propuesta cerrada',
                 'gone' => 'Esta propuesta ya no existe: la cuenta que la hizo se ha anonimizado.',
@@ -534,12 +534,12 @@ return [
                 'accepted' => [
                     'label' => 'Aceptar',
                     'heading' => 'Aceptar la propuesta',
-                    'description' => 'Aceptarla no cambia ninguna asamblea: si el punto se va a tratar, añádelo tú al orden del día. El socio recibe un aviso y lee tu respuesta en el portal. Después, la respuesta no se puede cambiar ni la propuesta volver a abrirse.',
+                    'description' => 'Aceptarla no cambia ninguna asamblea: si el punto se va a tratar, añádelo tú al orden del día. El socio recibe un aviso y lee tu respuesta en el portal. Quien ya no sea socio la recibe por correo. Después, la respuesta no se puede cambiar ni la propuesta volver a abrirse.',
                 ],
                 'rejected' => [
                     'label' => 'Rechazar',
                     'heading' => 'Rechazar la propuesta',
-                    'description' => 'El socio recibe un aviso y lee tu respuesta en el portal. Después, la respuesta no se puede cambiar ni la propuesta volver a abrirse.',
+                    'description' => 'El socio recibe un aviso y lee tu respuesta en el portal. Quien ya no sea socio la recibe por correo. Después, la respuesta no se puede cambiar ni la propuesta volver a abrirse.',
                 ],
             ],
         ],
@@ -733,6 +733,11 @@ return [
         ],
         'greeting' => 'Hola, :name',
         'open' => 'Abrir el portal',
+        // Kept short: the bell shows a couple of lines under the title
+        'former_member' => [
+            'bell' => 'Su respuesta va en el correo. Si no te llega, pídesela a la junta.',
+            'bell_without_mail' => 'Tienes este correo desactivado: pide la respuesta a la junta.',
+        ],
         'categories' => [
             'documents' => [
                 'label' => 'Documentos y normas publicados',

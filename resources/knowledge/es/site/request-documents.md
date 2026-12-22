@@ -29,7 +29,7 @@ La solicitud aparece en **Tus solicitudes** como **Pendiente**, y la junta recib
 
 Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus solicitudes**, debajo de lo que pediste, en **Respuesta de la junta**.
 
-Si dejas de ser socio antes de que conteste, te llega el aviso, pero no puedes abrir el portal: pide la respuesta a la junta.
+Si dejas de ser socio antes de que conteste, no podrás abrir el portal, pero te llegará la respuesta completa por correo. Si tienes desactivado el correo de **Solicitudes de documentación**, pídesela a la junta.
 
 | Estado | Qué significa |
 |---|---|

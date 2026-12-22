@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Notifications;
 
-use App\Application\Authorization\Services\AssociationMembersAmongInterface;
-use App\Application\Impersonation\Services\ImpersonationContextInterface;
 use App\Application\Mail\Contracts\HasMailCategory;
 use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
-use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,13 +20,8 @@ use Illuminate\Notifications\Notification;
  */
 abstract class MemberNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
+    use ChecksTheAccountAtDelivery;
     use Queueable;
-
-    /** Each delivery to an account is on its own once queued: it is tried for about two hours */
-    public int $tries = 6;
-
-    /** @var list<int> seconds */
-    public array $backoff = [60, 300, 900, 1800, 3600];
 
     /**
      * What it tells still stands now: members would find it in the portal. Read again on each call.
@@ -38,15 +30,7 @@ abstract class MemberNotification extends Notification implements HasMailCategor
 
     final public function shouldSend(object $notifiable, string $channel): bool
     {
-        if (! $notifiable instanceof UserModel || $notifiable->trashed() || $notifiable->anonymized_at !== null || $notifiable->isBot()) {
-            return false;
-        }
-
-        $id = strtolower((string) $notifiable->id);
-
-        return ! app(ImpersonationContextInterface::class)->isActive()
-            && $this->stillStands()
-            && isset(app(AssociationMembersAmongInterface::class)->among([$id])[$id]);
+        return $this->mayBeTold($notifiable) && $this->stillStands() && $this->isMember($notifiable);
     }
 
     /**

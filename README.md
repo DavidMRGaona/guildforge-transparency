@@ -128,7 +128,7 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 
 Con «Pedir documentación», un socio pide a la junta un documento que no está publicado y dice para qué lo necesita. Cada socio ve solo las suyas, con un límite de 5 por hora y 20 al día por cuenta.
 
-En *Asociación → Transparencia → Solicitudes de documentación*, quien gestiona el portal responde a lo que piden los socios con «Atender» o «Rechazar», siempre con un texto que el socio lee en el portal. Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
+En *Asociación → Transparencia → Solicitudes de documentación*, quien gestiona el portal responde a lo que piden los socios con «Atender» o «Rechazar», siempre con un texto que el socio lee en el portal (quien ya no lo sea, en el correo). Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
 
 ## Propuestas para el orden del día
 
@@ -142,7 +142,7 @@ Con «Recibir propuestas de los socios» encendido en los ajustes, cada socio pu
 - **Qué se escribe**: el punto, en una línea y con el máximo de un punto del orden del día (300 caracteres), y el motivo (1000). Es texto sin formato, limpiado en el servidor. Límite de 5 propuestas por hora y 20 al día por cuenta, aparte del de las solicitudes.
 - **Respuesta**: en *Asociación → Transparencia → Propuestas*, quien gestiona el portal acepta o rechaza cada una con una respuesta escrita y una casilla obligatoria. Es definitivo, y si dos personas cierran la misma, gana la primera. Aceptarla no cambia ninguna asamblea: el punto se añade a mano al orden del día, y el diálogo lo recuerda.
 - **Quién la ve**: quien la hizo, en el portal, y quien gestiona el portal, en el panel. Nadie más. No sale en la búsqueda del sitio ni dice a quien la hizo quién le respondió.
-- **Avisos**: en la campana y por correo, a quien gestiona el portal cuando llega y a quien la hizo cuando se cierra, sin el motivo ni la respuesta. Quien gestiona el portal no recibe aviso de las suyas. Tienen su propio interruptor en los ajustes de la cuenta, que ve siempre quien gestiona el portal, los socios mientras se reciben propuestas y quien haya hecho alguna, aunque ya no sea socio o el interruptor esté apagado: sin él, el enlace de baja de ese correo no funcionaría. Al cerrarla, los avisos de los demás quedan leídos.
+- **Avisos**: en la campana y por correo, a quien gestiona el portal cuando llega y a quien la hizo cuando se cierra, sin el motivo ni la respuesta (salvo a quien ya no es socio, ver "Avisos a los socios"). Quien gestiona el portal no recibe aviso de las suyas. Tienen su propio interruptor en los ajustes de la cuenta, que ve siempre quien gestiona el portal, los socios mientras se reciben propuestas y quien haya hecho alguna, aunque ya no sea socio o el interruptor esté apagado: sin él, el enlace de baja de ese correo no funcionaría. Al cerrarla, los avisos de los demás quedan leídos.
 - **Con el interruptor apagado** el servidor no admite propuestas nuevas, y quien ya hizo alguna la sigue viendo con su respuesta.
 
 ## Junta directiva
@@ -161,6 +161,12 @@ Los avisos llegan a la campana y por correo, cada tipo con su interruptor en los
 - «Convocatoria de asambleas»: la campana y el correo, activos por defecto. No sustituye a la convocatoria que marquen los estatutos, y el correo lo dice.
 - «Solicitudes de documentación»: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio pide un documento, y a quien lo pidió cuando la junta responde. Quien gestiona el portal no recibe aviso de lo que pide. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
 - «Propuestas para el orden del día»: la campana y el correo, activos por defecto (ver su apartado).
+
+El aviso de que la junta ha respondido a una solicitud o a una propuesta enlaza al portal y no lleva la respuesta. El portal sigue cerrado a quien no es socio, así que a quien ha dejado de serlo le llega de otra forma:
+
+- El correo trae la respuesta entera, como texto sin formato, y no enlaza al portal. Se lee de la base de datos al entregarlo: nunca espera en la cola.
+- La campana le lleva a sus avisos y le dice que la respuesta va en el correo o, si tiene ese correo desactivado, que se la pida a la junta.
+- Si es socio o no se pregunta al core en cada entrega. Si no se puede saber, no sale nada y se reintenta durante unas dos horas. Agotados los intentos, la entrega queda entre los trabajos fallidos, cifrada, y la respuesta sigue guardada.
 
 Qué se avisa y cuándo:
 
