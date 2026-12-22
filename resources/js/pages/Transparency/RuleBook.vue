@@ -144,8 +144,14 @@ const indentClasses = ['ps-0', 'ps-3', 'ps-6', 'ps-9'];
 /** The versions that need a warning */
 const bandClasses: Record<Exclude<RuleVersionSummary['status'], 'in_force'>, string> = {
     proposed: 'bg-warning-bg',
-    repealed: 'bg-muted',
+    // Grey on the header's own grey would go unnoticed
+    repealed: 'border border-[var(--color-text-muted)] bg-muted',
 };
+
+/** One version is nothing to choose from, unless the page shows none: a repealed one alone */
+const offersVersions = computed(
+    () => props.book.versions.length > (props.book.current === null ? 0 : 1)
+);
 
 /** When the version shown was approved and put in the register, as sentences; empty with neither */
 const shownDates = computed<string>(() => {
@@ -341,10 +347,10 @@ const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
                         </nav>
                     </details>
 
-                    <!-- Outside what folds, so it is right under a folded index; from `lg` on both
-                         are always in view and each one scrolls on its own -->
+                    <!-- Outside what folds, so it is right under a folded index; from `lg` on each one
+                         scrolls on its own, so a long index never pushes this one away -->
                     <div
-                        v-if="book.versions.length > 1"
+                        v-if="offersVersions"
                         class="rounded-lg bg-surface p-4 shadow-sm lg:max-h-[35vh] lg:shrink-0 lg:overflow-y-auto dark:shadow-depth"
                     >
                         <h2 class="font-semibold text-base-primary">

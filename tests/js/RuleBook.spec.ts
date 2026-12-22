@@ -232,6 +232,19 @@ describe('Transparency/RuleBook', () => {
         expect(band.find('[data-testid="transparency-rules-read-in-force"]').exists()).toBe(true);
     });
 
+    it('offers the only version when it is repealed and the page shows none', () => {
+        const wrapper = mountPage(
+            book({ versions: [repealed], current: null, isDefault: false, articles: [] })
+        );
+
+        expect(wrapper.find('[data-testid="transparency-rules-empty"]').exists()).toBe(true);
+        const links = wrapper.get('[data-testid="transparency-rules-versions"]').findAll('a');
+        expect(links.map((link) => link.attributes('href'))).toEqual([
+            `/transparencia/estatutos?version=${repealed.id}`,
+        ]);
+        expect(links[0]?.text()).toContain('Estatutos de 2010');
+    });
+
     it('offers no version in force when there is none', () => {
         const wrapper = mountPage(
             book({ versions: [proposal, repealed], current: proposal, isDefault: true })

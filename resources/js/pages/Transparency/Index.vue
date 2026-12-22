@@ -110,7 +110,7 @@ const { t } = useI18n();
             <section
                 v-if="introduction.length > 0"
                 aria-labelledby="transparency-introduction-title"
-                class="rounded-lg bg-surface p-4 shadow-sm sm:p-6 md:flex md:items-baseline md:justify-between md:gap-x-8 dark:shadow-depth"
+                class="rounded-lg bg-surface p-4 shadow-sm sm:p-6 lg:flex lg:items-baseline lg:justify-between lg:gap-x-8 dark:shadow-depth"
                 data-testid="transparency-introduction"
             >
                 <h2 id="transparency-introduction-title" class="sr-only">
@@ -120,11 +120,11 @@ const { t } = useI18n();
                     :lines="introduction"
                     class="min-w-0 max-w-3xl break-words text-base leading-relaxed text-base-secondary"
                 />
-                <!-- After the text on a phone, where it would push it down; beside it with room -->
+                <!-- After the text where it would leave it too narrow; beside it with room -->
                 <BlockUpdated
                     v-if="updates.introduction"
                     :day="updates.introduction"
-                    class="shrink-0 max-md:mt-4"
+                    class="shrink-0 max-lg:mt-4"
                 />
             </section>
 
