@@ -94,7 +94,7 @@ final class TransparencySettings extends Page implements HasForms
                     ->schema([
                         ...array_map(static fn (PortalBlock $block): Toggle => Toggle::make($block->settingKey())
                             ->label($block->label())
-                            ->helperText($block === PortalBlock::Requests ? __('transparency::messages.settings.helpers.requests') : null), PortalBlock::cases()),
+                            ->helperText($block === PortalBlock::Requests ? (string) __('transparency::messages.settings.helpers.requests') : null), PortalBlock::cases()),
                     ])
                     ->columns(['sm' => 2]),
 
@@ -114,7 +114,7 @@ final class TransparencySettings extends Page implements HasForms
                         Section::make(__('transparency::messages.settings.legal.title'))
                             ->description(__('transparency::messages.settings.legal.where'))
                             ->secondary()
-                            ->schema(array_map(self::legalFact(...), app(AssociationFactsInterface::class)->legalFacts()))
+                            ->schema(array_map($this->legalFact(...), app(AssociationFactsInterface::class)->legalFacts()))
                             ->footerActions([
                                 Action::make('legalTexts')
                                     ->label(__('transparency::messages.settings.legal.open'))
@@ -204,13 +204,13 @@ final class TransparencySettings extends Page implements HasForms
         ];
     }
 
-    private static function legalFact(LegalFactDTO $legal): TextEntry
+    private function legalFact(LegalFactDTO $legal): TextEntry
     {
         return TextEntry::make('legal_'.$legal->fact->value)
             ->label($legal->fact->label())
             ->state($legal->isEmpty() ? null : $legal->value)
             ->placeholder(__('transparency::messages.settings.legal.empty'))
-            ->helperText($legal->isExample() ? __('transparency::messages.settings.legal.example') : null);
+            ->helperText($legal->isExample() ? (string) __('transparency::messages.settings.legal.example') : null);
     }
 
     /**

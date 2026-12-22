@@ -60,10 +60,12 @@ final class ListHeadingsTest extends ModuleTestCase
         $this->registerOnAdminPanel([TransparencyDocumentResource::class, BoardMemberResource::class]);
         $this->actingAsPanelAdmin();
 
-        $documents = Livewire::test(ListTransparencyDocuments::class)->instance()->getTable();
-        $board = Livewire::test(ListBoardMembers::class)->instance()->getTable();
+        $documents = Livewire::test(ListTransparencyDocuments::class)->instance();
+        $board = Livewire::test(ListBoardMembers::class)->instance();
+        $this->assertInstanceOf(ListTransparencyDocuments::class, $documents);
+        $this->assertInstanceOf(ListBoardMembers::class, $board);
 
-        $this->assertSame('Fecha', $documents->getColumn('document_date')?->getLabel());
-        $this->assertSame('Nombre', $board->getColumn('display_name')?->getLabel());
+        $this->assertSame('Fecha', $documents->getTable()->getColumn('document_date')?->getLabel());
+        $this->assertSame('Nombre', $board->getTable()->getColumn('display_name')?->getLabel());
     }
 }

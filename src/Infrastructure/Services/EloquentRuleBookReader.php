@@ -47,7 +47,7 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
                 approvedOn: $inForce?->approved_on?->format('Y-m-d'),
                 registeredOn: $inForce?->registered_on?->format('Y-m-d'),
                 proposedForAssemblyOn: $proposal?->assembly_on?->format('Y-m-d'),
-                copyUrl: $inForce instanceof RuleVersionModel ? self::copyUrl($inForce) : null,
+                copyUrl: $inForce instanceof RuleVersionModel ? $this->copyUrl($inForce) : null,
                 updatedOn: $this->updateDay->of($inForce?->visible_changed_at, $proposal?->visible_changed_at),
             );
         }, RuleKind::cases());
@@ -106,7 +106,7 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
             approvedOn: $version->approved_on?->format('Y-m-d'),
             registeredOn: $version->registered_on?->format('Y-m-d'),
             repealedOn: $version->repealed_on?->format('Y-m-d'),
-            copyUrl: self::copyUrl($version),
+            copyUrl: $this->copyUrl($version),
         );
     }
 
@@ -137,7 +137,7 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
         );
     }
 
-    private static function copyUrl(RuleVersionModel $version): ?string
+    private function copyUrl(RuleVersionModel $version): ?string
     {
         return $version->copy_path === null || $version->status === RuleVersionStatus::Proposed ? null : route('transparency.rules.copy', ['version' => $version->id], false);
     }
