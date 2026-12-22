@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Application\Services;
+
+use Modules\Transparency\Domain\Notices\Publication;
+
+/**
+ * Telling the members about what is published for them: each document and each version of the rules
+ * once, ten minutes after the last thing published, all in one notice (NoticeWait). Called inside
+ * the transaction of the save it is about, so a rolled back one tells nothing.
+ */
+interface PublicationNoticesInterface
+{
+    /**
+     * Something became readable by the members. Nothing happens when they were told of it before,
+     * nor while impersonating.
+     *
+     * @param  bool  $silently  it counts as told, and nobody is
+     */
+    public function published(Publication $publication, bool $silently = false): void;
+
+    /**
+     * Something is deleted: the notices that named it go with it, and nothing remembers it.
+     */
+    public function forget(Publication ...$publications): void;
+}

@@ -16,6 +16,7 @@ use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Filament\Support\DocumentFormData;
+use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
 final class EditTransparencyDocument extends EditRecord
@@ -54,6 +55,7 @@ final class EditTransparencyDocument extends EditRecord
                 (string) $record->getKey(),
                 DocumentFormData::toDto($data),
                 DocumentFormData::uploadedPath($data['file'] ?? null),
+                SilentNotice::isTicked($this->data),
             );
         } catch (PrivateFileRefusedException|PrivateFileUnavailableException $exception) {
             throw DocumentFormData::fileError($exception);

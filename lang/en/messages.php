@@ -610,4 +610,86 @@ return [
             ],
         ],
     ],
+
+    'notices' => [
+        'silent' => [
+            'publish' => [
+                'label' => 'Publish without telling the members',
+                'helper' => 'Members get a notice about ten minutes after something is published for the first time. With the box ticked nobody gets one, not later either.',
+            ],
+            'assembly' => [
+                'label' => 'Save without telling the members',
+                'helper' => 'When an assembly is called or its date, time or place changes, members get a notice about ten minutes after the last change. It does not replace the call the statutes require.',
+            ],
+            'cancel' => [
+                'label' => 'Cancel without telling the members',
+                'helper' => 'With the box unticked, if members already got the notice of the call, they get another one saying that it will not be held.',
+            ],
+            'delete' => [
+                'label' => 'Delete without telling the members',
+                'helper' => 'With the box unticked, if members already got the notice of the call, they get another one saying that it will not be held.',
+            ],
+        ],
+        'greeting' => 'Hello, :name',
+        'open' => 'Open the portal',
+        'categories' => [
+            'documents' => [
+                'label' => 'Published documents and rules',
+                'description' => 'A notice to the members when a document or a proposal of the statutes or the internal rules is published, or a new version comes into force.',
+            ],
+            'assemblies' => [
+                'label' => 'Calls of assemblies',
+                'description' => 'A notice to the members when an assembly is called, its date, time or place changes, or it is cancelled. It does not replace the call the statutes require.',
+            ],
+        ],
+        'publications' => [
+            'subject_type' => 'Notice of publications',
+            'one' => 'New in the transparency portal: :title',
+            'many' => '{1} One new thing in the transparency portal|[0,*] :count new things in the transparency portal',
+            'grouped' => ':count notices of new things in the transparency portal',
+            'kinds' => [
+                'proposed' => [
+                    'statutes' => 'Proposed statutes',
+                    'internal_rules' => 'Proposed internal rules',
+                ],
+                'in_force' => [
+                    'statutes' => 'Statutes in force',
+                    'internal_rules' => 'Internal rules in force',
+                ],
+            ],
+            'mail' => [
+                'intro' => '{1} The board has published this for the members:|[0,*] The board has published these for the members:',
+                'more' => '{1} And one more.|[2,*] And :count more.',
+                'hint' => 'You will find it in the transparency portal. This mail carries no files.',
+            ],
+        ],
+        'assemblies' => [
+            'subject_type' => 'Assembly',
+            'name' => ':title of :date',
+            'title' => [
+                'called' => 'Called: :assembly',
+                'changed' => 'Changed: :assembly',
+                'cancelled' => 'Cancelled: :assembly',
+            ],
+            'intro' => [
+                'called' => 'An assembly of the association has been called.',
+                'changed' => 'An assembly already called has changed.',
+                'cancelled' => 'This assembly has been cancelled: it will not be held on that date.',
+            ],
+            'kind' => 'Kind',
+            'held_at' => 'Date and time',
+            'place' => 'Place',
+            'online' => 'Online',
+            'online_too' => ', and also online',
+            'link' => 'Link to attend online',
+            'link_changes' => [
+                'added' => 'you can now attend online too',
+                'removed' => 'you can no longer attend online',
+                'replaced' => 'it has changed',
+            ],
+            'change' => ':before → :after',
+            'hint' => 'The agenda and the link to attend online, if there is one, are in the transparency portal.',
+            'not_the_call' => 'This notice does not replace the call the statutes require.',
+        ],
+    ],
 ];

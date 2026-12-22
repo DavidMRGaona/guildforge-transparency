@@ -12,8 +12,10 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
+use Modules\Transparency\Domain\Notices\AssemblyPlan;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVisibleChanges;
 
 /**
@@ -82,6 +84,18 @@ final class AssemblyModel extends Model
                 $assembly->schedule_sequence += 1;
             }
         });
+    }
+
+    /** What members are told of it when it changes */
+    public function plan(): AssemblyPlan
+    {
+        return new AssemblyPlan(
+            $this->kind,
+            $this->held_at->toDateTimeImmutable(),
+            AssemblyRules::place($this->place),
+            AssemblyRules::onlineUrl($this->online_url),
+            $this->status,
+        );
     }
 
     /**

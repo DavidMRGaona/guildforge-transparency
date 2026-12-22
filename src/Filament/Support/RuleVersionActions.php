@@ -49,6 +49,7 @@ final class RuleVersionActions
             ->modalSubmitActionLabel(self::text('propose.submit'))
             ->schema([
                 RuleVersionResource::datePicker('assembly_on')->helperText(RuleVersionResource::text('helpers.assembly_on'))->required(),
+                SilentNotice::box('publish'),
             ])
             ->action(static fn (RuleVersionModel $record, array $data, Action $action, Component $livewire) => self::run(
                 $action,
@@ -56,7 +57,7 @@ final class RuleVersionActions
                 $record,
                 self::text('propose.done'),
                 static function (RuleVersionServiceInterface $service) use ($record, $data): void {
-                    $service->propose($record->id, self::date($data['assembly_on']));
+                    $service->propose($record->id, self::date($data['assembly_on']), SilentNotice::isTicked($data));
                 },
             ));
     }
@@ -105,6 +106,7 @@ final class RuleVersionActions
             ->schema(static fn (RuleVersionModel $record): array => [
                 RuleVersionResource::datePicker('approved_on')->required(),
                 ...($record->kind->isRegistered() ? [RuleVersionResource::datePicker('registered_on')->helperText(RuleVersionResource::text('helpers.registered_on'))] : []),
+                SilentNotice::box('publish'),
                 self::confirmation(),
             ])
             ->action(static fn (RuleVersionModel $record, array $data, Action $action, Component $livewire) => self::run(
@@ -113,7 +115,12 @@ final class RuleVersionActions
                 $record,
                 self::text('bring_into_force.done'),
                 static function (RuleVersionServiceInterface $service) use ($record, $data): void {
-                    $service->bringIntoForce($record->id, self::date($data['approved_on']), self::optionalDate($data['registered_on'] ?? null));
+                    $service->bringIntoForce(
+                        $record->id,
+                        self::date($data['approved_on']),
+                        self::optionalDate($data['registered_on'] ?? null),
+                        SilentNotice::isTicked($data),
+                    );
                 },
             ));
     }

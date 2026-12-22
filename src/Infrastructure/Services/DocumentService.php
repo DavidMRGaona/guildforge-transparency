@@ -13,13 +13,17 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Application\Services\PublicationNoticesInterface;
 use Modules\Transparency\Domain\DocumentRules;
+use Modules\Transparency\Domain\Enums\AnnouncedThing;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentRefusal;
+use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\MinutesApproval;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
+use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Throwable;
@@ -29,25 +33,29 @@ final readonly class DocumentService implements DocumentServiceInterface
     public function __construct(
         private PrivateFileStoreInterface $store,
         private TimezoneServiceInterface $timezone,
+        private PublicationNoticesInterface $notices,
     ) {}
 
-    public function create(DocumentDataDTO $data, string $localFile): string
+    public function create(DocumentDataDTO $data, string $localFile, bool $silently = false): string
     {
         $this->assertAssemblyExists($data->assemblyId);
         $stored = $this->storeFile($localFile);
 
         try {
-            $document = TransparencyDocumentModel::query()->create([...$this->attributes($data), ...$this->fileAttributes($stored)]);
+            return DB::transaction(function () use ($data, $stored, $silently): string {
+                $document = TransparencyDocumentModel::query()->create([...$this->attributes($data), ...$this->fileAttributes($stored)]);
+                $this->announce($document, $silently);
+
+                return $document->id;
+            });
         } catch (Throwable $exception) {
             $this->releaseOrphan($stored);
 
             throw $exception;
         }
-
-        return $document->id;
     }
 
-    public function update(string $id, DocumentDataDTO $data, ?string $localFile = null): void
+    public function update(string $id, DocumentDataDTO $data, ?string $localFile = null, bool $silently = false): void
     {
         // Before storing anything: a document deleted or approved meanwhile must not leave a file behind
         $current = $this->find($id);
@@ -60,7 +68,7 @@ final readonly class DocumentService implements DocumentServiceInterface
         $stored = $localFile !== null ? $this->storeFile($localFile) : null;
 
         try {
-            DB::transaction(function () use ($id, $data, $stored): void {
+            DB::transaction(function () use ($id, $data, $stored, $silently): void {
                 $document = $this->find($id, lock: true);
                 // Again under the lock: it may have been approved since the first look
                 $this->assertChangeAllowed($document, $data, $stored instanceof StoredPrivateFileDTO);
@@ -72,6 +80,10 @@ final readonly class DocumentService implements DocumentServiceInterface
                 }
 
                 $document->save();
+
+                if ($document->wasChanged('status')) {
+                    $this->announce($document, $silently);
+                }
 
                 if ($stored instanceof StoredPrivateFileDTO && $previous !== $stored->path) {
                     $this->store->release($previous);
@@ -92,6 +104,7 @@ final readonly class DocumentService implements DocumentServiceInterface
             $document = $this->find($id, lock: true);
             $path = $document->file_path;
             $document->delete();
+            $this->notices->forget(new Publication(AnnouncedThing::Document, $document->id));
             $this->store->release($path);
         });
     }
@@ -145,6 +158,16 @@ final readonly class DocumentService implements DocumentServiceInterface
 
         if ($changed === 0) {
             throw new DocumentRefusedException(DocumentRefusal::NotApproved);
+        }
+    }
+
+    /**
+     * Members are told of a document the first time it is published
+     */
+    private function announce(TransparencyDocumentModel $document, bool $silently): void
+    {
+        if ($document->status === DocumentStatus::Published) {
+            $this->notices->published(new Publication(AnnouncedThing::Document, $document->id), $silently);
         }
     }
 

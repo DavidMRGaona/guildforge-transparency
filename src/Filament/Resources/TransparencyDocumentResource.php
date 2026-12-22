@@ -51,6 +51,7 @@ use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\C
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\EditTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\ListTransparencyDocuments;
 use Modules\Transparency\Filament\Support\FileSize;
+use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
@@ -177,7 +178,11 @@ final class TransparencyDocumentResource extends BaseResource
                         ->default(DocumentStatus::Draft->value)
                         ->inline()
                         ->required()
+                        ->live()
                         ->columnSpanFull(),
+
+                    SilentNotice::boxInForm('publish')
+                        ->visible(static fn (Get $get, ?TransparencyDocumentModel $record): bool => self::isPublished($get('status')) && ! self::isPublished($record?->status)),
                 ]),
 
             Section::make(self::text('sections.file'))
@@ -522,6 +527,11 @@ final class TransparencyDocumentResource extends BaseResource
     private static function isApproved(?TransparencyDocumentModel $record): bool
     {
         return $record?->approval() === MinutesApproval::Approved;
+    }
+
+    private static function isPublished(mixed $status): bool
+    {
+        return $status === DocumentStatus::Published || $status === DocumentStatus::Published->value;
     }
 
     private static function isMinutes(mixed $type): bool

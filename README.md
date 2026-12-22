@@ -66,8 +66,24 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 - Desconvocar es una acción aparte con confirmación y casilla obligatoria; el formulario no desconvoca. Una asamblea desconvocada se puede volver a convocar desde su formulario. Borrar también pide la casilla.
 - En `/transparencia`, tras las normas, el bloque «Próxima asamblea» muestra las asambleas convocadas del primer día que tenga alguna desde hoy (en la zona del sitio), ordenadas por hora: normalmente una, a veces una ordinaria y a continuación una extraordinaria. De cada una enseña fecha y hora, lugar o enlace, orden del día, la convocatoria solo si sigue siendo una convocatoria publicada y «Añadir al calendario» (Google, Outlook y un fichero `.ics`). Sin asamblea convocada, el bloque no aparece.
 - El fichero `.ics` (`/transparencia/asambleas/{id}/calendario.ics`) es solo para socios, solo de asambleas convocadas y nunca se guarda en caché. Las asambleas no aparecen en el calendario público.
-- El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora o lugar, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre; los avisos a los socios (#10) lo cubrirán.
+- El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora o lugar, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre; el aviso a los socios le dice que no se celebra.
 
+## Avisos a los socios
+
+Los socios reciben avisos en la campana y por correo, cada tipo con su interruptor en los ajustes de la cuenta:
+
+- «Documentos y normas publicados»: la campana, activa por defecto; el correo, apagado hasta que cada persona lo encienda, con la opción de recibirlo en el resumen diario.
+- «Convocatoria de asambleas»: la campana y el correo, activos por defecto. No sustituye a la convocatoria que marquen los estatutos, y el correo lo dice.
+
+Qué se avisa y cuándo:
+
+- **Documentos y normas**: la primera vez que se publica un documento, al publicar una propuesta de estatutos o normas y al entrar en vigor una versión. El aviso sale diez minutos después de la última publicación (una hora después de la primera, como mucho) y reúne todo lo publicado en ese rato. Lo que se despublica, se retira o se borra antes de salir se queda fuera, y si no queda nada no hay aviso. Como nadie llegó a enterarse, si se publica de nuevo sí se avisa. Despublicar y volver a publicar algo ya avisado no avisa otra vez, y registrar una versión ya derogada tampoco.
+- **Asambleas**: al convocar, al cambiar la fecha, la hora o el lugar y al desconvocar. Sale diez minutos después del último cambio y cuenta solo cómo ha quedado: convocar y desconvocar en ese rato no avisa de nada. Borrar una asamblea por celebrar que los socios ya conocen se avisa como desconvocatoria. Una asamblea ya pasada no avisa nunca.
+- El aviso dice el tipo y el título, o el tipo, la fecha, el lugar y lo que ha cambiado, y enlaza a `/transparencia`. Nunca lleva ficheros, ni la dirección de una descarga, ni el enlace para asistir en línea.
+- **Sin avisar**: al publicar, convocar, cambiar, desconvocar o borrar hay una casilla para no avisar. Lo guardado así cuenta como ya avisado y queda en el registro de la aplicación, solo con ids.
+- Un bloque oculto en los ajustes no genera avisos. Las normas no se pueden ocultar, así que siempre avisan.
+- Los reciben quienes son socios en el momento del envío, según el core, por lotes y en cola; al entregar cada aviso se comprueba otra vez que la persona sigue siendo socia y que lo anunciado sigue visible. Si no se puede saber quién es socio no se envía nada y se reintenta.
+- Al borrar un documento, una propuesta o una asamblea se borran también los avisos que los nombraban. Si un aviso reunía varias publicaciones, se borra entero. Se conserva solo el que dice que una asamblea está desconvocada.
 
 ## Subvenciones
 

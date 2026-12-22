@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Domain\Notices;
+
+use DateTimeImmutable;
+use Modules\Transparency\Domain\Enums\AssemblyKind;
+use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
+use Modules\Transparency\Domain\Enums\AssemblyPlanField;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
+
+/**
+ * An assembly as far as whoever attends is concerned: whether it is called, when and where. The
+ * one members last heard of is kept, and what they are told is the difference with the one there
+ * is now, however many edits there were between the two.
+ */
+final readonly class AssemblyPlan
+{
+    public function __construct(
+        public AssemblyKind $kind,
+        public DateTimeImmutable $heldAt,
+        public ?string $place,
+        public ?string $onlineUrl,
+        public AssemblyStatus $status,
+    ) {}
+
+    /**
+     * What members have to be told; null when nothing.
+     *
+     * @param  self|null  $announced  the plan they last heard of; null when they never heard of it
+     */
+    public function noticeSince(?self $announced): ?AssemblyNoticeKind
+    {
+        $wasCalled = $announced?->status === AssemblyStatus::Called;
+
+        return match ($this->status) {
+            AssemblyStatus::Held => null,
+            AssemblyStatus::Cancelled => $wasCalled ? AssemblyNoticeKind::Cancelled : null,
+            AssemblyStatus::Called => match (true) {
+                ! $announced instanceof self || ! $wasCalled => AssemblyNoticeKind::Called,
+                $this->changesFrom($announced) !== [] => AssemblyNoticeKind::Changed,
+                default => null,
+            },
+        };
+    }
+
+    /**
+     * What is different from $before, in the order notices list it. Instants are compared to the
+     * minute, as they are written.
+     *
+     * @return list<AssemblyPlanField>
+     */
+    public function changesFrom(self $before): array
+    {
+        return array_values(array_filter(AssemblyPlanField::cases(), fn (AssemblyPlanField $field): bool => match ($field) {
+            AssemblyPlanField::HeldAt => intdiv($this->heldAt->getTimestamp(), 60) !== intdiv($before->heldAt->getTimestamp(), 60),
+            AssemblyPlanField::Place => $this->place !== $before->place,
+            AssemblyPlanField::OnlineUrl => $this->onlineUrl !== $before->onlineUrl,
+        }));
+    }
+
+    /** It has started, or it is over */
+    public function isPast(DateTimeImmutable $now): bool
+    {
+        return $this->heldAt <= $now;
+    }
+
+    public function cancelled(): self
+    {
+        return new self($this->kind, $this->heldAt, $this->place, $this->onlineUrl, AssemblyStatus::Cancelled);
+    }
+}
