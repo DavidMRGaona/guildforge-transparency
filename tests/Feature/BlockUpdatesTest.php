@@ -14,6 +14,7 @@ use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\RequestStatus;
@@ -98,7 +99,7 @@ final class BlockUpdatesTest extends ModuleTestCase
         $assembly = $this->assembly(['status' => 'held', 'held_at' => '2026-03-15 18:00:00']);
         $this->on('2027-02-01');
 
-        // The assembly whose session the minutes record is not in the portal, and saving as it was changes nothing
+        // The list of documents does not say which assembly the minutes record, and saving as it was changes nothing
         $minutes->update(['assembly_id' => $assembly->id]);
         $minutes->update(['title' => $minutes->title, 'document_date' => '2026-03-15']);
 
@@ -262,6 +263,107 @@ final class BlockUpdatesTest extends ModuleTestCase
         $this->on('2027-02-05');
         $assembly->update(['place' => 'Casa de cultura']);
         $this->assertSame('2027-02-05', $this->updates()['assembly']);
+    }
+
+    public function test_the_held_assemblies_follow_what_is_shown_of_them(): void
+    {
+        $assembly = $this->assembly(['held_at' => '2026-03-01 18:00:00']);
+        $this->assertArrayNotHasKey('held_assemblies', $this->updates());
+
+        $this->on('2027-02-01');
+        $assembly->update(['status' => AssemblyStatus::Held->value]);
+        $this->assertSame('2027-02-01', $this->updates()['held_assemblies']);
+
+        // The link to attend online is no longer shown, nor are the assemblies not held
+        $this->on('2027-02-02');
+        $assembly->update(['online_url' => 'https://meet.example.org/a']);
+        $this->assembly(['held_at' => '2027-06-01 18:00:00']);
+        $this->assertSame('2027-02-01', $this->updates()['held_assemblies']);
+
+        // An old one counts as much as the latest
+        $this->on('2027-02-03');
+        $this->assembly(['held_at' => '2020-03-01 18:00:00', 'status' => AssemblyStatus::Held->value]);
+        $this->assertSame('2027-02-03', $this->updates()['held_assemblies']);
+
+        $this->on('2027-02-05');
+        $assembly->update(['place' => 'Casa de cultura']);
+        $this->assertSame('2027-02-05', $this->updates()['held_assemblies']);
+    }
+
+    public function test_the_held_assemblies_follow_their_published_minutes(): void
+    {
+        $assembly = $this->assembly(['held_at' => '2026-03-01 18:00:00', 'status' => AssemblyStatus::Held->value]);
+
+        $this->on('2027-02-01');
+        $minutes = $this->document(['status' => DocumentStatus::Draft->value, 'assembly_id' => $assembly->id]);
+        $this->assertSame('2027-01-10', $this->updates()['held_assemblies']);
+
+        $this->on('2027-02-03');
+        $minutes->update(['status' => DocumentStatus::Published->value]);
+        $this->assertSame('2027-02-03', $this->updates()['held_assemblies']);
+
+        $this->on('2027-02-05');
+        app(DocumentServiceInterface::class)->approve($minutes->id, '2027-02-05', null);
+        $this->assertSame('2027-02-05', $this->updates()['held_assemblies']);
+
+        // Taking something away never moves it: what is left changed on the 10th of January
+        $this->on('2027-02-10');
+        $minutes->refresh()->update(['status' => DocumentStatus::Draft->value]);
+        $this->assertSame('2027-01-10', $this->updates()['held_assemblies']);
+    }
+
+    /**
+     * Minutes published before being linked show up in the block that day, and in the list of
+     * documents nothing changes.
+     */
+    public function test_linking_published_minutes_moves_the_held_assembly_they_join_only(): void
+    {
+        $held = ['status' => AssemblyStatus::Held->value];
+        $first = $this->assembly(['held_at' => '2026-03-01 18:00:00', ...$held]);
+        $second = $this->assembly(['held_at' => '2026-04-01 18:00:00', ...$held]);
+        $minutes = $this->document();
+
+        $this->on('2027-02-01');
+        $minutes->update(['assembly_id' => $first->id]);
+        $this->assertSame('2027-02-01', $this->updates()['held_assemblies']);
+        $this->assertSame('2027-01-10', $this->updates()['documents']);
+
+        $this->on('2027-02-03');
+        $minutes->update(['assembly_id' => $second->id]);
+        $this->assertSame('2027-02-03', $second->refresh()->visible_changed_at?->toDateString());
+        $this->assertSame('2027-02-01', $first->refresh()->visible_changed_at?->toDateString());
+
+        $this->on('2027-02-05');
+        $minutes->update(['assembly_id' => null]);
+        $this->assertSame('2027-02-03', $this->updates()['held_assemblies']);
+    }
+
+    public function test_linking_minutes_to_an_assembly_still_called_does_not_move_the_next_assembly(): void
+    {
+        $assembly = $this->assembly();
+        $minutes = $this->document();
+
+        $this->on('2027-02-01');
+        $minutes->update(['assembly_id' => $assembly->id]);
+
+        $this->assertSame('2027-01-10', $this->updates()['assembly']);
+    }
+
+    public function test_taking_a_notice_or_a_resolution_away_does_not_move_the_date(): void
+    {
+        $notice = $this->document(['type' => DocumentType::Notices->value]);
+        $resolution = $this->document(['type' => DocumentType::Other->value]);
+        $next = $this->assembly(['notice_document_id' => $notice->id]);
+        $held = $this->assembly(['held_at' => '2026-03-01 18:00:00', 'status' => AssemblyStatus::Held->value, 'notice_document_id' => $notice->id]);
+        $grant = $this->grant('Ayuntamiento', 2026, 100000, ['resolution_document_id' => $resolution->id]);
+
+        $this->on('2027-02-01');
+        $next->update(['notice_document_id' => null]);
+        $held->update(['notice_document_id' => null]);
+        $grant->update(['resolution_document_id' => null]);
+
+        $updates = $this->updates();
+        $this->assertSame(['2027-01-10', '2027-01-10', '2027-01-10'], [$updates['assembly'], $updates['held_assemblies'], $updates['grants']]);
     }
 
     public function test_the_association_follows_the_facts_shown_wherever_they_are_written(): void

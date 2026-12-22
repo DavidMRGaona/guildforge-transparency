@@ -27,9 +27,12 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Domain\AssemblyRules;
@@ -41,6 +44,7 @@ use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\CreateAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\EditAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblies;
+use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
@@ -67,6 +71,8 @@ final class AssemblyResource extends BaseResource
     protected static ?string $slug = 'asambleas';
 
     public const string CANCEL_ACTION = 'cancelAssembly';
+
+    public const string ADD_MINUTES_ACTION = 'addMinutes';
 
     public static function getNavigationGroup(): string
     {
@@ -201,7 +207,8 @@ final class AssemblyResource extends BaseResource
                         ->inline()
                         ->required()
                         ->live()
-                        ->in(static fn (?AssemblyModel $record): array => array_keys(self::statusOptions($record))),
+                        ->in(static fn (?AssemblyModel $record): array => array_keys(self::statusOptions($record)))
+                        ->rules([static fn (Get $get): Closure => self::heldRule($get('held_at'))]),
 
                     SilentNotice::boxInForm('assembly')
                         ->visible(static fn (Get $get): bool => $get('status') === AssemblyStatus::Called || $get('status') === AssemblyStatus::Called->value),
@@ -265,6 +272,7 @@ final class AssemblyResource extends BaseResource
                 ActionGroup::make([
                     RowDetailsAction::make(),
                     EditAction::make(),
+                    self::addMinutesAction(),
                     self::cancelAction(),
                     self::deleteAction(DeleteAction::make()),
                 ]),
@@ -287,6 +295,41 @@ final class AssemblyResource extends BaseResource
             'past' => $query->heldBefore($cut),
             default => $query,
         };
+    }
+
+    /**
+     * The past assemblies (the filter's «Pasadas») nobody has marked as held or cancelled, newest
+     * first: members see them nowhere until somebody does.
+     *
+     * @return Collection<int, AssemblyModel>
+     */
+    public static function pastStillCalled(): Collection
+    {
+        return AssemblyModel::query()
+            ->where('status', AssemblyStatus::Called->value)
+            ->heldBefore(app(PortalAssembliesInterface::class)->stillToComeFrom())
+            ->orderByDesc('held_at')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * «Añadir acta»: the form of a new document with the kind and this assembly chosen. Only for one
+     * held, or already started and not marked yet, and for whoever may add documents.
+     */
+    public static function addMinutesAction(): Action
+    {
+        return Action::make(self::ADD_MINUTES_ACTION)
+            ->label(self::text('actions.add_minutes'))
+            ->icon('heroicon-o-document-plus')
+            ->color('gray')
+            ->visible(static fn (AssemblyModel $record): bool => match ($record->status) {
+                AssemblyStatus::Held => true,
+                AssemblyStatus::Called => ! $record->held_at->isFuture(),
+                AssemblyStatus::Cancelled => false,
+            })
+            ->authorize(static fn (): bool => TransparencyDocumentResource::canCreate())
+            ->url(static fn (AssemblyModel $record): string => CreateTransparencyDocument::urlForMinutesOf($record));
     }
 
     /**
@@ -331,7 +374,12 @@ final class AssemblyResource extends BaseResource
     public static function deleteAction(DeleteAction $action): DeleteAction
     {
         return $action
-            ->modalDescription(self::text('delete.description'))
+            ->modalDescription(static function (AssemblyModel $record): string {
+                $minutes = $record->minutes()->count();
+
+                return self::text('delete.description')
+                    .($minutes > 0 ? ' '.trans_choice('transparency::messages.assemblies.delete.minutes', $minutes, ['count' => $minutes]) : '');
+            })
             ->schema([
                 SilentNotice::box('delete')
                     ->visible(self::isStillToCome(...)),
@@ -371,6 +419,15 @@ final class AssemblyResource extends BaseResource
 
             return $assembly?->status === $from && $assembly->update(['status' => $to]);
         });
+    }
+
+    /**
+     * Held means it took place, and members read it as the latest: never one whose date, now or as
+     * another form has just left it, is still to come.
+     */
+    public static function isHeldTooSoon(AssemblyModel $assembly): bool
+    {
+        return $assembly->status === AssemblyStatus::Held && $assembly->held_at->isFuture();
     }
 
     /** Called and still to be held: members are told when it is cancelled or deleted */
@@ -459,6 +516,29 @@ final class AssemblyResource extends BaseResource
         }
 
         return $options;
+    }
+
+    /**
+     * @param  mixed  $heldAt  the date in the form, which the picker gives in the storage zone
+     */
+    private static function heldRule(mixed $heldAt): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($heldAt): void {
+            if ($value !== AssemblyStatus::Held && $value !== AssemblyStatus::Held->value) {
+                return;
+            }
+
+            try {
+                $instant = is_string($heldAt) ? Carbon::parse($heldAt) : null;
+            } catch (InvalidArgumentException) {
+                $instant = null;
+            }
+
+            // A date missing or impossible has its own error
+            if ($instant?->isFuture() === true) {
+                $fail(self::text('validation.held_not_started'));
+            }
+        };
     }
 
     private static function onlineUrlRule(): Closure

@@ -10,6 +10,12 @@ export interface TextSegment {
 /** Lines in order, each a list of pieces; a blank line (between paragraphs) is an empty list */
 export type TextLines = TextSegment[][];
 
+/** Where minutes stand: pending, or approved on a calendar day (`YYYY-MM-DD`) */
+export interface MinutesApproval {
+    status: 'pending' | 'approved';
+    approvedOn: string | null;
+}
+
 /** A published document, as the portal lists it (`PortalDocumentDTO`) */
 export interface PortalDocument {
     id: string;
@@ -23,8 +29,8 @@ export interface PortalDocument {
     bytes: number;
     /** The site's own download route, checked again on every request */
     url: string;
-    /** Minutes only: pending, or approved on a calendar day (`YYYY-MM-DD`); null for the rest */
-    approval: { status: 'pending' | 'approved'; approvedOn: string | null } | null;
+    /** Minutes only; null for the rest */
+    approval: MinutesApproval | null;
 }
 
 /** The published documents of one kind, newest first (`PortalDocumentGroupDTO`) */
@@ -182,6 +188,40 @@ export interface UpcomingAssembly {
     calendarLinks: { google: string; outlook: string; ics: string };
 }
 
+/** Published minutes under the assembly they record (`PortalMinutesDTO`) */
+export interface AssemblyMinutes {
+    id: string;
+    title: string;
+    /** «PDF», «XLSX», «ODS» or «CSV» */
+    kind: string;
+    bytes: number;
+    /** The site's own download route, checked again on every request */
+    url: string;
+    approval: MinutesApproval | null;
+}
+
+/**
+ * An assembly already held (`HeldAssemblyDTO`). `heldAt` is ISO 8601 with the display zone's
+ * offset; the place already says «En línea» for one held online only, whose link never arrives.
+ */
+export interface HeldAssembly {
+    id: string;
+    kind: 'ordinary' | 'extraordinary';
+    title: string;
+    heldAt: string;
+    place: string | null;
+    agenda: string[];
+    notice: { title: string; url: string } | null;
+    /** The published ones, oldest first; none when there are none to read */
+    minutes: AssemblyMinutes[];
+}
+
+/** The latest assembly held and the earlier ones by year, newest first (`HeldAssembliesDTO`) */
+export interface HeldAssemblies {
+    latest: HeldAssembly;
+    earlier: { year: number; assemblies: HeldAssembly[] }[];
+}
+
 /**
  * Who the association is (`AssociationFactsDTO`): null, or no lines, for what nobody wrote. Name,
  * tax id, registry and address come from the site's legal texts.
@@ -225,6 +265,7 @@ export type BlockUpdates = Partial<
         | 'introduction'
         | 'rules'
         | 'assembly'
+        | 'held_assemblies'
         | 'association'
         | 'board'
         | 'grants'

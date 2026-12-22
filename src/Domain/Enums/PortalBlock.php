@@ -15,6 +15,8 @@ enum PortalBlock: string
 
     case Assembly = 'assembly';
 
+    case HeldAssemblies = 'held_assemblies';
+
     case Association = 'association';
 
     case Board = 'board';

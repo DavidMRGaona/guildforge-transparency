@@ -11,6 +11,7 @@ use Filament\Tables\Table;
 use Livewire\Livewire;
 use Modules\Transparency\Filament\Resources\AssemblyResource;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblies;
+use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -31,7 +32,7 @@ final class AssemblyTableFitTest extends ModuleTestCase
     {
         parent::setUp();
 
-        $this->registerOnAdminPanel([AssemblyResource::class]);
+        $this->registerOnAdminPanel([AssemblyResource::class, TransparencyDocumentResource::class]);
         $this->actingAsPanelAdmin();
     }
 
@@ -42,7 +43,7 @@ final class AssemblyTableFitTest extends ModuleTestCase
         $this->assertCount(1, $actions);
         $group = $actions[0];
         $this->assertInstanceOf(ActionGroup::class, $group);
-        $this->assertSame([RowDetailsAction::NAME, 'edit', AssemblyResource::CANCEL_ACTION, 'delete'], array_keys($group->getFlatActions()));
+        $this->assertSame([RowDetailsAction::NAME, 'edit', AssemblyResource::ADD_MINUTES_ACTION, AssemblyResource::CANCEL_ACTION, 'delete'], array_keys($group->getFlatActions()));
     }
 
     public function test_secondary_columns_show_from_the_width_where_they_fit(): void

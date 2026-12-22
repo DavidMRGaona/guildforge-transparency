@@ -32,7 +32,7 @@ return [
         ],
         'sections' => [
             'blocks' => 'Portal blocks',
-            'blocks_description' => 'What members see at /transparencia. The rules of the association are always shown. Hiding a block only takes it off the page: published documents still open from their link, and a notice or a resolution from its assembly or its grant. To withdraw a document, unpublish it.',
+            'blocks_description' => 'What members see at /transparencia. The rules of the association are always shown. Hiding a block only takes it off the page: published documents still open from their link, and a notice, minutes or a resolution from its assembly or its grant. To withdraw a document, unpublish it.',
             'portal' => 'Introduction',
             'portal_description' => 'The first thing people read at /transparencia.',
             'association' => 'About the association',
@@ -41,6 +41,7 @@ return [
         'blocks' => [
             'introduction' => 'Introduction',
             'assembly' => 'Next assembly',
+            'held_assemblies' => 'Past assemblies',
             'association' => 'About the association',
             'board' => 'Board of directors',
             'figures' => 'Membership in figures',
@@ -173,7 +174,7 @@ return [
                 'summary' => 'Approval',
             ],
             'helpers' => [
-                'assembly' => 'Optional. The assembly whose meeting these minutes record.',
+                'assembly' => 'Optional. The assembly whose meeting these minutes record. With the minutes published and the assembly held, members see them next to it too.',
                 'approved_on' => 'The day they were approved, today or earlier.',
                 'approving_assembly' => 'Optional. Usually the next assembly.',
             ],
@@ -324,7 +325,7 @@ return [
             'online_url' => 'Optional when there is a place. https:// addresses only.',
             'agenda' => 'One item in each field, in order and without formatting. Up to :max items.',
             'notice' => 'Optional. A notice from the archive; members only see it when it is published.',
-            'status' => 'The portal shows the next called assembly. To cancel it, use the “Cancel” action.',
+            'status' => 'The portal shows the next called assembly and, with their minutes, those already held. Marking it as held does not notify members. To cancel it, use the “Cancel” action.',
         ],
         'status_changed_meanwhile' => 'Somebody changed the status of the assembly while you were editing it: your other changes were saved, but the status stays as it is now. Please check it.',
         'notice_option' => ':title (:date)',
@@ -337,6 +338,12 @@ return [
         ],
         'actions' => [
             'add_item' => 'Add an item',
+            'add_minutes' => 'Add minutes',
+        ],
+        'still_called' => [
+            'heading' => '{1} One past assembly is still marked as called|[2,*] :count past assemblies are still marked as called',
+            'description' => '{1} Members do not see it under “Past assemblies” until you mark it as held. If it did not take place, cancel it.|[2,*] Members do not see them under “Past assemblies” until you mark them as held. If one did not take place, cancel it.',
+            'all' => 'See the :count assemblies',
         ],
         'calendar' => [
             'agenda' => 'Agenda:',
@@ -354,11 +361,13 @@ return [
         ],
         'delete' => [
             'description' => 'The assembly is deleted and cannot be recovered. If it will not be held, cancel it instead so there is a record of it.',
+            'minutes' => '{1} Its minutes are not deleted: they lose the link with the assembly and stay under “Documents”.|[2,*] Its :count minutes are not deleted: they lose the link with the assembly and stay under “Documents”.',
             'confirmation' => 'I understand that the assembly is deleted for good',
         ],
         'validation' => [
             'place_or_link' => 'Write the place, the link to attend online or both.',
             'online_url' => 'Write a full address starting with https://.',
+            'held_not_started' => 'An assembly can only be held once it has started. Check the date or the status.',
         ],
     ],
     'requests' => [

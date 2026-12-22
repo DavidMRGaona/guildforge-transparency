@@ -32,7 +32,7 @@ return [
         ],
         'sections' => [
             'blocks' => 'Bloques del portal',
-            'blocks_description' => 'Lo que ven los socios en /transparencia. Las normas de la asociación se muestran siempre. Ocultar un bloque solo lo quita de la página: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria o la resolución, desde su asamblea o su subvención. Para retirar un documento, despublícalo.',
+            'blocks_description' => 'Lo que ven los socios en /transparencia. Las normas de la asociación se muestran siempre. Ocultar un bloque solo lo quita de la página: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria, las actas o la resolución, desde su asamblea o su subvención. Para retirar un documento, despublícalo.',
             'portal' => 'Presentación',
             'portal_description' => 'Lo primero que se lee en /transparencia.',
             'association' => 'Datos de la asociación',
@@ -41,6 +41,7 @@ return [
         'blocks' => [
             'introduction' => 'Presentación',
             'assembly' => 'Próxima asamblea',
+            'held_assemblies' => 'Asambleas celebradas',
             'association' => 'Datos de la asociación',
             'board' => 'Junta directiva',
             'figures' => 'Socios en cifras',
@@ -173,7 +174,7 @@ return [
                 'summary' => 'Aprobación',
             ],
             'helpers' => [
-                'assembly' => 'Opcional. La asamblea cuya sesión recoge esta acta.',
+                'assembly' => 'Opcional. La asamblea cuya sesión recoge esta acta. Con el acta publicada y la asamblea celebrada, los socios la ven también junto a ella.',
                 'approved_on' => 'El día en que se aprobó, hoy o antes.',
                 'approving_assembly' => 'Opcional. Normalmente, la siguiente asamblea.',
             ],
@@ -324,7 +325,7 @@ return [
             'online_url' => 'Opcional si hay lugar. Solo direcciones https://.',
             'agenda' => 'Un punto en cada campo, en orden y sin formato. Hasta :max puntos.',
             'notice' => 'Opcional. Un documento de tipo convocatoria del archivo; los socios solo lo ven si está publicado.',
-            'status' => 'El portal muestra la próxima asamblea convocada. Para desconvocarla, usa la acción «Desconvocar».',
+            'status' => 'El portal muestra la próxima asamblea convocada y, con sus actas, las celebradas. Marcarla como celebrada no avisa a los socios. Para desconvocarla, usa la acción «Desconvocar».',
         ],
         'status_changed_meanwhile' => 'Alguien cambió el estado de la asamblea mientras la editabas: se han guardado los demás cambios, pero el estado se queda como está ahora. Revísalo.',
         'notice_option' => ':title (:date)',
@@ -337,6 +338,12 @@ return [
         ],
         'actions' => [
             'add_item' => 'Añadir un punto',
+            'add_minutes' => 'Añadir acta',
+        ],
+        'still_called' => [
+            'heading' => '{1} Una asamblea ya pasada sigue como convocada|[2,*] :count asambleas ya pasadas siguen como convocadas',
+            'description' => '{1} Los socios no la ven en «Asambleas celebradas» hasta que la marques como celebrada. Si no se celebró, desconvócala.|[2,*] Los socios no las ven en «Asambleas celebradas» hasta que las marques como celebradas. Si alguna no se celebró, desconvócala.',
+            'all' => 'Ver las :count asambleas',
         ],
         'calendar' => [
             'agenda' => 'Orden del día:',
@@ -354,11 +361,13 @@ return [
         ],
         'delete' => [
             'description' => 'La asamblea se borra y no se puede recuperar. Si no se va a celebrar, mejor desconvócala para que quede constancia.',
+            'minutes' => '{1} Su acta no se borra: pierde el vínculo con la asamblea y sigue en «Documentos».|[2,*] Sus :count actas no se borran: pierden el vínculo con la asamblea y siguen en «Documentos».',
             'confirmation' => 'Entiendo que la asamblea se borra para siempre',
         ],
         'validation' => [
             'place_or_link' => 'Escribe el lugar, el enlace para asistir en línea o los dos.',
             'online_url' => 'Escribe una dirección completa que empiece por https://.',
+            'held_not_started' => 'Una asamblea solo puede estar celebrada si ya ha empezado. Revisa la fecha o el estado.',
         ],
     ],
     'requests' => [

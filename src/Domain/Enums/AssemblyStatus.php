@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Modules\Transparency\Domain\Enums;
 
 /**
- * Called: announced and still to be held, the only status the portal and the calendar file show.
- * Held: it took place. Cancelled («desconvocada»): only through the panel's action, which asks for
- * a ticked box; a cancelled assembly can be called again from its form.
+ * Called: announced and still to be held, the only status of the portal's next assembly and of the
+ * calendar file. Held: it took place, and the portal keeps it with its minutes. Cancelled
+ * («desconvocada»): only through the panel's action, which asks for a ticked box; a cancelled
+ * assembly can be called again from its form.
  */
 enum AssemblyStatus: string
 {

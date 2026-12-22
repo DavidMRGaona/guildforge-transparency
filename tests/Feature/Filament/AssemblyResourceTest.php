@@ -65,7 +65,7 @@ final class AssemblyResourceTest extends ModuleTestCase
 
         // The agenda's items keyed 0, 1, 2… instead of random ids, so errors can be named
         $this->undoRepeaterFake = Repeater::fake();
-        $this->registerOnAdminPanel([AssemblyResource::class]);
+        $this->registerOnAdminPanel([AssemblyResource::class, TransparencyDocumentResource::class]);
         $this->actingAs($this->userWith(TransparencyPermissions::MANAGE));
     }
 
@@ -381,7 +381,7 @@ final class AssemblyResourceTest extends ModuleTestCase
 
     public function test_a_status_change_on_an_older_form_is_not_applied_and_the_person_is_told(): void
     {
-        $assembly = $this->assembly();
+        $assembly = $this->assembly(['held_at' => '2026-03-01 18:00:00']);
         $page = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
 
         AssemblyModel::query()->whereKey($assembly->id)->update(['status' => AssemblyStatus::Cancelled->value]);
@@ -396,7 +396,7 @@ final class AssemblyResourceTest extends ModuleTestCase
 
     public function test_a_status_changed_by_the_form_itself_is_saved(): void
     {
-        $assembly = $this->assembly();
+        $assembly = $this->assembly(['held_at' => '2026-03-01 18:00:00']);
 
         Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
             ->fillForm(['status' => AssemblyStatus::Held->value])
@@ -404,6 +404,92 @@ final class AssemblyResourceTest extends ModuleTestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame(AssemblyStatus::Held, $assembly->refresh()->status);
+    }
+
+    /**
+     * Held at 19:00 in Madrid (18:00 UTC): not a minute before, whatever the storage zone says.
+     */
+    public function test_only_an_assembly_already_started_can_be_marked_as_held(): void
+    {
+        $assembly = $this->assembly(['held_at' => '2027-03-01 18:00:00']);
+
+        $this->travelTo(Carbon::parse('2027-03-01 17:59:00', 'UTC'));
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->fillForm(['status' => AssemblyStatus::Held->value])
+            ->call('save')
+            ->assertHasFormErrors(['status'])
+            ->assertSee(__('transparency::messages.assemblies.validation.held_not_started'));
+        Livewire::test(CreateAssembly::class)
+            ->fillForm($this->valid(['held_at' => '2027-03-01 19:00:00', 'status' => AssemblyStatus::Held->value]))
+            ->call('create')
+            ->assertHasFormErrors(['status']);
+        $this->assertSame(AssemblyStatus::Called, AssemblyModel::query()->sole()->status);
+
+        $this->travelTo(Carbon::parse('2027-03-01 18:00:00', 'UTC'));
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->fillForm(['status' => AssemblyStatus::Held->value])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame(AssemblyStatus::Held, $assembly->refresh()->status);
+    }
+
+    public function test_a_held_assembly_cannot_be_moved_to_a_date_to_come(): void
+    {
+        $this->travelTo(Carbon::parse('2027-02-15 12:00:00', 'UTC'));
+        $held = $this->assembly(['held_at' => '2027-02-01 18:00:00', 'status' => AssemblyStatus::Held->value]);
+
+        Livewire::test(EditAssembly::class, ['record' => $held->getKey()])
+            ->fillForm(['held_at' => '2027-03-01 19:00:00'])
+            ->call('save')
+            ->assertHasFormErrors(['status']);
+
+        $this->assertSame('2027-02-01 18:00:00', $held->refresh()->held_at->setTimezone('UTC')->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * A opens the form of a called assembly, B marks it as held, A puts it off: nothing is saved.
+     */
+    public function test_an_older_form_cannot_put_off_an_assembly_marked_as_held_meanwhile(): void
+    {
+        $this->travelTo(Carbon::parse('2027-02-15 12:00:00', 'UTC'));
+        $assembly = $this->assembly(['held_at' => '2027-02-01 18:00:00']);
+        $page = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+        AssemblyModel::query()->whereKey($assembly->id)->update(['status' => AssemblyStatus::Held->value]);
+
+        $page->fillForm(['held_at' => '2027-03-01 19:00:00', 'place' => 'Otro local'])
+            ->call('save')
+            ->assertHasFormErrors(['status']);
+
+        $assembly->refresh();
+        $this->assertSame('2027-02-01', $assembly->held_at->toDateString());
+        $this->assertSame('Local social', $assembly->place);
+    }
+
+    public function test_deleting_says_what_happens_to_the_minutes_linked(): void
+    {
+        $without = $this->assembly();
+        $one = $this->assembly();
+        $two = $this->assembly();
+        $minutes = $this->document(['assembly_id' => $one->id]);
+        $this->document(['assembly_id' => $two->id]);
+        $this->document(['assembly_id' => $two->id, 'status' => DocumentStatus::Draft->value]);
+
+        $texts = array_map(function (AssemblyModel $assembly): string {
+            $page = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])->mountAction(DeleteAction::class)->instance();
+            $this->assertInstanceOf(EditAssembly::class, $page);
+            $description = $page->getMountedAction()?->getModalDescription();
+            $this->assertIsString($description);
+
+            return $description;
+        }, [$without, $one, $two]);
+
+        $this->assertStringNotContainsString('acta', $texts[0]);
+        $this->assertStringContainsString('Su acta no se borra', $texts[1]);
+        $this->assertStringContainsString('Sus 2 actas no se borran', $texts[2]);
+
+        Livewire::test(EditAssembly::class, ['record' => $one->getKey()])->callAction(DeleteAction::class, data: ['confirmation' => true]);
+        $this->assertModelMissing($one);
+        $this->assertNull($minutes->refresh()->assembly_id);
     }
 
     public function test_cancelling_is_refused_while_impersonating_in_read_only_mode(): void

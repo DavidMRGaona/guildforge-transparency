@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\MinutesApproval;
@@ -66,6 +67,26 @@ final class TransparencyDocumentModel extends Model
     ];
 
     /**
+     * Published minutes that join an assembly already held show up under it, which is a change to
+     * what members read of that assembly. One still called changes when it is marked as held.
+     */
+    protected static function booted(): void
+    {
+        self::updated(static function (self $document): void {
+            if ($document->wasChanged('assembly_id')
+                && $document->assembly_id !== null
+                && $document->type === DocumentType::Minutes
+                && $document->status === DocumentStatus::Published) {
+                AssemblyModel::query()
+                    ->whereKey($document->assembly_id)
+                    ->where('status', AssemblyStatus::Held->value)
+                    ->toBase()
+                    ->update(['visible_changed_at' => now()]);
+            }
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -94,6 +115,20 @@ final class TransparencyDocumentModel extends Model
     }
 
     /**
+     * The same as the portal sends it, with the day (`Y-m-d`) they were approved
+     *
+     * @return array{status: string, approvedOn: string|null}|null
+     */
+    public function approvalForMembers(): ?array
+    {
+        $approval = $this->approval();
+
+        return $approval instanceof MinutesApproval
+            ? ['status' => $approval->value, 'approvedOn' => $this->approved_on?->format('Y-m-d')]
+            : null;
+    }
+
+    /**
      * @return BelongsTo<AssemblyModel, $this>
      */
     public function assembly(): BelongsTo
@@ -111,22 +146,24 @@ final class TransparencyDocumentModel extends Model
 
     protected function changesWhatMembersRead(): bool
     {
-        // The assemblies minutes are linked to are the panel's
+        // Not the assembly minutes record: joining it changes that assembly, not the document
         return $this->isDirty(['title', 'type', 'document_date', 'fiscal_year', 'description', 'status', 'file_path', 'approved_on']);
     }
 
     /**
-     * Whether the pending save of a record that links a document gives or takes a link members see:
-     * a draft is never linked in the portal, so linking or unlinking one changes nothing there.
+     * Whether the pending save of a record that links a document gives members a link: a draft is
+     * never linked in the portal, and taking a link away is not a change to what is left.
      */
     public static function linkChangesWhatMembersRead(Model $record, string $column): bool
     {
-        if (! $record->isDirty($column)) {
+        $linked = $record->getAttribute($column);
+
+        if ($linked === null || ! $record->isDirty($column)) {
             return false;
         }
 
         return self::query()
-            ->whereKey(array_filter([$record->getAttribute($column), $record->getOriginal($column)]))
+            ->whereKey($linked)
             ->where('status', DocumentStatus::Published->value)
             ->exists();
     }

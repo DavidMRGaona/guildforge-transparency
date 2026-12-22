@@ -19,6 +19,7 @@ use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
@@ -79,6 +80,7 @@ final class PortalAccessTest extends ModuleTestCase
         app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Cuentas claras.', scope: 'Nacional'));
         $this->inForce(RuleKind::Statutes, '2020-05-01');
         $this->assembly(['held_at' => now()->addMonth()]);
+        $this->document(['assembly_id' => $this->assembly(['held_at' => now()->subMonth(), 'status' => AssemblyStatus::Held->value])->id]);
         $this->boardMember('Presidencia', 'Ana Ejemplo');
         $this->grant('Ayuntamiento', 2026, 100000);
         $this->document();
@@ -86,7 +88,7 @@ final class PortalAccessTest extends ModuleTestCase
         app(DocumentRequestServiceInterface::class)->submit($outsider->id, 'Acta de 2024', 'Leerla');
 
         $portal = [
-            'introduction', 'assemblies', 'association', 'board', 'figures', 'grants', 'documents',
+            'introduction', 'assemblies', 'heldAssemblies', 'association', 'board', 'figures', 'grants', 'documents',
             'documentRequests', 'requestUrl', 'requestLimits', 'rules', 'rulesSearchUrl', 'updates',
         ];
         $this->assertSame([], array_values(array_diff($portal, $this->propsFor($member))));

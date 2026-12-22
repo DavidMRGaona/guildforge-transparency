@@ -20,6 +20,7 @@ return [
     // Blocks of the portal, all shown; the association's rules have no switch
     'show_introduction' => true,
     'show_assembly' => true,
+    'show_held_assemblies' => true,
     'show_association' => true,
     'show_board' => true,
     'show_figures' => true,

@@ -9,10 +9,12 @@ use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Filament\Resources\AssemblyResource;
 use Modules\Transparency\Filament\Support\SilentNotice;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 
 /**
  * The status is written only when the form changed it, and only while the stored one is still the
@@ -41,6 +43,7 @@ final class EditAssembly extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            AssemblyResource::addMinutesAction(),
             AssemblyResource::cancelAction()->after(function (): void {
                 $this->refreshFormData(['status']);
                 $this->rememberStatus();
@@ -88,7 +91,14 @@ final class EditAssembly extends EditRecord
                 ->send();
         }
 
-        return $record->refresh();
+        $record->refresh();
+
+        // Marked as held from another page since this one was opened: the whole save is undone
+        if ($record instanceof AssemblyModel && AssemblyResource::isHeldTooSoon($record)) {
+            throw ValidationException::withMessages(['data.status' => __('transparency::messages.assemblies.validation.held_not_started')]);
+        }
+
+        return $record;
     }
 
     protected function afterSave(): void
