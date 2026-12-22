@@ -558,7 +558,7 @@ return [
         'refusals' => [
             'empty' => 'Pega el texto completo de las normas.',
             'too_long' => 'El texto es demasiado largo: como máximo :max caracteres.',
-            'no_articles' => 'No se ha reconocido ningún artículo. Cada artículo debe empezar en una línea nueva con «Artículo 1.», «Art. 1.» o «Artículo primero.».',
+            'no_articles' => 'No se ha reconocido ningún artículo. Cada artículo debe empezar en una línea nueva con «Artículo 1.», «Art. 1.», «ART 1.» o «Artículo primero.».',
             'too_many_articles' => 'Hay demasiados artículos: como máximo :max.',
         ],
         'version_refusals' => [
@@ -626,7 +626,7 @@ return [
                 'name' => 'Para distinguir las versiones, por ejemplo «Estatutos de 2019» o «Reforma de 2027».',
                 'assembly_on' => 'Los socios la leerán como «Propuesta para la asamblea del …».',
                 'registered_on' => 'Opcional: el día en que el registro de asociaciones inscribió esta versión.',
-                'text' => 'Pega el texto completo. Cada artículo empieza en una línea nueva con «Artículo 1.», «Art. 1.» o «Artículo primero.», seguido de su título si lo tiene, y su texto va debajo. Los títulos, capítulos y secciones («TÍTULO I», «CAPÍTULO II. Fines») agrupan los artículos. Las listas empiezan por «-», «a)» o «1.». No admite formato: las direcciones web se convierten en enlaces.',
+                'text' => 'Pega el texto completo. Cada artículo empieza en una línea nueva con «Artículo 1.», «Art. 1.», «ART 1.» o «Artículo primero.», seguido de su título si lo tiene, y su texto va debajo. Los títulos, capítulos y secciones («TÍTULO I», «CAPÍTULO II. Fines») agrupan los artículos. Las listas empiezan por «-», «a)», «1.» o «1-». No admite formato: las direcciones web se convierten en enlaces.',
                 'text_internal_rules' => 'En las normas de régimen interno, cada norma puede empezar también por «Norma 1.» o «Regla 1.». Una numeración sola («1. Socios») no se reconoce como norma: así se escriben las listas.',
                 'text_locked' => 'El texto de una versión vigente o derogada ya no se puede cambiar; sus fechas, sí.',
                 'preview' => 'Revísalo antes de guardar: así lo leerán los socios.',

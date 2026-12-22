@@ -18,20 +18,26 @@ use Modules\Transparency\Domain\Exceptions\RuleTextNotRecognisedException;
  *   Arabic or in words; «Título preliminar»), followed by nothing, a separator (`.`, `:`, `-`, `—`)
  *   and its title, or its title in capitals. A title may also come on the next line. «Capítulo II
  *   de la ley…» is body text. «Disposiciones transitorias» (and the other kinds) is a heading too.
- * - **Articles**: a line that starts with «Artículo» or «Art.» (with a capital; in the internal
- *   rules also «Norma» or «Regla») and its number (`7`, `7º`, `7.º`, `7 bis`, `primero`, `vigésimo
+ * - **Articles**: a line that starts with «Artículo», «Art.» or «Art» (with a capital; in the
+ *   internal rules also «Norma» or «Regla») and its number (`7`, `7º`, `7.º`, `7 bis`, `primero`, `vigésimo
  *   primero`, `único`), then nothing, a separator, the ordinal mark or something in capitals.
- *   «Artículo 13.2 de la ley…», «Art. 22 CE reconoce…» and «Artículo 3º de la ley…» mention an
+ *   «Artículo 13.2 de la ley…», «Art 22 CE reconoce…» and «Artículo 3º de la ley…» mention an
  *   article: they are text. «Disposición adicional primera» (and the other kinds), and «Primera.»,
  *   «Segunda.»… under a plural heading of dispositions, are units of their own too. A plain
  *   numbering («1. Socios») is never taken for one: list items are written that way.
  * - **Titles**: a short phrase after the number, on the same line or the next one, followed by
  *   text that does not go on in lower case: at most MAX_TITLE_WORDS words, MAX_TITLE_WORDS_WITH_STOP
  *   when it ends in a full stop, and never with a verb («Podrán ser socios…» is text) nor, ending
- *   in a full stop, starting like a sentence («El domicilio…»).
+ *   in a full stop, starting like a sentence («El domicilio…»). Alone on the article's line and
+ *   with a text below that starts anew, a longer phrase, or one with an article («La Asamblea
+ *   General.»), is a title too unless TitlePhrase finds a sentence in it.
+ * - **Titles in capitals cut in two lines**, of articles and headings, are joined when the second
+ *   line is in capitals too, goes on with the first one and holds no sentence.
  * - **Text**: lines cut by the page it came from are joined again; a line ending in `.`, `:`, `;`,
- *   `!` or `?` ends its paragraph, and so does a blank line. Lines starting with `-`, `•`, `a)`,
- *   `1.`, `i)`… are list items. The result is written back as ArticleBody reads it.
+ *   `!` or `?` ends its paragraph, and so does a blank line, unless the sentence was not finished
+ *   and goes on in lower case. Lines starting with `-`, `•`, `a)`,
+ *   `1.`, `1-`, `i)`… are list items, and so are, among bullets, those starting with the «o» word
+ *   processors use for the second level. A bullet alone on its line goes with the text below. The result is written back as ArticleBody reads it.
  *
  * Lines before the first article and between a heading and the next article are left out and
  * reported, with the place they were in, so the preview can show them.
@@ -50,6 +56,9 @@ final class RuleTextParser
     /** A title ending in a full stop is shorter: longer ones are sentences */
     public const int MAX_TITLE_WORDS_WITH_STOP = 6;
 
+    /** Of a phrase alone on the article's line, or in capitals and cut in two */
+    public const int MAX_TITLE_WORDS_ALONE = 16;
+
     public const int MAX_TITLE_LENGTH = 150;
 
     /** Places with ignored text kept for the preview, and lines of each */
@@ -59,6 +68,9 @@ final class RuleTextParser
 
     /** Longest line that can be a heading */
     private const int MAX_HEADING_LENGTH = 200;
+
+    /** A line in capitals this long may have been cut by the page's width at any word */
+    private const int MIN_CUT_LINE_LENGTH = 30;
 
     /** Ordinal numbers in words, masculine or feminine: «primero», «decimotercera», «vigésimo primero», «único» */
     private const string WORDS = '(?:(?:d[ée]cim|vig[ée]sim|trig[ée]sim|cuadrag[ée]sim|quincuag[ée]sim)[oa]\s?)?(?:primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[ée]ptim[oa]|octav[oa]|noven[oa])|(?:d[ée]cim|und[ée]cim|duod[ée]cim|vig[ée]sim|trig[ée]sim|cuadrag[ée]sim|quincuag[ée]sim|[úu]nic)[oa]';
@@ -71,7 +83,15 @@ final class RuleTextParser
 
     private const string SEPARATORS = '/^[\s.:\-–—]+/u';
 
-    private const string LIST_ITEM = '/^(?:[-•*–·]\s+|(?:\p{L}|\d{1,2}|[ivx]{1,5})[).]\s+|\d{1,2}\.?\s?[ºª°]\.?\s+)/iu';
+    private const string LIST_ITEM = '/^(?:[-•*–·]\s+|(?:\p{L}|\d{1,2}|[ivx]{1,5})[).]\s+|\d{1,2}(?:\.\s?)?[-–]\s+|\d{1,2}\.?\s?[ºª°]\.?\s+)/iu';
+
+    private const string BULLET = '/^[-•*–·](?:\s|$)/u';
+
+    /** «o» as a bullet; the conjunction goes on in lower case */
+    private const string BULLET_O = '/^o\s+(?<text>[«"“¿¡]?\p{Lu}.*)$/u';
+
+    /** A text that starts with a capital, as the item of a list or not */
+    private const string STARTS_WITH_CAPITAL = '/^[«"“¿¡(]*\p{Lu}/u';
 
     private const string SENTENCE_END = '/[.:;!?…]["»”’)]*$/u';
 
@@ -80,13 +100,6 @@ final class RuleTextParser
         'el', 'la', 'los', 'las', 'lo', 'un', 'una', 'unos', 'unas', 'se', 'en', 'para', 'por', 'con',
         'cuando', 'si', 'todo', 'toda', 'todos', 'todas', 'ningún', 'ninguna', 'cada', 'este', 'esta',
         'estos', 'estas', 'su', 'sus', 'no', 'quien', 'quienes',
-    ];
-
-    /** Verbs a rule's text uses and a title never does; futures («podrán», «será») are found by their ending */
-    private const array VERBS = [
-        'es', 'son', 'está', 'están', 'tiene', 'tienen', 'puede', 'pueden', 'debe', 'deben', 'ha', 'han',
-        'hay', 'se', 'queda', 'quedan', 'corresponde', 'corresponden', 'constituye', 'constituyen',
-        'rige', 'rigen', 'podrá', 'podrán', 'deberá', 'deberán', 'será', 'serán',
     ];
 
     private const array HEADING_LEVELS = ['título' => 1, 'titulo' => 1, 'capítulo' => 2, 'capitulo' => 2, 'sección' => 3, 'seccion' => 3];
@@ -392,6 +405,10 @@ final class RuleTextParser
         if ($rest === '') {
             if ($next !== null && $nextIndex !== null) {
                 [$following] = $this->nextBodyLine($nextIndex);
+                $joined = $this->titleInTwoLines($next, $nextIndex);
+                if ($joined !== null) {
+                    return [$this->withoutFullStop($joined), null, $nextIndex - $index + 1];
+                }
                 if ($this->isTitle($next, $following)) {
                     return [$this->withoutFullStop($next), null, $nextIndex - $index];
                 }
@@ -404,11 +421,68 @@ final class RuleTextParser
             return [$this->withoutFullStop($parts['title']), $parts['text'], 0];
         }
 
-        if ($this->isTitle($rest, $next)) {
+        $joined = $this->titleInTwoLines($rest, $index);
+        if ($joined !== null) {
+            return [$this->withoutFullStop($joined), null, 1];
+        }
+
+        if ($this->isTitle($rest, $next, alone: true)) {
             return [$this->withoutFullStop($rest), null, 0];
         }
 
         return [null, $rest, 0];
+    }
+
+    /**
+     * An article's title in capitals whose end is on the line below; it needs a text after it.
+     */
+    private function titleInTwoLines(string $first, int $index): ?string
+    {
+        $joined = $this->joinedCapitals($first, $index);
+        if ($joined === null) {
+            return null;
+        }
+
+        [$following] = $this->nextBodyLine($index + 1);
+
+        return $this->isTitle($joined, $following, alone: true) ? $joined : null;
+    }
+
+    /**
+     * A title in capitals and the line right below, also in capitals, when it goes on there: the
+     * first line is not finished or is long enough to have been cut. A third line in capitals is a
+     * text written that way, not a title.
+     */
+    private function joinedCapitals(string $first, int $index): ?string
+    {
+        $second = $this->lines[$index + 1] ?? '';
+        $third = $this->lines[$index + 2] ?? '';
+
+        if (! $this->isInCapitals($first) || ! $this->isCapitalsText($index + 1) || ($third !== '' && $this->isCapitalsText($index + 2))) {
+            return null;
+        }
+
+        if (preg_match(self::SENTENCE_END, $first) === 1 || preg_match('/[:;,]$/u', $second) === 1) {
+            return null;
+        }
+
+        if (mb_strlen($this->lines[$index]) < self::MIN_CUT_LINE_LENGTH && ! TitlePhrase::goesOn($first, $second)) {
+            return null;
+        }
+
+        $joined = $first.' '.$second;
+
+        return mb_strlen($joined) <= self::MAX_TITLE_LENGTH
+            && count(explode(' ', $joined)) <= self::MAX_TITLE_WORDS_ALONE
+            && ! TitlePhrase::isSentence($joined) ? $joined : null;
+    }
+
+    /** A line of text in capitals: not a heading, another article nor the item of a list */
+    private function isCapitalsText(int $index): bool
+    {
+        $line = $this->lines[$index] ?? '';
+
+        return $this->isInCapitals($line) && preg_match(self::LIST_ITEM, $line) !== 1 && ! $this->isStructural($index);
     }
 
     /**
@@ -436,10 +510,13 @@ final class RuleTextParser
         return $this->heading($index, false) !== null || $this->unit($this->lines[$index]) !== null;
     }
 
-    private function isTitle(string $candidate, ?string $following): bool
+    /**
+     * @param  bool  $alone  nothing else is on the article's line
+     */
+    private function isTitle(string $candidate, ?string $following, bool $alone = false): bool
     {
-        // A title is followed by text that starts anew, not by the rest of its own sentence
-        if ($following === null || preg_match('/^\p{Ll}/u', $following) === 1) {
+        // A title is followed by text that starts anew (a list's «a)» does), not by the rest of its own sentence
+        if ($following === null || (preg_match('/^\p{Ll}/u', $following) === 1 && preg_match(self::LIST_ITEM, $following) !== 1)) {
             return false;
         }
 
@@ -455,23 +532,27 @@ final class RuleTextParser
             preg_split('/\s+/u', $title) ?: [],
         );
 
-        if (count($words) > ($endsWithFullStop ? self::MAX_TITLE_WORDS_WITH_STOP : self::MAX_TITLE_WORDS)) {
+        if (TitlePhrase::hasCommonVerb($words)) {
             return false;
         }
 
-        foreach ($words as $word) {
-            if (in_array($word, self::VERBS, true) || preg_match('/^\p{L}{2,}r(?:á|án)$/u', $word) === 1) {
-                return false;
-            }
+        $isShort = count($words) <= ($endsWithFullStop ? self::MAX_TITLE_WORDS_WITH_STOP : self::MAX_TITLE_WORDS);
+        if ($isShort && (! $endsWithFullStop || ! in_array($words[0] ?? '', self::SENTENCE_STARTS, true))) {
+            return true;
         }
 
-        return ! $endsWithFullStop || ! in_array($words[0] ?? '', self::SENTENCE_STARTS, true);
+        // Without a full stop a long line may be a text cut by the page, but not in capitals over one that is not
+        return $alone
+            && count($words) <= self::MAX_TITLE_WORDS_ALONE
+            && ($endsWithFullStop || ($this->isInCapitals($title) && ! $this->isInCapitals($following)))
+            && preg_match(self::STARTS_WITH_CAPITAL, (string) preg_replace(self::LIST_ITEM, '', $following)) === 1
+            && ! TitlePhrase::isSentence($title);
     }
 
     /**
      * A heading starting at the given line.
      *
-     * @param  bool  $titleBelow  whether a title on the next line may be taken
+     * @param  bool  $titleBelow  whether a title on the next line, or its end, may be taken
      * @return array{level: int, text: string, lines: int, dispositions: string|null}|null
      */
     private function heading(int $index, bool $titleBelow = true): ?array
@@ -502,9 +583,9 @@ final class RuleTextParser
                 [$title, $taken] = $this->headingTitleBelow($index);
             }
         } elseif ($parts['mark'] !== '' || preg_match('/^\s*[.:\-–—]/u', $rest) === 1) {
-            $title = $this->withoutFullStop(trim((string) preg_replace(self::SEPARATORS, '', $rest)));
+            [$title, $taken] = $this->headingTitle(trim((string) preg_replace(self::SEPARATORS, '', $rest)), $index, $titleBelow);
         } elseif ($this->isInCapitals($rest)) {
-            $title = trim($rest);
+            [$title, $taken] = $this->headingTitle(trim($rest), $index, $titleBelow);
         } else {
             // «Capítulo II de la Ley…»: a sentence, not a heading
             return null;
@@ -524,6 +605,16 @@ final class RuleTextParser
             'lines' => $taken,
             'dispositions' => null,
         ];
+    }
+
+    /**
+     * @return array{0: string, 1: int} the title, with its end when it is on the next line, and the lines taken by the heading
+     */
+    private function headingTitle(string $title, int $index, bool $titleBelow): array
+    {
+        $joined = $titleBelow ? $this->joinedCapitals($title, $index) : null;
+
+        return [$this->withoutFullStop($joined ?? $title), $joined === null ? 1 : 2];
     }
 
     /**
@@ -549,9 +640,13 @@ final class RuleTextParser
             }
         }
 
-        return $this->isInCapitals($next) || $beforeAnUnit
-            ? [$this->withoutFullStop($next), $nextIndex - $index + 1]
-            : [null, 1];
+        if (! $this->isInCapitals($next) && ! $beforeAnUnit) {
+            return [null, 1];
+        }
+
+        [$title, $taken] = $this->headingTitle($next, $nextIndex, true);
+
+        return [$title, $nextIndex - $index + $taken];
     }
 
     /**
@@ -565,7 +660,7 @@ final class RuleTextParser
             return null;
         }
 
-        $keywords = $this->internalRules ? 'art[íi]culo|art\.|norma|regla' : 'art[íi]culo|art\.';
+        $keywords = $this->internalRules ? 'art[íi]culo|art\.|art(?=[\s\d])|norma|regla' : 'art[íi]culo|art\.|art(?=[\s\d])';
         $article = '/^(?<keyword>'.$keywords.')\s*(?<number>\d{1,4}|'.self::WORDS.')'.self::MARK.'(?:\s*(?<suffix>bis|ter|qu[aá]ter|quinquies|sexies))?'.self::NUMBER_END.'(?<rest>.*)$/iu';
         if (preg_match($article, $line, $parts) === 1 && $this->startsAnew($parts['rest'], $parts['mark'])) {
             $number = ctype_digit($parts['number'])
@@ -601,7 +696,7 @@ final class RuleTextParser
     /**
      * After the number comes nothing, a separator, or something in capitals («ARTÍCULO 7
      * DURACIÓN»); after an ordinal mark, anything not going on in lower case. Otherwise the line
-     * mentions an article: «Artículo 13.2 de la ley…», «Art. 22 CE reconoce…», «Artículo 3º de…».
+     * mentions an article: «Artículo 13.2 de la ley…», «Art 22 CE reconoce…», «Artículo 3º de…».
      */
     private function startsAnew(string $rest, string $mark): bool
     {
@@ -629,7 +724,8 @@ final class RuleTextParser
     }
 
     /**
-     * The text's lines, cleaned: Unix line breaks (line and paragraph separators too), no invisible
+     * The text's lines, cleaned: Unix line breaks (line and paragraph separators and page breaks
+     * too; a page break after a line break adds no blank line), no invisible
      * or format characters (byte order marks, soft hyphens, direction marks), every kind of space
      * as one plain space, trimmed.
      *
@@ -638,6 +734,7 @@ final class RuleTextParser
     private static function lines(string $text): array
     {
         $text = str_replace(["\u{2028}", "\u{2029}"], "\n", $text);
+        $text = (string) preg_replace('/(?:\r?\n)?\f/', "\n", $text);
         $text = LinkedPlainText::withoutInvisible($text);
         $text = (string) preg_replace('/\p{Cf}/u', '', $text);
         $text = (string) preg_replace('/[\t\p{Zs}]+/u', ' ', $text);
@@ -657,12 +754,37 @@ final class RuleTextParser
         /** @var list<array{item: bool, text: string}> $blocks */
         $blocks = [];
         $lastLine = null;
+        $afterBlank = false;
+        $loneBullet = null;
+        $manyBulletsO = count(preg_grep(self::BULLET_O, $lines) ?: []) > 1;
 
         foreach ($lines as $line) {
             if ($line === '') {
+                $afterBlank = true;
+
+                continue;
+            }
+
+            // A page break may leave a blank line in the middle of a sentence, which then goes on in lower case
+            if ($afterBlank && ($lastLine === null || preg_match('/^\p{Ll}/u', $line) !== 1 || preg_match(self::BULLET_O, $line) === 1)) {
+                $lastLine = null;
+            }
+            $afterBlank = false;
+
+            if (preg_match(self::BULLET, $line) === 1 && mb_strlen($line) === 1) {
+                $loneBullet = $line;
                 $lastLine = null;
 
                 continue;
+            }
+
+            if ($loneBullet !== null) {
+                $line = preg_match(self::LIST_ITEM, $line) === 1 ? $line : $loneBullet.' '.$line;
+                $loneBullet = null;
+            } elseif (preg_match(self::BULLET_O, $line, $parts) === 1
+                && $this->isAmongBullets($blocks)
+                && ($manyBulletsO || $lastLine === null || preg_match(self::SENTENCE_END, $lastLine) === 1)) {
+                $line = '- '.$parts['text'];
             }
 
             if (preg_match(self::LIST_ITEM, $line) === 1) {
@@ -696,5 +818,15 @@ final class RuleTextParser
         }
 
         return $body;
+    }
+
+    /**
+     * @param  list<array{item: bool, text: string}>  $blocks
+     */
+    private function isAmongBullets(array $blocks): bool
+    {
+        $last = array_key_last($blocks);
+
+        return $last !== null && $blocks[$last]['item'] && preg_match(self::BULLET, $blocks[$last]['text']) === 1;
     }
 }

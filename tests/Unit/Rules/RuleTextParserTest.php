@@ -113,6 +113,11 @@ final class RuleTextParserTest extends TestCase
         yield 'capitals' => ['ARTÍCULO 7. DURACIÓN', 'Artículo 7', 'DURACIÓN', 'articulo-7'];
         yield 'without accent' => ['Articulo 7 - Duración', 'Artículo 7', 'Duración', 'articulo-7'];
         yield 'abbreviated' => ['Art. 7.- Duración', 'Artículo 7', 'Duración', 'articulo-7'];
+        yield 'abbreviated without a full stop' => ['Art 7. Duración', 'Artículo 7', 'Duración', 'articulo-7'];
+        yield 'abbreviated in capitals' => ['ART 7. DURACIÓN', 'Artículo 7', 'DURACIÓN', 'articulo-7'];
+        yield 'abbreviated and a dash' => ['ART 7- DURACIÓN', 'Artículo 7', 'DURACIÓN', 'articulo-7'];
+        yield 'abbreviated and a dash apart' => ['ART 7 - DURACIÓN', 'Artículo 7', 'DURACIÓN', 'articulo-7'];
+        yield 'abbreviated and nothing between' => ['ART 7 DURACIÓN', 'Artículo 7', 'DURACIÓN', 'articulo-7'];
         yield 'ordinal mark' => ['Artículo 7º.- Duración', 'Artículo 7', 'Duración', 'articulo-7'];
         yield 'ordinal mark with dot' => ['Artículo 7.º Duración', 'Artículo 7', 'Duración', 'articulo-7'];
         yield 'colon' => ['Artículo 7: Duración', 'Artículo 7', 'Duración', 'articulo-7'];
@@ -276,6 +281,9 @@ final class RuleTextParserTest extends TestCase
     {
         yield 'a paragraph of an article' => ['Artículo 13.2 de la Ley Orgánica 1/2002 establece el régimen.'];
         yield 'an abbreviation that goes on' => ['Art. 22 CE reconoce el derecho de asociación.'];
+        yield 'an abbreviation without a full stop' => ['Art 22 CE reconoce el derecho de asociación.'];
+        yield 'an abbreviated paragraph of an article' => ['Art 13.2 de la Ley Orgánica 1/2002 establece el régimen.'];
+        yield 'a word that starts like the abbreviation' => ['Arte primero, juegos después.'];
         yield 'an ordinal that goes on' => ['Artículo 3º de la Ley regula los fines.'];
         yield 'a disposition that goes on' => ['Disposición transitoria segunda de la ley anterior.'];
     }
@@ -306,6 +314,194 @@ final class RuleTextParserTest extends TestCase
 
         $this->assertNull($article->title);
         $this->assertSame('Son socios todos. Los demás, no.', $article->body);
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null, string}>
+     */
+    public static function titlesInCapitals(): iterable
+    {
+        yield 'cut after a preposition' => ["ART 10. USO DE\nLAS SALAS COMUNES\nLas salas se reservan.", 'USO DE LAS SALAS COMUNES', 'Las salas se reservan.'];
+        yield 'cut before a preposition' => ["ART 10. RESERVA\nDE LAS SALAS\nLas salas se reservan.", 'RESERVA DE LAS SALAS', 'Las salas se reservan.'];
+        yield 'a long line and one word' => ["ART 10. CONDICIONES PARA RESERVAR SALAS\nCOMUNES\nLas salas se reservan.", 'CONDICIONES PARA RESERVAR SALAS COMUNES', 'Las salas se reservan.'];
+        yield 'after an infinitive and its article' => ["ART 10. CONDICIONES PARA RESERVAR LAS\nSALAS.\nLas salas se reservan.", 'CONDICIONES PARA RESERVAR LAS SALAS', 'Las salas se reservan.'];
+        yield 'ending in a full stop' => ["ART 10. CUSTODIA Y PRÉSTAMO DEL\nMATERIAL.\nEl material se presta.", 'CUSTODIA Y PRÉSTAMO DEL MATERIAL', 'El material se presta.'];
+        yield 'on the lines after the number' => ["ARTÍCULO 10\nUSO DE\nLAS SALAS COMUNES\nLas salas se reservan.", 'USO DE LAS SALAS COMUNES', 'Las salas se reservan.'];
+        yield 'longer than eight words' => ["ART 10. USO, RESERVA Y LIMPIEZA DE LAS SALAS DE\nJUEGO DE LA PLANTA BAJA\nLas salas se reservan.", 'USO, RESERVA Y LIMPIEZA DE LAS SALAS DE JUEGO DE LA PLANTA BAJA', 'Las salas se reservan.'];
+        yield 'a finished title is not cut' => ["ART 10. CONDICIONES PARA RESERVAR SALAS.\nCOMUNES O NO, LAS SALAS SE RESERVAN.\nCon un día.", 'CONDICIONES PARA RESERVAR SALAS', "COMUNES O NO, LAS SALAS SE RESERVAN.\n\nCon un día."];
+        yield 'a short title and a name in capitals' => ["ART 10. PAPELES\nORGANIZADOR\nEs quien prepara la partida.", 'PAPELES', 'ORGANIZADOR Es quien prepara la partida.'];
+        yield 'a text that only starts in capitals' => ["ART 10. PAPELES EN LAS PARTIDAS DEL CLUB\nORGANIZADOR es quien prepara la partida.", 'PAPELES EN LAS PARTIDAS DEL CLUB', 'ORGANIZADOR es quien prepara la partida.'];
+        yield 'a sentence in capitals' => ["ART 10. CONDICIONES PARA RESERVAR SALAS\nLAS SALAS SE RESERVAN CON UN DÍA.\nSin excepción.", 'CONDICIONES PARA RESERVAR SALAS', "LAS SALAS SE RESERVAN CON UN DÍA.\n\nSin excepción."];
+        yield 'a text all in capitals' => ["ART 10. CONDICIONES PARA RESERVAR SALAS\nCUALQUIER PERSONA MAYOR DE EDAD Y AL\nCORRIENTE DE PAGO.", 'CONDICIONES PARA RESERVAR SALAS', 'CUALQUIER PERSONA MAYOR DE EDAD Y AL CORRIENTE DE PAGO.'];
+        yield 'nothing after the second line' => ["ART 10. CONDICIONES PARA RESERVAR SALAS\nLAS DE COSTUMBRE.", 'CONDICIONES PARA RESERVAR SALAS', 'LAS DE COSTUMBRE.'];
+        yield 'a blank line between' => ["ART 10. CONDICIONES PARA RESERVAR SALAS\n\nCOMUNES\nLas salas se reservan.", 'CONDICIONES PARA RESERVAR SALAS', 'COMUNES Las salas se reservan.'];
+        yield 'a list below' => ["ART 10. MATERIAL PARA PRESTAR EN EL LOCAL\n- DADOS\n- TABLEROS", 'MATERIAL PARA PRESTAR EN EL LOCAL', "- DADOS\n- TABLEROS"];
+    }
+
+    #[DataProvider('titlesInCapitals')]
+    public function test_a_title_in_capitals_cut_in_two_lines_is_joined(string $text, ?string $title, string $body): void
+    {
+        $parsed = RuleTextParser::parse($text);
+
+        $this->assertCount(1, $parsed->articles);
+        $this->assertSame($title, $parsed->articles[0]->title);
+        $this->assertSame($body, $parsed->articles[0]->body);
+    }
+
+    public function test_a_heading_in_capitals_cut_in_two_lines_is_joined(): void
+    {
+        $parsed = RuleTextParser::parse(<<<'TXT'
+            SECCIÓN I- EL CLUB EN GENERAL Y CANALES DE
+            AVISOS
+            ART 1. OBJETO
+            Estas normas ordenan el uso del local.
+            CAPÍTULO II
+            RESERVA DE SALAS Y
+            PRÉSTAMO DE MATERIAL
+            ART 2. RESERVAS
+            Se piden con un día.
+            CAPÍTULO III. CUOTAS
+            LAS FIJA LA ASAMBLEA.
+            ART 3. PAGO
+            Se paga cada mes.
+            TXT);
+
+        $this->assertSame(['Sección I. EL CLUB EN GENERAL Y CANALES DE AVISOS'], $parsed->articles[0]->headings);
+        $this->assertSame(['Capítulo II. RESERVA DE SALAS Y PRÉSTAMO DE MATERIAL'], $parsed->articles[1]->headings);
+        $this->assertSame(['Capítulo III. CUOTAS'], $parsed->articles[2]->headings);
+        $this->assertEquals([new IgnoredText('Capítulo III. CUOTAS', ['LAS FIJA LA ASAMBLEA.'], 1)], $parsed->ignored);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function titlesWithAFullStop(): iterable
+    {
+        yield 'long' => ['Procedimiento para el préstamo de juegos de mesa y de libros de la biblioteca'];
+        yield 'long, with brackets' => ['Procedimiento para la renovación de los cargos del órgano de gobierno (o Junta Directiva)'];
+        yield 'an article and capitals' => ['La Asamblea General'];
+        yield 'an article and an adjective' => ['La junta directiva'];
+        yield 'an article and a preposition' => ['Los medios de comunicación con los socios'];
+        yield 'an adjective with an accent' => ['La gestión económica'];
+        yield 'an adjective ending like a verb' => ['La comisión liquidadora'];
+        yield 'an infinitive and its object' => ['La forma de solicitar el uso de las salas'];
+        yield 'two nouns' => ['El presidente y el secretario'];
+        yield 'long, in capitals' => ['PROCEDIMIENTO PARA EL PRÉSTAMO DE JUEGOS DE MESA Y DE LIBROS'];
+    }
+
+    #[DataProvider('titlesWithAFullStop')]
+    public function test_a_phrase_alone_on_the_article_line_is_a_title_even_long_or_with_an_article(string $title): void
+    {
+        foreach (['La junta lo organiza.', '1. La junta lo organiza.', 'a) Lo organiza la junta.'] as $text) {
+            $article = RuleTextParser::parse('Artículo 14. '.$title.".\n".$text)->articles[0];
+
+            $this->assertSame($title, $article->title);
+            $this->assertSame($text, $article->body);
+        }
+
+        // Without a text below that starts anew it stays as text
+        $this->assertNull(RuleTextParser::parse('Artículo 14. '.$title.'.')->articles[0]->title);
+        $this->assertNull(RuleTextParser::parse('Artículo 14. '.$title.".\nartículo aparte.")->articles[0]->title);
+    }
+
+    /**
+     * @return iterable<string, array{non-empty-string}>
+     */
+    public static function sentencesOnTheArticleLine(): iterable
+    {
+        yield 'to be' => ['El domicilio social es la calle Mayor.'];
+        yield 'future' => ['La junta directiva podrá cambiar el domicilio.'];
+        yield 'a verb and its object' => ['La junta dirige la asociación.'];
+        yield 'a verb and a preposition' => ['El presidente representa a la asociación.'];
+        yield 'a verb after an adjective' => ['El patrimonio fundacional asciende a cien euros.'];
+        yield 'an object first' => ['Los libros los custodia el secretario.'];
+        yield 'plural' => ['Los socios eligen a la junta.'];
+        yield 'plural and no object' => ['Los socios pagan cada mes.'];
+        yield 'negated' => ['El local no abre los lunes.'];
+        yield 'verb first, long' => ['Carece la asociación de ánimo de lucro y de bienes propios.'];
+        yield 'verb first and a preposition, long' => ['Consta la biblioteca de libros, juegos de mesa y revistas de otros años.'];
+        yield 'who may' => ['Cualquier persona mayor de edad con interés en los juegos.'];
+        yield 'a clause' => ['Las personas que cumplan los requisitos.'];
+        yield 'reflexive' => ['El patrimonio se destina a los fines de la asociación.'];
+        yield 'a list announced' => ['Los fines siguientes:'];
+        yield 'too long' => ['Procedimiento para el préstamo y la devolución de juegos de mesa y de libros de la biblioteca del local y de la sede.'];
+        yield 'two sentences' => ['La junta directiva. El presidente.'];
+    }
+
+    /**
+     * @param  non-empty-string  $sentence
+     */
+    #[DataProvider('sentencesOnTheArticleLine')]
+    public function test_a_sentence_alone_on_the_article_line_is_still_text(string $sentence): void
+    {
+        $article = RuleTextParser::parse('Artículo 3. '.$sentence."\nLa asamblea lo revisa cada año.")->articles[0];
+
+        $this->assertNull($article->title);
+        $this->assertStringStartsWith($sentence, $article->body);
+        $this->assertStringEndsWith('La asamblea lo revisa cada año.', $article->body);
+    }
+
+    public function test_a_page_break_never_hides_an_article(): void
+    {
+        $parsed = RuleTextParser::parse("ART 1. OBJETO\nOrdenar el uso del local.\fART 2. HORARIO\nEl local abre por la\n\ftarde.\n\n\fSECCIÓN II. CUOTAS\r\n\fART 3. PAGO\nCada mes.\n\f");
+
+        $this->assertSame(['Artículo 1', 'Artículo 2', 'Artículo 3'], array_map(static fn (ParsedArticle $article): string => $article->label, $parsed->articles));
+        $this->assertSame('El local abre por la tarde.', $parsed->articles[1]->body);
+        $this->assertSame(['Sección II. CUOTAS'], $parsed->articles[2]->headings);
+    }
+
+    public function test_a_blank_line_in_the_middle_of_a_sentence_does_not_cut_it(): void
+    {
+        $body = static fn (string $text): string => RuleTextParser::parse("Artículo 1. Pasos.\n".$text)->articles[0]->body;
+
+        $this->assertSame("1- Se pide la sala con un día. La junta responde.\n2- Se usa.", $body("1- Se pide la sala con un día. La\n\njunta responde.\n2- Se usa."));
+        $this->assertSame('El local abre cada tarde.', $body("El local abre\n\n\fcada tarde."));
+        // Finished, or starting with a capital or as a list item, it is another one
+        $this->assertSame("El local abre.\n\ncada tarde.", $body("El local abre.\n\ncada tarde."));
+        $this->assertSame("Horario\n\nEl local abre.", $body("Horario\n\nEl local abre."));
+        $this->assertSame("Casos\n\na) uno;\nb) dos.", $body("Casos\n\na) uno;\nb) dos."));
+    }
+
+    public function test_a_list_with_letters_may_start_right_after_the_title(): void
+    {
+        $article = RuleTextParser::parse("Artículo 5. Fines\na) promover el juego;\nb) enseñarlo.")->articles[0];
+
+        $this->assertSame('Fines', $article->title);
+        $this->assertSame("a) promover el juego;\nb) enseñarlo.", $article->body);
+    }
+
+    public function test_an_o_is_a_bullet_only_among_other_bullets(): void
+    {
+        $body = static fn (string $text): string => RuleTextParser::parse("Artículo 1. Faltas.\n".$text)->articles[0]->body;
+
+        $this->assertSame(
+            "Las faltas son:\n\n- LEVES\n- Llegar tarde a una partida reservada.\n- El desorden en la sala\n- GRAVES\n- Romper material.\n- Reincidir.",
+            $body("Las faltas son:\n- LEVES\no Llegar tarde a una partida\nreservada.\no El desorden en la sala\n- GRAVES\no Romper material.\n\n\fo Reincidir."),
+        );
+
+        // The conjunction, at the start of a line cut by the page
+        $this->assertSame("- La preside el presidente o quien le sustituya.\n- Otra.", $body("- La preside el presidente\no quien le sustituya.\n- Otra."));
+        $this->assertSame("- Sedes en Soria o Ávila.\n- Otra.", $body("- Sedes en Soria\no Ávila.\n- Otra."));
+        $this->assertSame('Puede pedirlo un socio o El Consejo.', $body("Puede pedirlo un socio\no El Consejo."));
+        $this->assertSame("a) Un socio o La Junta.\nb) Otro.", $body("a) Un socio\no La Junta.\nb) Otro."));
+    }
+
+    public function test_a_bullet_alone_on_its_line_goes_with_the_text_below(): void
+    {
+        $article = RuleTextParser::parse("Artículo 1. Ventajas.\nSon ventajas:\n-\n\nUsar la biblioteca.\n\n•\n\nVotar.\n-\n- Proponer.\n-")->articles[0];
+
+        $this->assertSame("Son ventajas:\n\n- Usar la biblioteca.\n• Votar.\n- Proponer.", $article->body);
+    }
+
+    public function test_numbers_with_a_dash_are_list_items(): void
+    {
+        $article = RuleTextParser::parse("Artículo 1. Pasos.\n1- Pedir la\nsala.\n2- Usarla.\n3.- Recogerla.\n4.– Devolver la llave en\n10-12 días.")->articles[0];
+
+        $this->assertSame("1- Pedir la sala.\n2- Usarla.\n3.- Recogerla.\n4.– Devolver la llave en 10-12 días.", $article->body);
+
+        $blocks = ArticleBody::blocks($article->body);
+        $this->assertCount(1, $blocks);
+        $this->assertSame(['1-', '2-', '3.-', '4.–'], array_column($blocks[0]['items'] ?? [], 'marker'));
     }
 
     public function test_internal_rules_may_be_written_as_norms_or_rules(): void

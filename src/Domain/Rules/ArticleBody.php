@@ -8,7 +8,7 @@ use App\Domain\Text\LinkedPlainText;
 
 /**
  * An article's text, as RuleTextParser writes it: paragraphs apart by a blank line; list items one
- * per line, starting with a marker (`-`, `•`, `a)`, `1.`, `2.º`, `ii)`…). The portal draws it as
+ * per line, starting with a marker (`-`, `•`, `a)`, `1.`, `1-`, `2.º`, `ii)`…). The portal draws it as
  * blocks of text and links (only http/https), never as HTML.
  */
 final class ArticleBody
@@ -16,7 +16,7 @@ final class ArticleBody
     /** Characters (code points) of one block drawn at most */
     public const int MAX_BLOCK_LENGTH = 20_000;
 
-    private const string ITEM = '/^(?<marker>[-•*–·]|(?:\p{L}|\d{1,2}|[ivx]{1,5})[).]|\d{1,2}\.?\s?[ºª°]\.?)\s+(?<text>.*)$/iu';
+    private const string ITEM = '/^(?<marker>[-•*–·]|(?:\p{L}|\d{1,2}|[ivx]{1,5})[).]|\d{1,2}(?:\.\s?)?[-–]|\d{1,2}\.?\s?[ºª°]\.?)\s+(?<text>.*)$/iu';
 
     private const array BULLETS = ['-', '•', '*', '–', '·'];
 
