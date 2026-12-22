@@ -393,6 +393,48 @@ final class AssemblyResourceTest extends ModuleTestCase
         $this->assertSame('2027-03-01 19:00', $assembly->second_call_at?->setTimezone('UTC')->format('Y-m-d H:i'));
     }
 
+    /**
+     * Refused once, the date typed is put back as it was when the page was opened: that is a change
+     * too, since another page has moved it since, and it is saved instead of parting the two calls.
+     */
+    public function test_a_date_put_back_after_a_refusal_is_still_a_change(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
+        $older = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+        $assembly->update(['held_at' => '2027-03-08 18:00:00', 'second_call_at' => '2027-03-08 18:30:00']);
+
+        $older->fillForm(['second_call_at' => '2027-03-01 20:00:00'])->call('save')->assertHasFormErrors(['second_call_at']);
+        $older->fillForm(['held_at' => '2027-03-01 19:00:00', 'second_call_at' => '2027-03-01 19:30:00'])->call('save')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.held_at', '2027-03-01 19:00:00')
+            ->assertSet('data.second_call_at', '2027-03-01 19:30:00');
+
+        $assembly->refresh();
+        $this->assertSame('2027-03-01 18:00', $assembly->held_at->setTimezone('UTC')->format('Y-m-d H:i'));
+        $this->assertSame('2027-03-01 18:30', $assembly->second_call_at?->setTimezone('UTC')->format('Y-m-d H:i'));
+    }
+
+    /**
+     * What is typed is compared with what is stored now, not with what the page was opened with: a
+     * first call after the old second one fits once another page has put that one off.
+     */
+    public function test_the_rules_compare_with_the_dates_stored_now(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00', 'proposals_until' => '2027-02-20']);
+        $older = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+        $assembly->update(['second_call_at' => '2027-03-02 18:00:00', 'proposals_until' => '2027-02-10']);
+
+        $older->fillForm(['held_at' => '2027-03-01 20:00:00'])->call('save')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.second_call_at', '2027-03-02 19:00:00')
+            ->assertSchemaStateSet(['proposals_until' => '2027-02-10']);
+
+        $assembly->refresh();
+        $this->assertSame('2027-03-01 19:00', $assembly->held_at->setTimezone('UTC')->format('Y-m-d H:i'));
+        $this->assertSame('2027-03-02 18:00', $assembly->second_call_at?->setTimezone('UTC')->format('Y-m-d H:i'));
+        $this->assertSame('2027-02-10', $assembly->proposals_until?->format('Y-m-d'));
+    }
+
     public function test_the_optional_dates_have_a_named_button_that_empties_them(): void
     {
         $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00', 'proposals_until' => '2027-02-20']);
@@ -402,6 +444,8 @@ final class AssemblyResourceTest extends ModuleTestCase
         Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
             ->assertActionHasLabel($second, 'Quitar la segunda convocatoria')
             ->assertActionHasLabel($until, 'Quitar el último día para proponer puntos')
+            // The focus goes to the field when the button goes
+            ->assertSeeHtml("querySelector('.fi-fo-date-time-picker-trigger')?.focus()")
             ->callAction($second)
             ->callAction($until)
             ->assertSchemaStateSet(['second_call_at' => null, 'proposals_until' => null])

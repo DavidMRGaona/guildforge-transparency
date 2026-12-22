@@ -75,7 +75,7 @@ Deja de salir en el portal, y los socios reciben un aviso de que no se celebra, 
 
 Si el aviso de la convocatoria todavía estaba esperando, no sale ninguno de los dos.
 
-Si fue un error, edítala y vuelve a ponerla en **Convocada**. Los socios reciben de nuevo el aviso de la convocatoria, salvo que el de que no se celebra todavía estuviera esperando: entonces no sale ninguno.
+Si fue un error, edítala y vuelve a ponerla en **Convocada**. Los socios reciben de nuevo el aviso de la convocatoria, salvo que el de que no se celebra todavía estuviera esperando. Entonces solo sale un aviso si algo es distinto de lo último que se les contó.
 
 ## Después de celebrarla
 

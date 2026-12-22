@@ -34,7 +34,9 @@ Lo que publicas se ve en el portal al momento. Solo espera el aviso, por si te h
 - **Documentos y normas**: sale diez minutos después de lo último que publiques, y como mucho una hora después de lo primero. Reúne en un solo aviso todo lo publicado en ese rato.
 - **Asambleas**: sale diez minutos después del último cambio y cuenta cómo ha quedado. Si la asamblea empieza antes, sale al momento.
 
-Una asamblea que ya ha empezado no avisa de nada. Si tiene segunda convocatoria, los cambios y la desconvocatoria avisan hasta que empieza la segunda, también cuando la añades, la cambias o la quitas después de la primera. Marcarla como celebrada no avisa nunca, y desconvocarla o borrarla después tampoco.
+Una asamblea que ya ha empezado no avisa de nada. Si tiene segunda convocatoria, los cambios y la desconvocatoria avisan hasta que empieza la segunda, también cuando la añades, la cambias o la quitas después de la primera. Marcarla como celebrada no avisa. Desconvocarla o borrarla después tampoco, salvo que la primera convocatoria que conocían los socios aún no haya empezado.
+
+Si la desconvocas o la marcas como celebrada por error, vuelve a ponerla en **Convocada**. Los socios reciben un aviso solo si algo es distinto de lo último que se les contó.
 
 Si en ese rato despublicas un documento, el aviso no lo nombra, y si no había nada más esperando, no sale. Si desconvocas una asamblea cuya convocatoria aún no se había avisado, tampoco sale nada. Si los socios ya la conocían, reciben el aviso de que no se celebra.
 

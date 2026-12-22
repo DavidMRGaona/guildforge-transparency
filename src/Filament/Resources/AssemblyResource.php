@@ -253,8 +253,9 @@ final class AssemblyResource extends BaseResource
             ->label(self::text('actions.clear_'.$field))
             ->icon('heroicon-m-x-mark')
             ->color('gray')
-            // The button goes with the date: whoever is on it goes to the field, not to the top of the page
-            ->extraAttributes(['x-on:click' => "\$el.closest('.fi-input-wrp')?.querySelector('.fi-fo-date-time-picker-trigger')?.focus()"])
+            // The button goes with the date: whoever is on it goes to the field, not to the top of the
+            // page. Written `@click`: Filament keeps `x-on:click` for its own and drops this one
+            ->extraAttributes(['@click' => "\$el.closest('.fi-input-wrp')?.querySelector('.fi-fo-date-time-picker-trigger')?.focus()"])
             ->visible(static fn (Get $get): bool => filled($get($field)))
             ->action(static fn (Set $set): mixed => $set($field, null));
     }

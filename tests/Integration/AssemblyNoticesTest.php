@@ -249,6 +249,36 @@ final class AssemblyNoticesTest extends ModuleTestCase
     }
 
     /**
+     * Written with another date and marked as held in the same save, before the first call members
+     * were told of: they still expect that one, so calling it off is told.
+     *
+     * @param  callable(AssemblyModel): mixed  $callOff
+     */
+    #[DataProvider('waysToCallOff')]
+    public function test_one_marked_as_held_before_the_first_call_members_expect_is_told_when_it_is_called_off(callable $callOff): void
+    {
+        $alone = $this->assembly();
+        $withSecond = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(10);
+        $alone->update(['held_at' => '2027-01-15 18:00:00', 'status' => AssemblyStatus::Held]);
+        $withSecond->update(['held_at' => '2027-01-15 18:00:00', 'second_call_at' => null, 'status' => AssemblyStatus::Held]);
+        $this->after(60);
+        $this->assertCount(2, $this->told());
+
+        $callOff($alone);
+        $callOff($withSecond);
+        $this->after(10);
+
+        $told = array_slice($this->notices(), 2);
+        $this->assertSame([AssemblyNoticeKind::Cancelled, AssemblyNoticeKind::Cancelled], array_column($told, 'kind'));
+
+        foreach ($told as $notice) {
+            $this->assertTrue($notice->stillStands());
+            $this->assertSame('Desconvocada: asamblea general ordinaria del 01/03/2027 19:00', $notice->toSiteNotification($this->member)?->title);
+        }
+    }
+
+    /**
      * The portal already showed the new second call although its notice was still waiting
      *
      * @param  callable(AssemblyModel): mixed  $callOff
