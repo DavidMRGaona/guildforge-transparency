@@ -22,6 +22,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -49,6 +50,7 @@ use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblie
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Filament\Support\VisibleTextRule;
+use Modules\Transparency\Infrastructure\Notices\Models\AssemblyNoticeModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
@@ -162,6 +164,8 @@ final class AssemblyResource extends BaseResource
                         ->seconds(false)
                         ->displayFormat('d/m/Y H:i')
                         ->nullable()
+                        ->live()
+                        ->suffixAction(self::clearAction('second_call_at'))
                         ->rules([static fn (Get $get): Closure => self::secondCallRule($get('held_at'), $get('second_call_at'))]),
 
                     TextInput::make('place')
@@ -213,6 +217,8 @@ final class AssemblyResource extends BaseResource
                         ->native(false)
                         ->displayFormat('d/m/Y')
                         ->nullable()
+                        ->live()
+                        ->suffixAction(self::clearAction('proposals_until'))
                         ->rules([static fn (Get $get): Closure => self::proposalsUntilRule($get('held_at'))]),
 
                     ToggleButtons::make('status')
@@ -235,6 +241,19 @@ final class AssemblyResource extends BaseResource
                         ->visible(static fn (Get $get): bool => $get('status') === AssemblyStatus::Called || $get('status') === AssemblyStatus::Called->value),
                 ]),
         ]);
+    }
+
+    /**
+     * Empties an optional date: the picker itself only does with a key phones do not have
+     */
+    private static function clearAction(string $field): Action
+    {
+        return Action::make('clear_'.$field)
+            ->label(self::text('actions.clear_'.$field))
+            ->icon('heroicon-m-x-mark')
+            ->color('gray')
+            ->visible(static fn (Get $get): bool => filled($get($field)))
+            ->action(static fn (Set $set): mixed => $set($field, null));
     }
 
     public static function table(Table $table): Table
@@ -478,10 +497,20 @@ final class AssemblyResource extends BaseResource
         return app(TimezoneServiceInterface::class)->toDisplay($instant)->format('Y-m-d');
     }
 
-    /** Called and its last call has not started: members are told when it is cancelled or deleted */
+    /**
+     * Called and its last call has not started, now or as members last heard of it (a change of it may
+     * still be waiting): they are told when it is cancelled or deleted.
+     */
     private static function isStillToCome(AssemblyModel $record): bool
     {
-        return $record->status === AssemblyStatus::Called && ! $record->plan()->isPast(now()->toDateTimeImmutable());
+        if ($record->status !== AssemblyStatus::Called) {
+            return false;
+        }
+
+        $now = now()->toDateTimeImmutable();
+        $known = AssemblyNoticeModel::query()->find($record->id)?->announced();
+
+        return ! $record->plan()->isPast($now) || ($known?->status === AssemblyStatus::Called && ! $known->isPast($now));
     }
 
     /**

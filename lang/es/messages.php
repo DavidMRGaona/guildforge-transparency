@@ -349,6 +349,8 @@ return [
         'actions' => [
             'add_item' => 'Añadir un punto',
             'add_minutes' => 'Añadir acta',
+            'clear_second_call_at' => 'Quitar la segunda convocatoria',
+            'clear_proposals_until' => 'Quitar el último día para proponer puntos',
         ],
         'still_called' => [
             'heading' => '{1} Una asamblea ya pasada sigue como convocada|[2,*] :count asambleas ya pasadas siguen como convocadas',

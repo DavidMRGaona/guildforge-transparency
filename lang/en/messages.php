@@ -349,6 +349,8 @@ return [
         'actions' => [
             'add_item' => 'Add an item',
             'add_minutes' => 'Add minutes',
+            'clear_second_call_at' => 'Remove the second call',
+            'clear_proposals_until' => 'Remove the last day to propose items',
         ],
         'still_called' => [
             'heading' => '{1} One past assembly is still marked as called|[2,*] :count past assemblies are still marked as called',

@@ -322,6 +322,100 @@ final class AssemblyResourceTest extends ModuleTestCase
     }
 
     /**
+     * Times the clocks skip or repeat, typed in the field itself: 02:30 on the night they go forward is
+     * 03:30, and on the one they go back it is the second of the two. What is saved is what is read back.
+     */
+    #[DataProvider('storageZones')]
+    public function test_a_second_call_at_a_time_the_clocks_skip_or_repeat(string $zone): void
+    {
+        $this->storeDatesIn($zone);
+
+        foreach ([['2027-03-28', '03:30', 45], ['2027-10-31', '02:30', 105]] as [$day, $written, $minutes]) {
+            Livewire::test(CreateAssembly::class)
+                ->fillForm($this->valid(['held_at' => $day.' 01:45:00', 'second_call_at' => $day.' 02:30:00']))
+                ->call('create')
+                ->assertHasNoFormErrors();
+            $assembly = AssemblyModel::query()->sole();
+            $this->assertSame($written, app(TimezoneServiceInterface::class)->format($assembly->second_call_at ?? now(), 'H:i'), $day);
+            $this->assertSame($minutes, (int) $assembly->held_at->diffInMinutes($assembly->second_call_at), $day);
+
+            $before = $assembly->second_call_at;
+            Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+                ->assertSet('data.second_call_at', $day.' '.$written.':00')
+                ->fillForm(['place' => 'Otro local'])
+                ->call('save')
+                ->assertHasNoFormErrors();
+            $this->assertEquals($before, $assembly->refresh()->second_call_at);
+            $assembly->delete();
+        }
+    }
+
+    /**
+     * A puts both calls off a week, B, with the form open from before, changes only the place
+     */
+    public function test_an_older_form_never_parts_the_two_calls(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
+        $older = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+        $assembly->update(['held_at' => '2027-03-08 18:00:00', 'second_call_at' => '2027-03-08 18:30:00']);
+
+        $older->fillForm(['place' => 'Otro local'])->call('save')->assertHasNoFormErrors()
+            ->assertSet('data.held_at', '2027-03-08 19:00:00')
+            ->assertSet('data.second_call_at', '2027-03-08 19:30:00');
+
+        $assembly->refresh();
+        $this->assertSame('Otro local', $assembly->place);
+        $this->assertSame(['2027-03-08 18:00', '2027-03-08 18:30'], array_map(
+            static fn (?Carbon $date): ?string => $date?->setTimezone('UTC')->format('Y-m-d H:i'),
+            [$assembly->held_at, $assembly->second_call_at],
+        ));
+    }
+
+    /**
+     * With only the second one changed it no longer fits: nothing is saved, the form shows the first
+     * date there is now, and what was typed is still what is saved next.
+     */
+    public function test_a_second_call_that_no_longer_fits_the_first_one_put_off_meanwhile_is_refused(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
+        $older = Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()]);
+        $assembly->update(['held_at' => '2027-03-08 18:00:00', 'second_call_at' => '2027-03-08 18:30:00']);
+
+        $older->fillForm(['second_call_at' => '2027-03-01 20:00:00', 'place' => 'Otro local'])->call('save')
+            ->assertHasFormErrors(['second_call_at'])
+            ->assertSet('data.held_at', '2027-03-08 19:00:00')
+            ->assertSet('data.second_call_at', '2027-03-01 20:00:00');
+        $this->assertSame('Local social', AssemblyModel::query()->findOrFail($assembly->id)->place);
+
+        $older->fillForm(['held_at' => '2027-03-01 19:00:00'])->call('save')->assertHasNoFormErrors();
+        $assembly->refresh();
+        $this->assertSame('2027-03-01 18:00', $assembly->held_at->setTimezone('UTC')->format('Y-m-d H:i'));
+        $this->assertSame('2027-03-01 19:00', $assembly->second_call_at?->setTimezone('UTC')->format('Y-m-d H:i'));
+    }
+
+    public function test_the_optional_dates_have_a_named_button_that_empties_them(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00', 'proposals_until' => '2027-02-20']);
+        $second = TestAction::make('clear_second_call_at')->schemaComponent('second_call_at');
+        $until = TestAction::make('clear_proposals_until')->schemaComponent('proposals_until');
+
+        Livewire::test(EditAssembly::class, ['record' => $assembly->getKey()])
+            ->assertActionHasLabel($second, 'Quitar la segunda convocatoria')
+            ->assertActionHasLabel($until, 'Quitar el último día para proponer puntos')
+            ->callAction($second)
+            ->callAction($until)
+            ->assertSchemaStateSet(['second_call_at' => null, 'proposals_until' => null])
+            ->assertActionHidden($second)
+            ->assertActionHidden($until)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $assembly->refresh();
+        $this->assertNull($assembly->second_call_at);
+        $this->assertNull($assembly->proposals_until);
+    }
+
+    /**
      * Somebody else sets it while this form is open: saving another field leaves it as they set it,
      * unless the date this form leaves is not before it.
      */

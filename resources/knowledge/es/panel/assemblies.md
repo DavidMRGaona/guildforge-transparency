@@ -42,11 +42,13 @@ Si es otro día, la asamblea sigue en **Próxima asamblea** hasta que acabe el d
 > [!TIP]
 > Algunos estatutos piden un tiempo mínimo entre las dos, por ejemplo media hora. La web solo comprueba que la segunda sea posterior: mira tú que se cumpla el plazo.
 
+Para quitarla, pulsa la **X** que sale en el campo cuando tiene fecha, **Quitar la segunda convocatoria**, y guarda los cambios.
+
 ## El último día para proponer puntos
 
 Las propuestas de los socios que llegan hasta ese día, incluido, son para esta asamblea. Las que llegan después son para una próxima. Si lo dejas vacío, se admiten para esta hasta que empiece.
 
-Solo cuenta para la próxima asamblea convocada, y si en los ajustes están activados **Recibir propuestas de los socios** y **Próxima asamblea**. Cambiarlo no avisa a nadie.
+Solo cuenta para la próxima asamblea convocada, y si en los ajustes están activados **Recibir propuestas de los socios** y **Próxima asamblea**. Cambiarlo no avisa a nadie. Para quitarlo, pulsa la **X** de su campo y guarda los cambios.
 
 > [!TIP]
 > Muchos estatutos piden que la convocatoria lleve ya el orden del día. Si es vuestro caso, pon aquí el día de la convocatoria, o uno anterior. Lo que llegue después queda para una próxima asamblea.
@@ -102,12 +104,12 @@ Hazlo solo si la creaste por error, porque no se puede recuperar. Abre su menú 
 
 ## Si algo no sale bien
 
-- **La asamblea no sale en el portal**: tiene que estar en **Convocada**, y su fecha o la de su segunda convocatoria, ser hoy o más adelante. Si hay otra antes, sale la otra. Comprueba también que el bloque **Próxima asamblea** no está oculto en los ajustes.
+- **La asamblea no sale en el portal**: tiene que estar en **Convocada**, y su fecha o la de su segunda convocatoria tiene que ser hoy o más adelante. Si hay otra antes, sale la otra. Comprueba también que el bloque **Próxima asamblea** no está oculto en los ajustes.
 - **Una asamblea solo puede estar celebrada si ya ha empezado**: revisa la fecha o deja el estado en **Convocada**.
 - **Una asamblea celebrada no sale en el portal**: comprueba que su **Estado** es **Celebrada** y que el bloque **Asambleas celebradas** no está oculto en los ajustes.
 - **Tu documento no sale en Convocatoria**: comprueba en **Transparencia** que su tipo es **Convocatoria**.
 - **Escribe el lugar, el enlace para asistir en línea o los dos**: falta decir dónde se celebra.
-- **La segunda convocatoria tiene que ser posterior a la primera**: revisa las dos fechas. Si has aplazado la primera, cambia también la segunda o bórrala.
+- **La segunda convocatoria tiene que ser posterior a la primera**: revisa las dos fechas. Si has aplazado la primera, cambia también la segunda o quítala con la **X** de su campo.
 - **El último día para proponer puntos no puede ser posterior al de la asamblea**: pon ese mismo día o uno anterior.
 
 [[action:filament.admin.resources.asambleas.index|Ver las asambleas]]

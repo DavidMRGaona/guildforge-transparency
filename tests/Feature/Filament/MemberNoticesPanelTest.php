@@ -255,6 +255,15 @@ final class MemberNoticesPanelTest extends ModuleTestCase
     public function test_cancelling_silently_is_offered_until_the_last_call_starts(): void
     {
         $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $taken = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(10);
+
+        // Its second call taken away with the notice still waiting: members still expect it
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:30:00', 'UTC'));
+        $taken->update(['second_call_at' => null]);
+        Livewire::test(EditAssembly::class, ['record' => $taken->getKey()])
+            ->mountAction(AssemblyResource::CANCEL_ACTION)
+            ->assertFormFieldVisible(SilentNotice::FIELD);
 
         foreach (['2027-03-01 18:30:00' => true, '2027-03-02 18:00:00' => false] as $now => $offered) {
             Carbon::setTestNow(Carbon::parse($now, 'UTC'));

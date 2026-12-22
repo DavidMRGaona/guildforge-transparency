@@ -63,16 +63,25 @@ final class AssemblyNotices implements AssemblyNoticesInterface
             AssemblyNoticeModel::query()->insertOrIgnore(['assembly_id' => $assemblyId]);
             $notice = AssemblyNoticeModel::query()->lockForUpdate()->findOrFail($assemblyId);
 
-            if ($this->wasReadWithoutNotice($notice, $before)) {
+            $assembly = AssemblyModel::query()->find($assemblyId);
+
+            if ($this->wasReadWithoutNotice($notice, $before, $assembly?->plan())) {
                 $notice->announce($before);
                 $notice->save();
             }
 
-            $assembly = AssemblyModel::query()->find($assemblyId);
+            if ($assembly?->status !== AssemblyStatus::Called) {
+                $this->readBeforeItWasCalledOff($notice, $before);
+            }
+
             $now = AssemblyNews::planOf($assembly, $notice);
             $news = null;
 
-            if ($this->silent > 0) {
+            if ($before?->status === AssemblyStatus::Held && $now?->status === AssemblyStatus::Cancelled) {
+                // It took place: cancelling or deleting it afterwards calls nothing off
+                $notice->announce($now);
+                $notice->save();
+            } elseif ($this->silent > 0) {
                 $this->takeAsTold($notice, $now);
             } else {
                 $news = AssemblyNews::between($notice, $now);
@@ -90,17 +99,35 @@ final class AssemblyNotices implements AssemblyNoticesInterface
 
     /**
      * Members read it in the portal although no notice told them: it was called before there were
-     * notices, or while its block was hidden.
+     * notices, or while its block was hidden. One already past counts only when it now gets another
+     * second call: with a new date, it was written with a wrong one.
      *
      * @phpstan-assert-if-true AssemblyPlan $before
      */
-    private function wasReadWithoutNotice(AssemblyNoticeModel $notice, ?AssemblyPlan $before): bool
+    private function wasReadWithoutNotice(AssemblyNoticeModel $notice, ?AssemblyPlan $before, ?AssemblyPlan $now): bool
     {
         return $before?->status === AssemblyStatus::Called
             && $notice->announced_status === null
             && $notice->wait_id === null
-            && ! $before->isPast(now()->toDateTimeImmutable())
+            && (! $before->isPast(now()->toDateTimeImmutable()) || $now?->hasAnotherSecondCallThan($before) === true)
             && $this->settings->shows(PortalBlock::Assembly);
+    }
+
+    /**
+     * Called off with a change still waiting: the portal already showed members a later last call than
+     * the one they were told, so that is the assembly they may still go to, and the one called off.
+     */
+    private function readBeforeItWasCalledOff(AssemblyNoticeModel $notice, ?AssemblyPlan $before): void
+    {
+        $known = $notice->announced();
+
+        if ($known?->status === AssemblyStatus::Called
+            && $before?->status === AssemblyStatus::Called
+            && $before->replacesWhenCalledOff($known, now()->toDateTimeImmutable())
+            && $this->settings->shows(PortalBlock::Assembly)) {
+            $notice->announce($before);
+            $notice->save();
+        }
     }
 
     /**

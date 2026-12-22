@@ -86,6 +86,26 @@ final readonly class AssemblyPlan
         return $this->told()->isPast($now);
     }
 
+    /** The same first call, and a second one it did not have or at another time */
+    public function hasAnotherSecondCallThan(self $before): bool
+    {
+        return $this->secondCallAt instanceof DateTimeImmutable
+            && self::sameMinute($this->heldAt, $before->heldAt)
+            && ! self::sameMinute($this->secondCallAt, $before->secondCallAt);
+    }
+
+    /**
+     * Whether calling this one off is told by it, and not by the one members were told of: its last call
+     * is later. Not when its first call is another one while theirs is still to come: they look for the
+     * date they know. Nor without a second call on either side: only the date they know counts then.
+     */
+    public function replacesWhenCalledOff(self $known, DateTimeImmutable $now): bool
+    {
+        return ($this->secondCallAt instanceof DateTimeImmutable || $known->secondCallAt instanceof DateTimeImmutable)
+            && $this->told()->lastCallAt() > $known->told()->lastCallAt()
+            && (self::sameMinute($this->heldAt, $known->heldAt) || $known->isPast($now));
+    }
+
     /** One of its calls starts after now and by then */
     public function startsBetween(DateTimeImmutable $now, DateTimeInterface $instant): bool
     {

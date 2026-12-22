@@ -96,7 +96,7 @@ final readonly class NoticeRecovery
     }
 
     /**
-     * A deleted assembly keeps its row until its date: who muted it, and the notice of its
+     * A deleted assembly keeps its row until its last call starts: who muted it, and the notice of its
      * cancellation, still matter until then.
      */
     private function forgetPastAssemblies(): void

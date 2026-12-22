@@ -210,6 +210,130 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->assertFalse($told[0]->stillStands());
     }
 
+    /**
+     * @return iterable<string, array{callable(AssemblyModel): mixed}>
+     */
+    public static function waysToCallOff(): iterable
+    {
+        yield 'cancelled' => [static fn (AssemblyModel $assembly): bool => $assembly->refresh()->update(['status' => AssemblyStatus::Cancelled])];
+        yield 'deleted' => [static fn (AssemblyModel $assembly): ?bool => $assembly->refresh()->delete()];
+    }
+
+    /**
+     * It took place at its first call: whatever is done with it afterwards calls nothing off, with or
+     * without a change still waiting when it was marked.
+     *
+     * @param  callable(AssemblyModel): mixed  $callOff
+     */
+    #[DataProvider('waysToCallOff')]
+    public function test_one_marked_as_held_says_nothing_when_it_is_called_off_before_its_second_call(callable $callOff): void
+    {
+        $dates = ['second_call_at' => '2027-03-02 18:00:00'];
+        [$quiet, $changed] = [$this->assembly($dates), $this->assembly($dates)];
+        $this->after(10);
+        Carbon::setTestNow(Carbon::parse('2027-03-01 19:30:00', 'UTC'));
+        $changed->update(['place' => 'Biblioteca']);
+        $quiet->update(['status' => AssemblyStatus::Held]);
+        $changed->update(['status' => AssemblyStatus::Held]);
+
+        $callOff($quiet);
+        $callOff($changed);
+        $this->after(60);
+        $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Called], $this->told());
+
+        // Nor does deleting it once cancelled
+        AssemblyModel::query()->get()->each->delete();
+        $this->after(60);
+        $this->assertCount(2, $this->told());
+        $this->assertDatabaseCount('transparency_assembly_notices', 0);
+    }
+
+    /**
+     * The portal already showed the new second call although its notice was still waiting
+     *
+     * @param  callable(AssemblyModel): mixed  $callOff
+     */
+    #[DataProvider('waysToCallOff')]
+    public function test_one_called_off_with_its_new_second_call_still_waiting_is_told(callable $callOff): void
+    {
+        [$added, $putOff] = [$this->assembly(), $this->assembly(['second_call_at' => '2027-03-01 18:30:00'])];
+        $this->after(10);
+
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:35:00', 'UTC'));
+        $added->update(['second_call_at' => '2027-03-02 18:00:00']);
+        $putOff->update(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(3);
+        $callOff($added);
+        $callOff($putOff);
+        $this->after(9, 59);
+        $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Called], $this->told());
+        $this->after(0, 1);
+
+        $told = array_slice($this->notices(), 2);
+        $this->assertSame([AssemblyNoticeKind::Cancelled, AssemblyNoticeKind::Cancelled], array_column($told, 'kind'));
+
+        foreach ($told as $notice) {
+            $this->assertTrue($notice->stillStands());
+            $this->assertStringContainsString('02/03/2027 19:00', strip_tags((string) $notice->toMail($this->member)->render()));
+        }
+    }
+
+    /**
+     * @param  callable(AssemblyModel): mixed  $callOff
+     */
+    #[DataProvider('waysToCallOff')]
+    public function test_calling_off_what_nobody_heard_of_or_what_was_saved_silently_says_nothing(callable $callOff): void
+    {
+        $new = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(5);
+        $callOff($new);
+        $this->after(60);
+        $this->assertSame([], $this->told());
+
+        $known = $this->assemblyMembersKnow();
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:05:00', 'UTC'));
+        $known->update(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->silently(static fn (): mixed => $callOff($known));
+        $this->after(60);
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+    }
+
+    /**
+     * Put off whole and called off before anybody was told: they look for the date they know
+     */
+    public function test_one_called_off_while_it_was_put_off_whole_names_the_date_members_knew(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
+        $this->after(10);
+
+        $assembly->update(['held_at' => '2027-03-08 18:00:00', 'second_call_at' => '2027-03-08 18:30:00']);
+        $assembly->update(['status' => AssemblyStatus::Cancelled]);
+        $this->after(10);
+
+        $notice = $this->notices()[1];
+        $this->bodyOf($notice);
+        $this->assertSame('Desconvocada: asamblea general ordinaria del 01/03/2027 19:00', $notice->toSiteNotification($this->member)?->title);
+    }
+
+    /**
+     * Called before there were notices, it was read in the portal: its new second call is a change
+     */
+    public function test_a_second_call_added_after_the_first_one_to_an_assembly_without_notice_is_a_change(): void
+    {
+        [$added, $putOff] = AssemblyModel::withoutEvents(fn (): array => [$this->assembly(), $this->assembly(['second_call_at' => '2027-03-01 18:03:00'])]);
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:05:00', 'UTC'));
+
+        $added->update(['second_call_at' => '2027-03-02 18:00:00']);
+        $putOff->update(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(10);
+
+        $this->assertSame([AssemblyNoticeKind::Changed, AssemblyNoticeKind::Changed], $this->told());
+        $this->assertSame([
+            'Segunda convocatoria: ninguna → 02/03/2027 19:00',
+            'Segunda convocatoria: 01/03/2027 19:03 → 02/03/2027 19:00',
+        ], array_map($this->bodyOf(...), $this->notices()));
+    }
+
     public function test_a_change_that_cannot_wait_for_the_second_call_is_told_at_once(): void
     {
         $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);

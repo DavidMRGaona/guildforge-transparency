@@ -22,9 +22,9 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyMode
 /**
  * The status is written only when the form changed it, and only while the stored one is still the
  * one this page loaded: somebody cancelling the assembly meanwhile from the table is never undone
- * by a save of an older form, which would call it again without the box. The second call and the last
- * day for proposals are written only when the form changed them too: one somebody else set meanwhile
- * stays.
+ * by a save of an older form, which would call it again without the box. The dates are written only
+ * when the form changed them too: one somebody else set meanwhile stays, so an older form never parts
+ * the two calls.
  */
 final class EditAssembly extends EditRecord
 {
@@ -32,19 +32,20 @@ final class EditAssembly extends EditRecord
 
     protected static string $resource = AssemblyResource::class;
 
-    private const string MINUTE = 'Y-m-d H:i';
+    /** Each date of the form and how it is compared: as it is written, in the storage zone */
+    private const array DATES = ['held_at' => 'Y-m-d H:i', 'second_call_at' => 'Y-m-d H:i', 'proposals_until' => 'Y-m-d'];
 
     /** The status as this page loaded it (or last saved or changed it) */
     #[Locked]
     public ?string $loadedStatus = null;
 
-    /** The second call as this page loaded it, to the minute and in the storage zone */
+    /**
+     * The dates as this page loaded them (or last saved them)
+     *
+     * @var array<string, string|null>
+     */
     #[Locked]
-    public ?string $loadedSecondCall = null;
-
-    /** The last day for proposals as this page loaded it, `Y-m-d` */
-    #[Locked]
-    public ?string $loadedProposalsUntil = null;
+    public array $loadedDates = [];
 
     /** The status the form asks for, when it differs from the loaded one */
     private ?string $requestedStatus = null;
@@ -52,8 +53,7 @@ final class EditAssembly extends EditRecord
     protected function afterFill(): void
     {
         $this->rememberStatus();
-        $this->loadedSecondCall = $this->storedSecondCall($this->getRecord());
-        $this->loadedProposalsUntil = $this->storedProposalsUntil($this->getRecord());
+        $this->rememberDates();
     }
 
     /**
@@ -82,16 +82,12 @@ final class EditAssembly extends EditRecord
         $this->requestedStatus = is_string($status) && $status !== $this->loadedStatus ? $status : null;
         unset($data['status']);
 
-        $secondCall = $data['second_call_at'] ?? null;
+        foreach (self::DATES as $field => $format) {
+            $date = $data[$field] ?? null;
 
-        if ((is_string($secondCall) && $secondCall !== '' ? Carbon::parse($secondCall)->format(self::MINUTE) : null) === $this->loadedSecondCall) {
-            unset($data['second_call_at']);
-        }
-
-        $until = $data['proposals_until'] ?? null;
-
-        if ((is_string($until) && $until !== '' ? substr($until, 0, 10) : null) === $this->loadedProposalsUntil) {
-            unset($data['proposals_until']);
+            if ((is_string($date) && $date !== '' ? Carbon::parse($date)->format($format) : null) === ($this->loadedDates[$field] ?? null)) {
+                unset($data[$field]);
+            }
         }
 
         return AssemblyResource::normalise($data);
@@ -125,29 +121,8 @@ final class EditAssembly extends EditRecord
 
         $record->refresh();
 
-        // Marked as held from another page since this one was opened: the whole save is undone
-        if ($record instanceof AssemblyModel && AssemblyResource::isHeldTooSoon($record)) {
-            throw ValidationException::withMessages(['data.status' => __('transparency::messages.assemblies.validation.held_not_started')]);
-        }
-
-        // Set from another page and not after the date this form moves the assembly to: undone too, and
-        // the form shows the one it has now
-        if ($record instanceof AssemblyModel && AssemblyResource::isSecondCallTooSoon($record)) {
-            $this->loadedSecondCall = $this->storedSecondCall($record);
-            $this->data['second_call_at'] = $record->second_call_at instanceof Carbon
-                ? app(TimezoneServiceInterface::class)->toDisplayWallTime($record->second_call_at, 'Y-m-d H:i:s')
-                : null;
-
-            throw ValidationException::withMessages(['data.second_call_at' => __('transparency::messages.assemblies.validation.second_call_at')]);
-        }
-
-        // Set from another page and later than the day this form moves the assembly to: the save is
-        // undone too, and the form shows the date it has now
-        if ($record instanceof AssemblyModel && AssemblyResource::takesProposalsTooLong($record)) {
-            $this->loadedProposalsUntil = $this->storedProposalsUntil($record);
-            $this->data['proposals_until'] = $this->loadedProposalsUntil;
-
-            throw ValidationException::withMessages(['data.proposals_until' => __('transparency::messages.assemblies.validation.proposals_until')]);
+        if ($record instanceof AssemblyModel) {
+            $this->refuseWhatNoLongerFits($record, $data);
         }
 
         return $record;
@@ -157,20 +132,65 @@ final class EditAssembly extends EditRecord
     {
         // The next save starts unticked again
         $this->data[SilentNotice::FIELD] = false;
-        $this->refreshFormData(['status', 'second_call_at', 'proposals_until']);
+        $this->refreshFormData(['status', ...array_keys(self::DATES)]);
         $this->rememberStatus();
-        $this->loadedSecondCall = $this->storedSecondCall($this->getRecord());
-        $this->loadedProposalsUntil = $this->storedProposalsUntil($this->getRecord());
+        $this->rememberDates();
     }
 
-    private function storedSecondCall(Model $record): ?string
+    /**
+     * Another page changed the assembly since this one was opened, and with what this form saves its
+     * dates or its status no longer fit: the whole save is undone, and the form shows the dates there
+     * are now in the fields it had not changed.
+     *
+     * @param  array<string, mixed>  $data  what the form saves
+     *
+     * @throws ValidationException
+     */
+    private function refuseWhatNoLongerFits(AssemblyModel $record, array $data): void
     {
-        return $record instanceof AssemblyModel ? $record->second_call_at?->format(self::MINUTE) : null;
+        [$field, $error] = match (true) {
+            AssemblyResource::isHeldTooSoon($record) => ['status', 'held_not_started'],
+            AssemblyResource::isSecondCallTooSoon($record) => ['second_call_at', 'second_call_at'],
+            AssemblyResource::takesProposalsTooLong($record) => ['proposals_until', 'proposals_until'],
+            default => [null, null],
+        };
+
+        if ($field === null) {
+            return;
+        }
+
+        foreach (array_keys(array_diff_key(self::DATES, $data)) as $untouched) {
+            $this->loadedDates[$untouched] = $this->stored($record, $untouched);
+            $this->data[$untouched] = $this->asTheFormHoldsIt($record, $untouched);
+        }
+
+        throw ValidationException::withMessages(['data.'.$field => __('transparency::messages.assemblies.validation.'.$error)]);
     }
 
-    private function storedProposalsUntil(Model $record): ?string
+    private function rememberDates(): void
     {
-        return $record instanceof AssemblyModel ? $record->proposals_until?->format('Y-m-d') : null;
+        $record = $this->getRecord();
+
+        foreach (array_keys(self::DATES) as $field) {
+            $this->loadedDates[$field] = $record instanceof AssemblyModel ? $this->stored($record, $field) : null;
+        }
+    }
+
+    private function stored(AssemblyModel $record, string $field): ?string
+    {
+        $date = $record->getAttribute($field);
+
+        return $date instanceof Carbon ? $date->format(self::DATES[$field]) : null;
+    }
+
+    /** An instant in the display zone, and a calendar day as it is */
+    private function asTheFormHoldsIt(AssemblyModel $record, string $field): ?string
+    {
+        $date = $record->getAttribute($field);
+
+        return $date instanceof Carbon && $field !== 'proposals_until'
+            ? app(TimezoneServiceInterface::class)->toDisplayWallTime($date, 'Y-m-d H:i:s')
+            : $this->stored($record, $field);
     }
 
     private function rememberStatus(): void
