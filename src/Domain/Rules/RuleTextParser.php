@@ -30,7 +30,8 @@ use Modules\Transparency\Domain\Exceptions\RuleTextNotRecognisedException;
  *   when it ends in a full stop, and never with a verb («Podrán ser socios…» is text) nor, ending
  *   in a full stop, starting like a sentence («El domicilio…»). Alone on the article's line and
  *   with a text below that starts anew, a longer phrase, or one with an article («La Asamblea
- *   General.»), is a title too unless TitlePhrase finds a sentence in it.
+ *   General.»), is a title too unless TitlePhrase finds a sentence in it or, with no full stop, the
+ *   page may have cut the line there.
  * - **Titles in capitals cut in two lines**, of articles and headings, are joined when the second
  *   line is in capitals too, goes on with the first one and holds no sentence.
  * - **Text**: lines cut by the page it came from are joined again; a line ending in `.`, `:`, `;`,
@@ -71,6 +72,9 @@ final class RuleTextParser
 
     /** A line in capitals this long may have been cut by the page's width at any word */
     private const int MIN_CUT_LINE_LENGTH = 30;
+
+    /** Part of the text's widest line that a line cut by the page always fills: letters are not all as wide */
+    private const float FULL_LINE = 0.85;
 
     /** Ordinal numbers in words, masculine or feminine: «primero», «decimotercera», «vigésimo primero», «único» */
     private const string WORDS = '(?:(?:d[ée]cim|vig[ée]sim|trig[ée]sim|cuadrag[ée]sim|quincuag[ée]sim)[oa]\s?)?(?:primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[ée]ptim[oa]|octav[oa]|noven[oa])|(?:d[ée]cim|und[ée]cim|duod[ée]cim|vig[ée]sim|trig[ée]sim|cuadrag[ée]sim|quincuag[ée]sim|[úu]nic)[oa]';
@@ -189,11 +193,21 @@ final class RuleTextParser
     /** @var list<string> */
     private array $longParagraphs = [];
 
+    /** Characters of the widest line of the text */
+    private readonly int $width;
+
+    /** Some of its sentences go on in the next line, as copied from a page */
+    private readonly bool $isCutByThePage;
+
     /**
      * @param  list<string>  $lines
      * @param  bool  $internalRules  «Norma» and «Regla» are articles too
      */
-    private function __construct(private readonly array $lines, private readonly bool $internalRules) {}
+    private function __construct(private readonly array $lines, private readonly bool $internalRules)
+    {
+        $this->width = max(array_map(mb_strlen(...), $lines ?: ['']));
+        $this->isCutByThePage = $this->hasCutSentences();
+    }
 
     private function walk(): ParsedRuleText
     {
@@ -426,7 +440,7 @@ final class RuleTextParser
             return [$this->withoutFullStop($joined), null, 1];
         }
 
-        if ($this->isTitle($rest, $next, alone: true)) {
+        if ($this->isTitle($rest, $next, $this->lines[$index])) {
             return [$this->withoutFullStop($rest), null, 0];
         }
 
@@ -445,7 +459,7 @@ final class RuleTextParser
 
         [$following] = $this->nextBodyLine($index + 1);
 
-        return $this->isTitle($joined, $following, alone: true) ? $joined : null;
+        return $this->isTitle($joined, $following, $this->lines[$index + 1]) ? $joined : null;
     }
 
     /**
@@ -511,9 +525,9 @@ final class RuleTextParser
     }
 
     /**
-     * @param  bool  $alone  nothing else is on the article's line
+     * @param  string|null  $line  the line it ends, when nothing else is on the article's line
      */
-    private function isTitle(string $candidate, ?string $following, bool $alone = false): bool
+    private function isTitle(string $candidate, ?string $following, ?string $line = null): bool
     {
         // A title is followed by text that starts anew (a list's «a)» does), not by the rest of its own sentence
         if ($following === null || (preg_match('/^\p{Ll}/u', $following) === 1 && preg_match(self::LIST_ITEM, $following) !== 1)) {
@@ -541,12 +555,42 @@ final class RuleTextParser
             return true;
         }
 
-        // Without a full stop a long line may be a text cut by the page, but not in capitals over one that is not
-        return $alone
+        // Without a full stop a long line may be a text cut by the page, but not in capitals over one
+        // that is not, nor when whoever wrote it broke it there
+        return $line !== null
             && count($words) <= self::MAX_TITLE_WORDS_ALONE
-            && ($endsWithFullStop || ($this->isInCapitals($title) && ! $this->isInCapitals($following)))
+            && ($endsWithFullStop || ($this->isInCapitals($title) && ! $this->isInCapitals($following)) || $this->isBrokenOnPurpose($line, $following))
             && preg_match(self::STARTS_WITH_CAPITAL, (string) preg_replace(self::LIST_ITEM, '', $following)) === 1
             && ! TitlePhrase::isSentence($title);
+    }
+
+    /**
+     * The line was broken by whoever wrote it, not by the page: it is not left hanging, and either
+     * the text has no sentence cut in two or the next word had room in the line, judging by the
+     * widest one.
+     */
+    private function isBrokenOnPurpose(string $line, string $following): bool
+    {
+        if (TitlePhrase::goesOn($line, '')) {
+            return false;
+        }
+
+        return ! $this->isCutByThePage
+            || mb_strlen($line) + 1 + mb_strlen(explode(' ', $following)[0]) <= $this->width * self::FULL_LINE;
+    }
+
+    private function hasCutSentences(): bool
+    {
+        foreach ($this->lines as $index => $line) {
+            $next = $this->lines[$index + 1] ?? '';
+
+            if ($line !== '' && preg_match(self::SENTENCE_END, $line) !== 1
+                && preg_match('/^\p{Ll}/u', $next) === 1 && preg_match(self::LIST_ITEM, $next) !== 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

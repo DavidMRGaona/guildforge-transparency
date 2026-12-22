@@ -441,6 +441,51 @@ final class RuleTextParserTest extends TestCase
         $this->assertStringEndsWith('La asamblea lo revisa cada año.', $article->body);
     }
 
+    /**
+     * @return iterable<string, array{string, bool}> title, and whether the next word had room in a page's line
+     */
+    public static function longTitlesWithoutAFullStop(): iterable
+    {
+        yield 'nine words' => ['Turnos y normas de uso de la Sala Grande', true];
+        yield 'with brackets' => ['Procedimiento para la renovación de los cargos del órgano de gobierno (o Junta Directiva)', false];
+        yield 'starting with an article' => ['La reserva de las salas de juego y de la biblioteca', true];
+    }
+
+    #[DataProvider('longTitlesWithoutAFullStop')]
+    public function test_a_long_phrase_without_a_full_stop_is_a_title_when_the_page_did_not_cut_it(string $title, bool $hasRoom): void
+    {
+        $text = 'La junta directiva lo organiza cada año, lo anuncia en el tablón del local y responde por escrito a quien lo pida.';
+
+        $article = RuleTextParser::parse('Artículo 14. '.$title."\n".$text)->articles[0];
+        $this->assertSame($title, $article->title);
+        $this->assertSame($text, $article->body);
+
+        // Copied from a page, it is one while the next word had room in the line
+        $cut = "\nArtículo 15. Avisos.\nLa junta directiva los pone en el tablón del local, en la web y en el boletín que se envía cada mes a todo el\nclub.";
+        $this->assertSame($hasRoom ? $title : null, RuleTextParser::parse('Artículo 14. '.$title."\nLa junta lo organiza.".$cut)->articles[0]->title);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function longLinesThatAreText(): iterable
+    {
+        yield 'cut by the page before a name' => ['Personas mayores de edad con domicilio en la provincia de', 'Soria o en otra provincia, con el visto bueno de la junta directiva.'];
+        yield 'cut by the page in the middle of a name' => ['Personas mayores de edad con domicilio en la villa de San', 'Esteban o en otra, con el visto bueno de la junta y del club.'];
+        yield 'left hanging' => ['Turnos y normas de uso de la sala de', 'San Jorge.'];
+        yield 'a verb' => ['La junta directiva organiza cada año unas jornadas de juegos en el local', 'Las anuncia en el tablón y en la web, con todos los detalles que hagan falta para apuntarse a ellas sin preguntar.'];
+        yield 'text below in lower case' => ['Turnos y normas de uso de la sala grande', 'y de la pequeña, que se acuerdan en la junta directiva de cada mes con quien quiera asistir a ella.'];
+    }
+
+    #[DataProvider('longLinesThatAreText')]
+    public function test_a_long_line_cut_by_the_page_is_still_text(string $line, string $below): void
+    {
+        $article = RuleTextParser::parse('Artículo 4. '.$line."\n".$below."\nArtículo 5. Avisos.\nLa junta directiva los pone en el tablón del local, en la web y en el\nboletín.")->articles[0];
+
+        $this->assertNull($article->title);
+        $this->assertSame($line.' '.$below, $article->body);
+    }
+
     public function test_a_page_break_never_hides_an_article(): void
     {
         $parsed = RuleTextParser::parse("ART 1. OBJETO\nOrdenar el uso del local.\fART 2. HORARIO\nEl local abre por la\n\ftarde.\n\n\fSECCIÓN II. CUOTAS\r\n\fART 3. PAGO\nCada mes.\n\f");
