@@ -14,6 +14,7 @@ use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -27,9 +28,10 @@ use Modules\Transparency\TransparencyServiceProvider;
  * Tells whoever manages the portal that a member asked for a document. It names the document and
  * the member's public name (never the account's name or email) and links to the panel; the reason
  * the member gave is read there. Queued after the commit; it carries plain values and checks, when
- * the bell notice is delivered, that the request is still there and still waiting.
+ * the bell notice is delivered, that the request is still there and still waiting. Encrypted in the
+ * queue: erasing an account reaches neither the queue nor its failed jobs.
  */
-final class DocumentRequestedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class DocumentRequestedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

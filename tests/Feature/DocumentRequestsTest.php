@@ -12,6 +12,7 @@ use App\Domain\Impersonation\Enums\ImpersonationMode;
 use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
@@ -417,6 +418,26 @@ final class DocumentRequestsTest extends ModuleTestCase
         $this->assertFalse($category->isMandatory());
         $this->assertTrue($category->site);
         $this->assertTrue($category->mail);
+    }
+
+    /**
+     * A queued notice (and a failed one, kept for good) is outside what erasing an account reaches
+     */
+    public function test_queued_notices_never_hold_the_name_or_the_request_in_clear(): void
+    {
+        $manager = $this->manager();
+        $request = $this->pending($this->member(['display_name' => 'Ana Visible']), 'Contrato secreto');
+        config(['queue.default' => 'database']);
+
+        $manager->notify(DocumentRequestedNotification::forRequest($request));
+        $manager->notify(DocumentRequestClosedNotification::forRequest($request));
+
+        $payloads = DB::table('jobs')->pluck('payload');
+        $this->assertGreaterThanOrEqual(2, $payloads->count());
+        foreach ($payloads as $payload) {
+            $this->assertStringNotContainsString('Ana Visible', (string) $payload);
+            $this->assertStringNotContainsString('Contrato secreto', (string) $payload);
+        }
     }
 
     public function test_anonymizing_an_account_deletes_its_requests_and_forgets_it_as_the_one_who_answered(): void

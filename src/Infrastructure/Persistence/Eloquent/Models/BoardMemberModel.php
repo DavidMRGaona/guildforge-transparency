@@ -17,11 +17,12 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVis
 /**
  * @property string $id
  * @property string $position
- * @property string $display_name
+ * @property string|null $display_name null once the name was erased
  * @property string|null $user_id the linked account; null when none or once it was erased
  * @property Carbon $starts_on
  * @property Carbon|null $ends_on
  * @property int $sort
+ * @property bool $name_erasure_pending its account was erased: the name goes once its period is over (BoardNames)
  * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -52,7 +53,16 @@ final class BoardMemberModel extends Model
             'starts_on' => 'date:Y-m-d',
             'ends_on' => 'date:Y-m-d',
             'sort' => 'integer',
+            'name_erasure_pending' => 'boolean',
         ];
+    }
+
+    /**
+     * The written name, or a neutral text in the reader's language once it was erased
+     */
+    public function shownName(): string
+    {
+        return $this->display_name ?? __('transparency::personal_data.board.erased_name');
     }
 
     /**

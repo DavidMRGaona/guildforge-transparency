@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Filament\Support;
+
+use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
+use DateTimeImmutable;
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Database\Eloquent\Model;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
+use Modules\Transparency\Infrastructure\PersonalData\BoardNames;
+
+/**
+ * What the form of a board position says of a name kept after its account was erased, worked out
+ * with what is being written, before it is saved.
+ */
+final class PendingNameErasure
+{
+    /** The box that says the written name is of another person, so it no longer has to go */
+    public const string SOMEBODY_ELSES = 'name_is_somebody_elses';
+
+    /** The box that accepts an end date with which the next sweep erases the name */
+    public const string ERASE_NOW = 'erase_name_now';
+
+    /** The stored name waits to be erased, whatever the form holds */
+    public static function isStoredFor(?Model $record): bool
+    {
+        return $record instanceof BoardMemberModel && $record->name_erasure_pending && $record->display_name !== null;
+    }
+
+    /** It would still wait once this form is saved: not linked to an account, not somebody else's */
+    public static function staysAfterSaving(?Model $record, Get $get): bool
+    {
+        return self::isStoredFor($record) && blank($get('user_id')) && ! (bool) $get(self::SOMEBODY_ELSES);
+    }
+
+    /** What the list says under the name; one linked again to an account follows that account */
+    public static function columnNote(BoardMemberModel $record): ?string
+    {
+        if (! self::isStoredFor($record) || $record->user_id !== null) {
+            return null;
+        }
+
+        return __('transparency::personal_data.board.pending.column');
+    }
+
+    public static function explanation(mixed $endsOn): string
+    {
+        $day = self::day($endsOn);
+
+        if (! $day instanceof DateTimeImmutable) {
+            return __('transparency::personal_data.board.pending.no_end');
+        }
+
+        $until = self::keptUntil($day);
+
+        return $until instanceof DateTimeImmutable
+            ? __('transparency::personal_data.board.pending.on', ['date' => $until->format('d/m/Y')])
+            : __('transparency::personal_data.board.pending.unknown');
+    }
+
+    /**
+     * With this end date the period is over by the next daily sweep. False when the period cannot
+     * be read: the sweep erases nothing then.
+     */
+    public static function isDueNextSweep(mixed $endsOn): bool
+    {
+        $day = self::day($endsOn);
+        $until = $day instanceof DateTimeImmutable ? self::keptUntil($day) : null;
+
+        return $until instanceof DateTimeImmutable && $until <= app(BoardNames::class)->nextSweepDay();
+    }
+
+    private static function keptUntil(DateTimeImmutable $endsOn): ?DateTimeImmutable
+    {
+        try {
+            return app(BoardNames::class)->currentlyKeptUntil($endsOn);
+        } catch (RetentionPolicyUnavailableException) {
+            return null;
+        }
+    }
+
+    /** The picker's state (`Y-m-d`, with or without a time); null for anything else */
+    private static function day(mixed $state): ?DateTimeImmutable
+    {
+        if (! is_string($state)) {
+            return null;
+        }
+
+        $day = DateTimeImmutable::createFromFormat('!Y-m-d', substr($state, 0, 10), app(TimezoneServiceInterface::class)->displayTimezone());
+
+        return $day === false ? null : $day;
+    }
+}

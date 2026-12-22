@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace Modules\Transparency\Tests\Feature;
 
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
+use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Application\Services\UserServiceInterface;
-use App\Domain\Events\UserAnonymized;
+use App\Domain\PersonalData\Exceptions\PersonalDataErasureFailedException;
+use App\Domain\Privacy\Enums\RetentionPeriodKey;
 use App\Infrastructure\Mail\Preferences\MailSubjectMuteService;
 use App\Infrastructure\Persistence\Eloquent\Models\SiteNotificationModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserMailDigestItemModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserMailSubjectMuteModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Event;
 use Modules\Transparency\Domain\Enums\RequestStatus;
 use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
@@ -23,10 +25,12 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequ
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
 use Modules\Transparency\TransparencyServiceProvider;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Privacy\FakeRetentionPolicy;
 
 /**
- * An account anonymized while the module was off never reached its listeners: the sweep does later
- * what they would have done, and only for anonymized accounts.
+ * An account anonymized while the module was off never reached its personal data sources: the sweep
+ * runs them later, only for anonymized accounts. It also erases the names of the board whose period
+ * is over.
  */
 final class AnonymizedAccountsSweepTest extends ModuleTestCase
 {
@@ -45,7 +49,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         Artisan::registerCommand($this->app->make(SweepAnonymizedAccountsCommand::class));
     }
 
-    public function test_the_sweep_does_what_the_listeners_missed(): void
+    public function test_the_sweep_erases_what_the_module_missed_while_it_was_off(): void
     {
         $account = UserModel::factory()->create();
         $other = UserModel::factory()->create();
@@ -53,10 +57,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $untouched = $this->boardMember('Tesorería', 'Berto Escrito', ['user_id' => $other->id]);
         $gone = $this->request($account);
         $kept = $this->request($other);
-
-        // The module was off: nobody heard the event
-        Event::forget(UserAnonymized::class);
-        app(UserServiceInterface::class)->anonymize($account->id);
+        $this->anonymizedWhileOff($account);
         $this->assertSame($account->id, BoardMemberModel::query()->findOrFail($entry->id)->user_id);
 
         $this->sweep();
@@ -75,8 +76,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $account = UserModel::factory()->create();
         $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
         $this->request($account);
-        Event::forget(UserAnonymized::class);
-        app(UserServiceInterface::class)->anonymize($account->id);
+        $this->anonymizedWhileOff($account);
 
         $this->sweep();
         $this->sweep();
@@ -104,8 +104,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $manager = UserModel::factory()->create();
         $request = $this->request($member);
         $request->update(['closed_by' => $manager->id, 'status' => RequestStatus::Pending]);
-        Event::forget(UserAnonymized::class);
-        app(UserServiceInterface::class)->anonymize($manager->id);
+        $this->anonymizedWhileOff($manager);
 
         $this->sweep();
 
@@ -137,8 +136,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $kept = $this->request($other);
         $this->leaveTracesOf($gone, $recipient);
         $this->leaveTracesOf($kept, $recipient);
-        Event::forget(UserAnonymized::class);
-        app(UserServiceInterface::class)->anonymize($account->id);
+        $this->anonymizedWhileOff($account);
 
         $this->sweep();
 
@@ -152,8 +150,7 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $recipient = UserModel::factory()->create();
         $request = $this->request($account);
         $this->leaveTracesOf($request, $recipient);
-        Event::forget(UserAnonymized::class);
-        app(UserServiceInterface::class)->anonymize($account->id);
+        $this->anonymizedWhileOff($account);
 
         $failing = $this->createStub(MailSubjectMuteServiceInterface::class);
         $failing->method('forgetSubject')->willThrowException(new \RuntimeException('down'));
@@ -169,27 +166,131 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $this->assertTracesOf($request, 0);
     }
 
-    public function test_the_listener_failing_does_not_stop_anonymizing_and_the_sweep_catches_up(): void
+    public function test_a_failure_stops_anonymizing_and_nothing_is_lost(): void
     {
         $account = UserModel::factory()->create();
         $entry = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
         $request = $this->request($account);
 
-        // Whatever fails inside the listener must never reach the person anonymizing
         $failing = $this->createStub(MailSubjectMuteServiceInterface::class);
         $failing->method('forgetSubject')->willThrowException(new \RuntimeException('down'));
         $this->app->instance(MailSubjectMuteServiceInterface::class, $failing);
 
-        app(UserServiceInterface::class)->anonymize($account->id);
+        try {
+            app(UserServiceInterface::class)->anonymize($account->id);
+            $this->fail('An erasure is never half done.');
+        } catch (PersonalDataErasureFailedException $exception) {
+            $this->assertContains('transparency.document-requests', $exception->failedSources);
+        }
+
+        $this->assertNull($account->refresh()->anonymized_at);
+        $this->assertNotNull(DocumentRequestModel::query()->find($request->id));
+        $this->assertSame($account->id, $entry->refresh()->user_id);
+    }
+
+    public function test_one_account_that_fails_does_not_stop_the_others(): void
+    {
+        $failingAccount = UserModel::factory()->create();
+        $account = UserModel::factory()->create();
+        $request = $this->request($failingAccount);
+        $entry = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
+        $this->anonymizedWhileOff($failingAccount);
+        $this->anonymizedWhileOff($account);
+        $failing = $this->createStub(MailSubjectMuteServiceInterface::class);
+        $failing->method('forgetSubject')->willThrowException(new \RuntimeException('down'));
+        $this->app->instance(MailSubjectMuteServiceInterface::class, $failing);
+
+        $this->assertSame(1, Artisan::call('transparency:sweep-anonymized'));
 
         $this->assertNotNull(DocumentRequestModel::query()->find($request->id));
-        $this->assertNotNull(UserModel::query()->withTrashed()->findOrFail($account->id)->anonymized_at);
+        $this->assertNull($entry->refresh()->user_id);
+        $this->assertTrue($entry->name_erasure_pending);
+    }
 
-        $this->restoreMutes();
+    public function test_a_kept_name_goes_when_its_period_is_over_and_the_position_and_dates_stay(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
+        $entry = $this->erasedPosition(['ends_on' => '2024-02-29']);
+        $visibleChange = $entry->visible_changed_at;
+
+        $this->travelTo(Carbon::parse('2030-02-27 23:30:00', 'Europe/Madrid'));
+        $this->sweep();
+        $this->assertSame('Ana Escrita', $entry->refresh()->display_name);
+
+        // The day in the display zone, though it is still the 27th in UTC
+        $this->travelTo(Carbon::parse('2030-02-28 00:30:00', 'Europe/Madrid'));
         $this->sweep();
 
+        $entry->refresh();
+        $this->assertNull($entry->display_name);
+        $this->assertFalse($entry->name_erasure_pending);
+        $this->assertSame('Presidencia', $entry->position);
+        $this->assertSame('2024-02-29', $entry->ends_on?->format('Y-m-d'));
+        $this->assertEquals($visibleChange, $entry->visible_changed_at);
+    }
+
+    public function test_a_kept_name_without_an_end_date_waits_until_it_has_one(): void
+    {
+        $entry = $this->erasedPosition();
+        $this->travel(20)->years();
+
+        $this->sweep();
+        $this->assertSame('Ana Escrita', $entry->refresh()->display_name);
+
+        $entry->update(['ends_on' => now()->subYears(19)->format('Y-m-d')]);
+        $this->sweep();
+        $this->assertNull($entry->refresh()->display_name);
+    }
+
+    public function test_the_period_in_force_on_each_run_counts(): void
+    {
+        $entry = $this->erasedPosition(['ends_on' => now()->subYears(2)->format('Y-m-d')]);
+        $this->sweep();
+        $this->assertSame('Ana Escrita', $entry->refresh()->display_name);
+
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::defaults()->with(RetentionPeriodKey::FormerMembers, 1));
+        $this->sweep();
+
+        $this->assertNull($entry->refresh()->display_name);
+    }
+
+    public function test_only_names_of_erased_accounts_ever_expire(): void
+    {
+        $long = ['starts_on' => '1990-01-01', 'ends_on' => '1995-01-01'];
+        $account = UserModel::factory()->create();
+        $neverLinked = $this->boardMember('Presidencia', 'Sin Cuenta', $long);
+        $linked = $this->boardMember('Tesorería', 'Con Cuenta', [...$long, 'user_id' => $account->id]);
+        // Kept after an erasure and linked again from the panel: it follows that account now
+        $relinked = $this->erasedPosition(['starts_on' => '1990-01-01']);
+        $relinked->update(['user_id' => $account->id, 'ends_on' => '1995-01-01']);
+
+        $this->sweep();
+
+        $this->assertSame('Sin Cuenta', $neverLinked->refresh()->display_name);
+        $this->assertSame('Con Cuenta', $linked->refresh()->display_name);
+        $this->assertSame('Ana Escrita', $relinked->refresh()->display_name);
+    }
+
+    public function test_an_unreadable_period_erases_nothing_in_that_run(): void
+    {
+        $due = $this->erasedPosition();
+        $due->update(['ends_on' => '1995-01-01', 'starts_on' => '1990-01-01']);
+        $missed = UserModel::factory()->create();
+        $request = $this->request($missed);
+        $this->anonymizedWhileOff($missed);
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::failing());
+
+        // Not a failure of the command: the core already warns once a day
+        $this->sweep();
+
+        $this->assertSame('Ana Escrita', $due->refresh()->display_name);
+        $this->assertNotNull(DocumentRequestModel::query()->find($request->id));
+
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::defaults());
+        $this->sweep();
+
+        $this->assertNull($due->refresh()->display_name);
         $this->assertNull(DocumentRequestModel::query()->find($request->id));
-        $this->assertNull(BoardMemberModel::query()->findOrFail($entry->id)->user_id);
     }
 
     public function test_an_account_deactivated_before_it_was_anonymized_is_swept(): void
@@ -198,33 +299,11 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $entry = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
         $request = $this->request($account);
         $account->delete();
-        Event::forget(UserAnonymized::class);
-        app(UserServiceInterface::class)->anonymize($account->id);
+        $this->anonymizedWhileOff($account);
 
         $this->sweep();
 
         $this->assertNull(BoardMemberModel::query()->findOrFail($entry->id)->user_id);
-        $this->assertNull(DocumentRequestModel::query()->find($request->id));
-    }
-
-    public function test_disabling_anonymizing_and_enabling_the_module_again_ends_in_the_sweep(): void
-    {
-        $account = UserModel::factory()->create();
-        $entry = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
-        $request = $this->request($account);
-
-        $this->disableModule('transparency');
-        Event::forget(UserAnonymized::class);
-        app(UserServiceInterface::class)->anonymize($account->id);
-        $this->enableModule('transparency');
-
-        // Enabling ran no hook: the old data is still there until the sweep
-        $this->assertSame($account->id, BoardMemberModel::query()->findOrFail($entry->id)->user_id);
-
-        $this->sweep();
-
-        $this->assertNull(BoardMemberModel::query()->findOrFail($entry->id)->user_id);
-        $this->assertSame('Ana Escrita', BoardMemberModel::query()->findOrFail($entry->id)->display_name);
         $this->assertNull(DocumentRequestModel::query()->find($request->id));
     }
 
@@ -243,6 +322,28 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $this->assertNull(DocumentRequestModel::query()->find($gone->id));
         $this->assertTracesOf($gone, 0);
         $this->assertTracesOf($kept, 1);
+    }
+
+    /**
+     * No source of the module ran: only the account itself was anonymized
+     */
+    private function anonymizedWhileOff(UserModel $account): void
+    {
+        $account->forceFill(['anonymized_at' => now()])->save();
+    }
+
+    /**
+     * A position whose account was erased with the module on
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function erasedPosition(array $attributes = []): BoardMemberModel
+    {
+        $account = UserModel::factory()->create();
+        $entry = $this->boardMember('Presidencia', 'Ana Escrita', [...$attributes, 'user_id' => $account->id]);
+        app(UserServiceInterface::class)->anonymize($account->id);
+
+        return $entry->refresh();
     }
 
     private function restoreMutes(): void
