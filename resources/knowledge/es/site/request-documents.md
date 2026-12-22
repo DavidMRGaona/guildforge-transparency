@@ -6,7 +6,7 @@ category: membership
 audience: site
 order: 130
 keywords: [pedir documentación, solicitar documento, solicitud, petición, acceso a la documentación, derecho de acceso, pedir un acta, pedir las cuentas, ver las cuentas, respuesta de la junta, atendida, rechazada, pendiente, mis datos, copia de mis datos, borrar mi cuenta]
-related: [transparency.site.portal, transparency.site.notices]
+related: [transparency.site.portal, transparency.site.agenda-proposals, transparency.site.notices]
 conditions:
   association_member: true
 ---
@@ -27,7 +27,7 @@ La solicitud aparece en **Tus solicitudes** como **Pendiente**, y la junta recib
 
 ## Leer la respuesta
 
-Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. La respuesta está en **Tus solicitudes**, debajo de lo que pediste, en **Respuesta de la junta**.
+Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus solicitudes**, debajo de lo que pediste, en **Respuesta de la junta**.
 
 | Estado | Qué significa |
 |---|---|
@@ -48,6 +48,7 @@ Una solicitud enviada no se puede cambiar ni retirar. Si te equivocas, envía ot
 ## Si algo no sale bien
 
 - **No sale el botón Pedir documentación**: la junta no admite solicitudes desde el portal. Pídeselo por otra vía. Las que ya hiciste siguen en **Tus solicitudes de documentación**.
+- **«Tu solicitud no se ha enviado…»**: la junta ha dejado de admitirlas mientras escribías. Tu texto sigue ahí para que lo copies.
 - **«Hay demasiadas solicitudes seguidas»**: puedes enviar hasta 5 por hora y 20 al día. Inténtalo más tarde.
 - **No deja enviarla**: rellena los dos campos y comprueba que no te sobran caracteres. Debajo de cada uno pone cuántos te quedan.
 

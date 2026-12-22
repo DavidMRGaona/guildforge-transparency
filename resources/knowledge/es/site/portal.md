@@ -6,8 +6,8 @@ category: membership
 audience: site
 order: 110
 featured: true
-keywords: [transparencia, portal, portal de transparencia, documentación, documentos, actas, cuentas, presupuesto, memoria, junta directiva, quién es la junta, subvenciones, asamblea, próxima asamblea, asambleas celebradas, asambleas anteriores, acta de la asamblea, orden del día, convocatoria, calendario, añadir al calendario, google calendar, outlook, ics, número de socios]
-related: [transparency.site.rules, transparency.site.request-documents, transparency.site.notices]
+keywords: [transparencia, portal, portal de transparencia, documentación, documentos, actas, cuentas, presupuesto, memoria, junta directiva, quién es la junta, subvenciones, asamblea, próxima asamblea, asambleas celebradas, asambleas anteriores, acta de la asamblea, orden del día, convocatoria, calendario, añadir al calendario, google calendar, outlook, ics, número de socios, proponer un punto]
+related: [transparency.site.rules, transparency.site.request-documents, transparency.site.agenda-proposals, transparency.site.notices]
 conditions:
   association_member: true
 ---
@@ -24,6 +24,7 @@ El portal de transparencia reúne la información de la asociación que la junta
 - **Subvenciones y ayudas públicas**: las que ha recibido la asociación, por año.
 - **Documentos**: las actas, las convocatorias, las cuentas, los presupuestos, las memorias y otros.
 - **Pedir documentación**: para pedir a la junta algo que no está publicado.
+- **Proponer un punto para el orden del día**: para sugerir a la junta algo que tratar en una asamblea.
 
 La junta decide qué bloques muestra, y la mayoría solo salen cuando hay algo que contar. Por eso puede que no los veas todos. **Actualizado el** dice cuándo cambió cada uno por última vez.
 
@@ -46,7 +47,7 @@ De cada una puedes leer la fecha, el lugar, el orden del día y la convocatoria,
 3. Guarda el evento en tu calendario.
 
 > [!IMPORTANT]
-> Tu calendario no se entera de los cambios. Si cambia la fecha o el lugar, vuelve a añadirla y borra la anterior si te queda repetida. Si se desconvoca, bórrala tú. Los avisos de la web sí te cuentan esos cambios, mientras los tengas activados.
+> Tu calendario no se entera de los cambios. Si cambia la fecha, el lugar o el enlace, vuelve a añadirla y borra la anterior si te queda repetida. Si se desconvoca, bórrala tú. Los avisos de la web sí te cuentan esos cambios, mientras los tengas activados.
 
 ## Si tienes un cargo en la junta
 

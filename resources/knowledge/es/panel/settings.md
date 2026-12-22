@@ -5,8 +5,8 @@ summary: Elige qué bloques ven los socios, escribe la presentación y rellena l
 category: association
 audience: panel
 order: 190
-keywords: [ajustes, configuración, configurar, ocultar bloque, mostrar bloque, bloques, asambleas celebradas, presentación, texto de presentación, datos de la asociación, denominación, nombre de la asociación, cif, registro, domicilio, fecha de constitución, ámbito, fines, cargos gratuitos, cargos retribuidos, socios en cifras, número de socios, cuotas vigentes]
-related: [transparency.panel.overview, transparency.panel.requests, transparency.panel.member-notices, core.panel.legal-pages]
+keywords: [ajustes, configuración, configurar, ocultar bloque, mostrar bloque, bloques, asambleas celebradas, presentación, texto de presentación, datos de la asociación, denominación, nombre de la asociación, cif, registro, domicilio, fecha de constitución, ámbito, fines, cargos gratuitos, cargos retribuidos, socios en cifras, número de socios, cuotas vigentes, propuestas, recibir propuestas, orden del día]
+related: [transparency.panel.overview, transparency.panel.requests, transparency.panel.proposals, transparency.panel.member-notices, core.panel.legal-pages]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
@@ -25,6 +25,12 @@ Un bloque oculto tampoco avisa: con **Documentos** o **Próxima asamblea** desac
 **Próxima asamblea** y **Asambleas celebradas** son dos bloques distintos: puedes ocultar uno y dejar el otro.
 
 Con **Pedir documentación** desactivado, la web no admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.
+
+## Recibir propuestas para el orden del día
+
+En **Propuestas para el orden del día**, activa **Recibir propuestas de los socios** si queréis que sugieran puntos a la junta desde el portal. Empieza desactivado.
+
+Se reciben también sin ninguna asamblea convocada. Si lo desactivas, la web no admite propuestas nuevas y cada socio sigue viendo las que ya hizo.
 
 ## Escribir la presentación
 

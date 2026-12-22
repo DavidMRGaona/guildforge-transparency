@@ -5,8 +5,8 @@ summary: Elige si quieres enterarte de los documentos nuevos, de las asambleas y
 category: membership
 audience: site
 order: 140
-keywords: [avisos, correos, notificaciones, campana, asamblea convocada, aviso de asamblea, documentos nuevos, normas nuevas, no me llegan avisos, demasiados avisos, darme de baja, activar correo, resumen diario, silenciar asamblea]
-related: [transparency.site.portal, transparency.site.request-documents, core.account.mail-preferences, core.account.site-notifications]
+keywords: [avisos, correos, notificaciones, campana, asamblea convocada, aviso de asamblea, documentos nuevos, normas nuevas, no me llegan avisos, demasiados avisos, darme de baja, activar correo, resumen diario, silenciar asamblea, propuestas, orden del día]
+related: [transparency.site.portal, transparency.site.request-documents, transparency.site.agenda-proposals, core.account.mail-preferences, core.account.site-notifications]
 conditions:
   association_member: true
 ---
@@ -17,11 +17,14 @@ La web te avisa cuando hay novedades en el portal de transparencia. Tú eliges q
 | Aviso | Cuándo te llega | Cómo empieza |
 |---|---|---|
 | **Documentos y normas publicados** | Al publicarse un documento, una propuesta de estatutos o normas, o una versión que entra en vigor. | La campana, activada. El correo, apagado. |
-| **Convocatoria de asambleas** | Al convocarse una asamblea, al cambiar su fecha, su hora o su lugar, y al desconvocarse. | La campana y el correo, activados. |
+| **Convocatoria de asambleas** | Al convocarse una asamblea, al cambiar su fecha, su hora, su lugar o el enlace para asistir en línea, y al desconvocarse. | La campana y el correo, activados. |
 | **Solicitudes de documentación** | Cuando la junta contesta a una solicitud tuya. | La campana y el correo, activados. |
+| **Propuestas para el orden del día** | Cuando la junta contesta a una propuesta tuya. | La campana y el correo, activados. |
 
 > [!WARNING]
 > El aviso de una asamblea no sustituye a la convocatoria que marquen los estatutos. Si lo desactivas, sigue atento a la vía por la que convoque la asociación.
+
+**Propuestas para el orden del día** solo sale mientras la junta reciba propuestas o si ya has hecho alguna.
 
 ## Elegir los tuyos
 

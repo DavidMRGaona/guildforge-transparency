@@ -13,6 +13,8 @@ use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
+use Modules\Transparency\Filament\Resources\AgendaProposalResource;
+use Modules\Transparency\Filament\Resources\AgendaProposalResource\Pages\ListAgendaProposals;
 use Modules\Transparency\Filament\Resources\AssemblyResource;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\CreateAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\EditAssembly;
@@ -68,6 +70,7 @@ final class TransparencyGuidesTest extends ModuleTestCase
         'transparency.panel.member-notices',
         'transparency.panel.minutes',
         'transparency.panel.overview',
+        'transparency.panel.proposals',
         'transparency.panel.requests',
         'transparency.panel.rules',
         'transparency.panel.settings',
@@ -75,6 +78,7 @@ final class TransparencyGuidesTest extends ModuleTestCase
 
     /** For members of the association */
     private const array SITE_GUIDES = [
+        'transparency.site.agenda-proposals',
         'transparency.site.notices',
         'transparency.site.portal',
         'transparency.site.request-documents',
@@ -96,6 +100,7 @@ final class TransparencyGuidesTest extends ModuleTestCase
             AssemblyResource::class,
             GrantResource::class,
             DocumentRequestResource::class,
+            AgendaProposalResource::class,
         ], [TransparencySettings::class]);
         $this->artisanCommand('knowledge:sync')->assertSuccessful()->run();
     }
@@ -157,6 +162,7 @@ final class TransparencyGuidesTest extends ModuleTestCase
             [CreateGrant::class, [], 'transparency.panel.grants'],
             [EditGrant::class, ['record' => $this->grant('Ayuntamiento', 2026, 100_000)->getRouteKey()], 'transparency.panel.grants'],
             [ListDocumentRequests::class, [], 'transparency.panel.requests'],
+            [ListAgendaProposals::class, [], 'transparency.panel.proposals'],
             [TransparencySettings::class, [], 'transparency.panel.settings'],
         ];
 

@@ -5,8 +5,8 @@ summary: Apunta una asamblea para que los socios la vean, cambia sus datos o des
 category: association
 audience: panel
 order: 160
-keywords: [asamblea, asambleas, asamblea general, ordinaria, extraordinaria, convocar, convocatoria, cambiar fecha, aplazar, cambiar hora, cambiar lugar, desconvocar, cancelar, anular, orden del día, puntos, en línea, videollamada, online, calendario, celebrada, asambleas celebradas, asambleas anteriores, marcar como celebrada, añadir acta]
-related: [transparency.panel.member-notices, transparency.panel.minutes, transparency.panel.documents]
+keywords: [asamblea, asambleas, asamblea general, ordinaria, extraordinaria, convocar, convocatoria, cambiar fecha, aplazar, cambiar hora, cambiar lugar, desconvocar, cancelar, anular, orden del día, puntos, en línea, videollamada, online, calendario, celebrada, asambleas celebradas, asambleas anteriores, marcar como celebrada, añadir acta, último día, plazo, proponer puntos, propuestas]
+related: [transparency.panel.member-notices, transparency.panel.minutes, transparency.panel.proposals, transparency.panel.documents]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
@@ -24,12 +24,19 @@ Las asambleas generales se apuntan en **Asociación** → **Transparencia** → 
 4. Escribe el **Lugar**, el **Enlace para asistir en línea** o los dos. El enlace tiene que empezar por `https://`.
 5. En **Orden del día**, escribe un punto en cada campo. Pulsa **Añadir un punto** para el siguiente. Caben hasta 30.
 6. Si tenéis la convocatoria en un documento, elígela en **Convocatoria**. Tiene que estar subida antes en **Transparencia**, con el tipo **Convocatoria**. Los socios solo ven el enlace si está publicada.
-7. Deja el **Estado** en **Convocada**.
-8. Pulsa **Crear**.
+7. Si recibís propuestas de los socios, puedes poner el **Último día para proponer puntos**. Es opcional.
+8. Deja el **Estado** en **Convocada**.
+9. Pulsa **Crear**.
 
-Unos diez minutos después, los socios reciben un aviso en la campana y por correo. Si no quieres que salga, marca antes **Guardar sin avisar a los socios**.
+Unos diez minutos después, los socios reciben un aviso en la campana y por correo. Si la asamblea empieza antes, el aviso sale al momento. Si no quieres que salga, marca antes **Guardar sin avisar a los socios**.
 
 Si hay dos asambleas el mismo día, por ejemplo una ordinaria y después una extraordinaria, el portal muestra las dos.
+
+## El último día para proponer puntos
+
+Las propuestas de los socios que llegan hasta ese día, incluido, son para esta asamblea. Las que llegan después son para una próxima. Si lo dejas vacío, se admiten para esta hasta que empiece.
+
+Solo cuenta para la próxima asamblea convocada, y si en los ajustes están activados **Recibir propuestas de los socios** y **Próxima asamblea**. Cambiarlo no avisa a nadie.
 
 ## Cambiar sus datos
 
@@ -37,6 +44,8 @@ Si hay dos asambleas el mismo día, por ejemplo una ordinaria y después una ext
 2. Cambia lo que necesites y pulsa **Guardar cambios**.
 
 Si cambian la fecha, la hora, el lugar o el enlace, los socios reciben un aviso con lo que había antes y lo que hay ahora. Cambiar el orden del día o la convocatoria no avisa.
+
+Para que un cambio no avise, marca **Guardar sin avisar a los socios**. Si ya hay un aviso esperando, sale igual y lo incluye.
 
 > [!TIP]
 > Si solo se aplaza, cambia la fecha en lugar de desconvocarla. Los socios que ya la añadieron a su calendario tienen que volver a añadirla: su calendario no se entera solo.
@@ -47,7 +56,9 @@ Si cambian la fecha, la hora, el lugar o el enlace, los socios reciben un aviso 
 2. Marca **Entiendo que la asamblea queda desconvocada**.
 3. Pulsa **Desconvocar**.
 
-Deja de salir en el portal. Si los socios ya habían recibido el aviso de la convocatoria, reciben otro que dice que no se celebra, salvo que marques **Desconvocar sin avisar a los socios**.
+Deja de salir en el portal, y los socios reciben un aviso de que no se celebra, también si la convocaste sin avisar. Si no quieres que salga, marca **Desconvocar sin avisar a los socios**.
+
+Si el aviso de la convocatoria todavía estaba esperando, no sale ninguno de los dos.
 
 Si fue un error, edítala y vuelve a ponerla en **Convocada**.
 
@@ -74,7 +85,7 @@ Puedes apuntar las de años anteriores para que los socios encuentren sus actas.
 
 ## Borrar una asamblea
 
-Hazlo solo si la creaste por error. Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Si los socios ya sabían de ella y no se ha celebrado, reciben el aviso de que no se celebra, salvo que marques **Borrar sin avisar a los socios**. Sus actas no se borran: pierden el vínculo con la asamblea y siguen en **Documentos**. El diálogo te dice cuántas tiene.
+Hazlo solo si la creaste por error. Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Si estaba convocada y aún no se ha celebrado, los socios reciben un aviso de que no se celebra, igual que al desconvocarla. Si no quieres que salga, marca **Borrar sin avisar a los socios**. Sus actas no se borran: pierden el vínculo con la asamblea y siguen en **Documentos**. El diálogo te dice cuántas tiene.
 
 ## Si algo no sale bien
 
@@ -83,6 +94,7 @@ Hazlo solo si la creaste por error. Abre su menú **⋯**, pulsa **Borrar**, mar
 - **Una asamblea celebrada no sale en el portal**: comprueba que su **Estado** es **Celebrada** y que el bloque **Asambleas celebradas** no está oculto en los ajustes.
 - **Tu documento no sale en Convocatoria**: comprueba en **Transparencia** que su tipo es **Convocatoria**.
 - **«Escribe el lugar, el enlace para asistir en línea o los dos»**: falta decir dónde se celebra.
+- **«El último día para proponer puntos no puede ser posterior al de la asamblea»**: pon ese mismo día o uno anterior.
 
 [[action:filament.admin.resources.asambleas.index|Ver las asambleas]]
 [[action:filament.admin.resources.asambleas.create|Convocar una asamblea]]

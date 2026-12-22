@@ -41,7 +41,7 @@ Al publicar un documento, proponer unas normas o marcarlas como vigentes, sale l
 Lo que guardas así cuenta como ya avisado: tampoco avisa más adelante.
 
 > [!IMPORTANT]
-> En una asamblea, la casilla no detiene un aviso que ya está esperando. Si la convocas sin marcarla y a los pocos minutos corriges algo marcándola, el aviso de la convocatoria sale igual, con los datos corregidos.
+> **Guardar sin avisar a los socios** no detiene un aviso que ya está esperando. Si convocas una asamblea sin marcarla y a los pocos minutos corriges algo marcándola, el aviso de la convocatoria sale igual, con los datos corregidos. Si con ese cambio la asamblea empieza antes de que acabe la espera, sale al momento.
 
 ## Si despublicas algo que ya se avisó
 
@@ -50,7 +50,9 @@ Al volver a poner un documento en **Borrador**, retirar una propuesta o borrar c
 - Si el aviso reunía varias cosas y salió hace menos de 48 horas, los socios reciben otro con las demás. A quien ya tenía el correo puede llegarle repetido.
 - Si vuelves a publicarlo, solo avisa de nuevo cuando lo retiraste antes de esas 48 horas.
 
-Una asamblea que los socios ya conocen no se retira en silencio: al desconvocarla o borrarla reciben el aviso de que no se celebra, salvo que marques la casilla.
+## Si desconvocas o borras una asamblea
+
+Los socios reciben un aviso de que no se celebra, también si la convocaste sin avisar. No sale nada si marcas la casilla, si el aviso de la convocatoria todavía estaba esperando o si la asamblea ya ha pasado.
 
 ## Bloques ocultos
 

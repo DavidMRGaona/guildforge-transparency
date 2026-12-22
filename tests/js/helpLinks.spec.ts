@@ -34,6 +34,25 @@ describe('help links', () => {
         expect(wrapper.get('#transparency-requests-title').text()).toBe('Pedir documentación');
     });
 
+    it('opens the guide on proposing an item from its block', () => {
+        const wrapper = mount(Index, {
+            props: {
+                documents: [],
+                agendaProposals: [],
+                proposalLimits: { point: 300, reason: 1000 },
+                proposalUrl: '/transparencia/propuestas',
+            },
+        });
+
+        expect(guides(wrapper)).toEqual([
+            'transparency.site.portal',
+            'transparency.site.agenda-proposals',
+        ]);
+        expect(wrapper.get('#transparency-proposals-title').text()).toBe(
+            'Proponer un punto para el orden del día'
+        );
+    });
+
     it('opens the guide on the rules from their page', () => {
         const wrapper = mount(RuleBook, {
             props: {

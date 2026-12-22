@@ -6,29 +6,30 @@ category: association
 audience: panel
 order: 180
 keywords: [solicitud, solicitudes, pedir documentación, petición, socio pide, responder, contestar, atender, rechazar, denegar, acceso a la documentación, derecho de acceso, pendiente, artículo 14]
-related: [transparency.panel.documents, transparency.panel.settings, transparency.panel.member-notices]
+related: [transparency.panel.documents, transparency.panel.proposals, transparency.panel.settings, transparency.panel.member-notices]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
 ---
 Los socios pueden pedir a la junta un documento que no está publicado. Sus solicitudes llegan a **Asociación** → **Transparencia** → **Solicitudes de documentación**. El número junto a esa entrada dice cuántas están pendientes.
 
-Cuando llega una, quien tiene el permiso **Gestionar el portal de transparencia** recibe un aviso en la campana y por correo.
+Cuando llega una, quien tiene el permiso **Gestionar el portal de transparencia** recibe un aviso en la campana y por correo, menos de las que hace esa misma persona.
 
 ## Contestar
 
 1. Abre el menú **⋯** de la solicitud y pulsa **Ver detalles** para leer qué documento pide y para qué.
 2. En el mismo menú, pulsa **Atender** si se lo vais a facilitar o **Rechazar** si no.
 3. Escribe la **Respuesta**: qué se entrega y dónde, o por qué se rechaza. Es obligatoria.
-4. Pulsa **Atender** o **Rechazar**.
+4. Marca **Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse**.
+5. Pulsa **Atender** o **Rechazar**.
 
-La solicitud queda como **Atendida** o **Rechazada**. El socio recibe un aviso y lee la respuesta en el portal.
+La solicitud queda como **Atendida** o **Rechazada**. El socio recibe un aviso y, mientras siga siendo socio, lee la respuesta en el portal.
 
 > [!IMPORTANT]
 > El portal no envía ficheros. Antes de atender una solicitud, publica el documento o entrégalo por otra vía, y cuéntalo en la respuesta.
 
 > [!WARNING]
-> Revisa bien la respuesta antes de enviarla: una solicitud cerrada no se puede volver a abrir ni corregir.
+> Revisa bien la respuesta antes de enviarla. Después no se puede cambiar, ni la solicitud volver a abrirse.
 
 Qué documentación se puede entregar y qué datos personales hay que proteger depende de la ley y de vuestros estatutos. Si tenéis dudas, consultadlo antes de contestar.
 

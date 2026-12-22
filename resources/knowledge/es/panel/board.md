@@ -46,17 +46,17 @@ Hazlo solo si lo creaste por error, porque se pierde del histórico. Abre el men
 Cuando se anonimiza la cuenta elegida en **Cuenta del sitio**, el cargo se queda sin ese enlace en ese momento. El nombre no desaparece enseguida:
 
 - **Mientras siga en el cargo**, se conserva.
-- **Cuando lo deja**, se conserva el plazo **Conservación de exsocios**, contado desde la fecha de **Fin**. Ese plazo lo elige la administración en **Sistema** → **Configuración** → **Privacidad**.
+- **Cuando lo deja**, se conserva el tiempo que marque **Conservación de exsocios**, contado desde la fecha de **Fin**. Lo elige la administración en **Sistema** → **Configuración** → **Privacidad**.
 - **Al cumplirse**, se borra solo. En su lugar, el panel dice **Nombre borrado**. El cargo y sus fechas se quedan.
 
-Mientras espera, la lista pone **Pendiente de borrarse** debajo del nombre, y su ficha dice qué día se borrará.
+Mientras espera, la lista pone **Pendiente de borrarse** debajo del nombre, y su ficha dice qué día se borrará o, si ya toca, que será en la próxima pasada diaria.
 
 > [!IMPORTANT]
-> Sin fecha de **Fin**, el plazo no empieza a contar y el nombre no se borra nunca. Cuando la persona deje el cargo, ponla.
+> Sin fecha de **Fin**, el plazo no empieza a contar y el nombre no se borra nunca. Cuando la persona deje el cargo, ponla. Puedes corregirla hasta que el nombre se borre.
 
 En un cargo con el nombre pendiente de borrarse pueden salir dos casillas:
 
-- **Entiendo que el nombre se borrará y no se puede recuperar**: sale si pones una fecha de **Fin** con la que el plazo ya está cumplido. El nombre se borrará en la próxima pasada diaria. Hay que marcarla para poder guardar, así que revisa antes la fecha.
+- **Entiendo que el nombre se borrará y no se puede recuperar**: sale si pones una fecha de **Fin** con la que el nombre se borrará en la próxima pasada diaria. Hay que marcarla para poder guardar, así que revisa antes la fecha.
 - **El nombre es de otra persona**: márcala solo si cambias el nombre porque el cargo es de otra persona, y el nuevo no se borrará. Para corregir una errata, déjala sin marcar. Si entra una persona nueva, lo normal es crear otro cargo.
 
 Una vez borrado, en ese cargo no se puede volver a escribir un nombre ni elegir una cuenta.

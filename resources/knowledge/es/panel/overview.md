@@ -32,14 +32,15 @@ Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparenc
 | **Subvenciones y ayudas públicas** | **Subvenciones** |
 | **Documentos** | **Transparencia** |
 | **Pedir documentación** | **Solicitudes de documentación** |
+| **Proponer un punto para el orden del día** | **Propuestas** |
 
-La mayoría de los bloques solo aparecen cuando tienen algo que mostrar. **Normas de la asociación**, **Documentos** y **Pedir documentación** salen siempre, aunque los dos últimos se pueden ocultar en los ajustes.
+La mayoría de los bloques solo aparecen cuando tienen algo que mostrar. **Normas de la asociación**, **Documentos** y **Pedir documentación** salen siempre, aunque los dos últimos se pueden ocultar en los ajustes. **Proponer un punto para el orden del día** solo sale si lo activáis en los ajustes.
 
 Cada bloque dice cuándo se actualizó por última vez. Cuenta lo que ven los socios: guardar un borrador no cambia esa fecha.
 
 ## A quién dar el permiso
 
-Un solo permiso, **Gestionar el portal de transparencia**, abre todo: los documentos, borradores incluidos, las normas, la junta, las asambleas, las subvenciones, las solicitudes de los socios y los ajustes. No viene dado a ningún rol. La administración ya lo tiene.
+Un solo permiso, **Gestionar el portal de transparencia**, abre todo: los documentos, borradores incluidos, las normas, la junta, las asambleas, las subvenciones, las solicitudes y las propuestas de los socios y los ajustes. No viene dado a ningún rol. La administración ya lo tiene.
 
 Dalo solo a los cargos de la junta que vayan a llevar el portal:
 
@@ -54,7 +55,7 @@ Dalo solo a los cargos de la junta que vayan a llevar el portal:
 
 ## Primeros pasos
 
-1. En los ajustes, escribe la presentación y los datos de la asociación, y oculta los bloques que no vayáis a usar.
+1. En los ajustes, escribe la presentación y los datos de la asociación, oculta los bloques que no vayáis a usar y decide si recibís propuestas para el orden del día.
 2. Pega el texto de los estatutos y de las normas de régimen interno, y márcalos como vigentes.
 3. Añade los cargos de la junta directiva.
 4. Sube las actas, las cuentas y los demás documentos, y publícalos.
