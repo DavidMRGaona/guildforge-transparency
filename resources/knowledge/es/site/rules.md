@@ -18,7 +18,7 @@ En el bloque **Normas de la asociación** del portal están los estatutos y las 
 2. Pulsa **Buscar**.
 3. Pulsa un resultado. Se abre en ese artículo, con las palabras resaltadas.
 
-**Quitar el resaltado** deja el texto limpio. El mismo buscador está también dentro de cada página de normas.
+**Quitar el resaltado** deja el texto limpio. El mismo buscador está también arriba, en cada página de normas.
 
 Se busca en lo que está vigente y en las propuestas, no en las versiones derogadas. Los artículos salen además en el buscador de la web, en la pestaña **Normas de la asociación**.
 
@@ -32,7 +32,9 @@ Se busca en lo que está vigente y en las propuestas, no en las versiones deroga
 
 Cuando se va a votar un cambio, la junta puede publicar la propuesta para que la leas antes. El portal dice **Propuesta para la asamblea del…** con su fecha.
 
-En la página de las normas, **Versiones** muestra la vigente, la propuesta y las anteriores. Pulsa una para leerla. Encima del texto siempre pone si es **Vigente**, **Propuesta** o **Derogada**: solo rige la vigente.
+Cuando hay más de una, **Versiones** las muestra todas en la página de las normas, debajo del índice: la vigente, la propuesta y las anteriores. Pulsa una para leerla.
+
+Arriba, junto al título, pone **Vigente** si es la que rige. Si es una **Propuesta** o está **Derogada**, lo avisa una franja de color. Pulsa en ella **Leer la versión vigente** para volver a la que rige, si la hay.
 
 ## Si algo no sale bien
 

@@ -83,9 +83,9 @@ return [
             'take_proposals' => 'Se reciben también sin ninguna asamblea convocada. Si las desactivas, la web no admite propuestas nuevas y cada socio sigue viendo las que ya hizo.',
             'requests' => 'Si lo ocultas, la web tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.',
             'scope' => 'Por ejemplo: local, provincial, autonómico o nacional.',
-            'purposes' => 'Un resumen de los que dicen los estatutos. Texto sin formato. Las direcciones web se convierten en enlaces.',
+            'purposes' => 'Un resumen de los que dicen los estatutos. Texto sin formato. Las direcciones web se convierten en enlaces, y puedes ponerles nombre: [nuestros estatutos](/transparencia/estatutos).',
             'board_pay' => 'Si los estatutos prevén que se cobre por ejercerlos.',
-            'introduction' => 'Texto sin formato que se muestra al principio del portal. Separa los párrafos con una línea en blanco. Las direcciones web se convierten en enlaces. Si lo dejas vacío, no se muestra nada.',
+            'introduction' => 'Texto sin formato que se muestra al principio del portal. Separa los párrafos con una línea en blanco. Las direcciones web se convierten en enlaces, y puedes ponerles nombre: [los estatutos](/transparencia/estatutos). Si lo dejas vacío, no se muestra nada.',
         ],
     ],
 

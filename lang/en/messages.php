@@ -83,9 +83,9 @@ return [
             'take_proposals' => 'They are also taken with no assembly called. When turned off, the site takes no new proposals and members still see the ones they made.',
             'requests' => 'When hidden, the site takes no new requests either. Members still see the ones they made.',
             'scope' => 'For instance: local, provincial, regional or national.',
-            'purposes' => 'A summary of those in the statutes. Plain text. Web addresses become links.',
+            'purposes' => 'A summary of those in the statutes. Plain text. Web addresses become links, and you can give them a name: [our statutes](/transparencia/estatutos).',
             'board_pay' => 'Whether the statutes let them be paid for.',
-            'introduction' => 'Plain text shown at the top of the portal. Separate paragraphs with a blank line. Web addresses become links. Left empty, nothing is shown.',
+            'introduction' => 'Plain text shown at the top of the portal. Separate paragraphs with a blank line. Web addresses become links, and you can give them a name: [the statutes](/transparencia/estatutos). Left empty, nothing is shown.',
         ],
     ],
 

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MinutesApproval from './MinutesApproval.vue';
 import { formatAssemblyDate } from '../utils/assemblyDate';
+import { formatCalendarDay } from '../utils/calendarDay';
 import { formatFileSize } from '../utils/fileSize';
 import type { AssemblyMinutes, HeldAssembly } from '../types/transparency';
 
@@ -109,7 +110,11 @@ const linkClasses =
                 :href="assembly.notice.url"
                 :class="linkClasses"
                 data-testid="transparency-held-notice"
-                >{{ t('transparency.assembly.notice', { title: assembly.notice.title }) }}</a
+                >{{ t('transparency.assembly.notice')
+                }}<span class="sr-only">
+                    ({{ assembly.title }},
+                    {{ formatCalendarDay(assembly.heldAt.slice(0, 10), locale) }})</span
+                ></a
             >
         </p>
     </article>

@@ -142,6 +142,31 @@ final class PortalAccessTest extends ModuleTestCase
             ]));
     }
 
+    public function test_the_links_with_a_name_of_the_settings_reach_the_portal(): void
+    {
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(
+            introduction: 'Lee [los estatutos](/transparencia/estatutos) y [bank.example](https://evil.example).',
+            purposes: 'Según [la guía](https://example.org/guia_(socios)).',
+        ));
+
+        $this->actingAs($this->member())->get('/transparencia')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('Transparency/Index', false)
+                ->where('introduction', [[
+                    ['text' => 'Lee ', 'href' => null],
+                    ['text' => 'los estatutos', 'href' => '/transparencia/estatutos'],
+                    ['text' => ' y [bank.example](', 'href' => null],
+                    ['text' => 'https://evil.example', 'href' => 'https://evil.example'],
+                    ['text' => ').', 'href' => null],
+                ]])
+                ->where('association.purposes', [[
+                    ['text' => 'Según ', 'href' => null],
+                    ['text' => 'la guía', 'href' => 'https://example.org/guia_(socios)'],
+                    ['text' => '.', 'href' => null],
+                ]]));
+    }
+
     public function test_a_member_reads_the_portal_without_an_introduction_when_none_was_written(): void
     {
         $this->actingAs($this->member())->get('/transparencia')

@@ -1,6 +1,8 @@
 /**
  * A piece of a plain text people wrote, as the server cuts it (`LinkedPlainText`): text, or a link
- * when `href` is set (only http/https addresses). Its text is always what was written.
+ * when `href` is set (only http/https addresses). Its text is always what was written, but for the
+ * links with a name of the introduction and the purposes (`NamedLinkText`), which show the name and
+ * may also lead to a path of the site.
  */
 export interface TextSegment {
     text: string;

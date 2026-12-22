@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Domain\ValueObjects;
 
-use App\Domain\Text\LinkedPlainText;
 use DateTimeImmutable;
 use Modules\Transparency\Domain\Enums\BoardPay;
+use Modules\Transparency\Domain\NamedLinkText;
 
 /**
  * What the board writes about the association in the portal's settings: the day it was founded, its
- * territorial scope, its purposes and whether the board is paid. Plain text, never HTML. Anything
- * that cannot be read (a day that does not exist, a value of another type) is empty.
+ * territorial scope, its purposes and whether the board is paid. Plain text, never HTML; the links in
+ * the purposes may have a name (NamedLinkText). Anything that cannot be read (a day that does not
+ * exist, a value of another type) is empty.
  */
 final readonly class AssociationDetails
 {
@@ -89,7 +90,7 @@ final readonly class AssociationDetails
      */
     public function purposeLines(): array
     {
-        return LinkedPlainText::lines($this->purposes, self::PURPOSES_MAX_LENGTH);
+        return NamedLinkText::lines($this->purposes, self::PURPOSES_MAX_LENGTH);
     }
 
     private static function day(?string $value): ?string

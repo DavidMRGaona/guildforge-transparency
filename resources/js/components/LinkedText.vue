@@ -5,8 +5,9 @@ import type { TextLines, TextSegment } from '../types/transparency';
 
 /**
  * A plain text the board wrote, cut on the server into lines and pieces of text and links. Every
- * piece is drawn as text, never as HTML; a blank line starts a new paragraph, and links carry
- * `rel="nofollow ugc noopener"`. Only http/https addresses are linked, whatever the server sent.
+ * piece is drawn as text, never as HTML; a blank line starts a new paragraph. Only http/https
+ * addresses, which carry `rel="nofollow ugc noopener"`, and paths of this site are linked, whatever
+ * the server sent. A path is a plain link: it may lead to a file or to the panel, not only to a page.
  * The words of a search, when given, are marked wherever they appear.
  */
 const props = withDefaults(
@@ -18,6 +19,11 @@ const props = withDefaults(
 );
 
 const WEB_ADDRESS = /^https?:\/\//i;
+/**
+ * A single bar first: the browser reads `//host` and `/\host` as another site, and drops the control
+ * characters written between the bars
+ */
+const SITE_PATH = /^\/(?!\/)[^\\\p{Cc}]*$/u;
 
 /** Paragraphs split at the blank lines, each a list of lines */
 const paragraphs = computed<TextLines[]>(() => {
@@ -43,7 +49,14 @@ const paragraphs = computed<TextLines[]>(() => {
 });
 
 function linkOf(segment: TextSegment): string | null {
-    return segment.href !== null && WEB_ADDRESS.test(segment.href) ? segment.href : null;
+    const { href } = segment;
+
+    return href !== null && (WEB_ADDRESS.test(href) || SITE_PATH.test(href)) ? href : null;
+}
+
+/** Whoever wrote it does not answer for another site; the site's own pages need no warning */
+function relOf(segment: TextSegment): string | undefined {
+    return SITE_PATH.test(segment.href ?? '') ? undefined : 'nofollow ugc noopener';
 }
 </script>
 
@@ -56,7 +69,7 @@ function linkOf(segment: TextSegment): string | null {
                     <a
                         v-if="linkOf(segment)"
                         :href="linkOf(segment) ?? undefined"
-                        rel="nofollow ugc noopener"
+                        :rel="relOf(segment)"
                         class="rounded-sm text-[var(--color-primary-link)] underline underline-offset-2 hover:text-base-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                         ><HighlightedText :text="segment.text" :terms="terms" /></a
                     ><HighlightedText v-else :text="segment.text" :terms="terms" />

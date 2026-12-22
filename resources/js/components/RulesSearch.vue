@@ -12,10 +12,18 @@ import type { RuleSearchAnswer, RuleSearchHit } from '../types/transparency';
  * the articles found. Each one opens its page at the article with the words searched for marked.
  * The snippet is drawn as plain pieces, never HTML. A new search cancels the one still on its way.
  */
-const props = defineProps<{
-    /** `GET /transparencia/normas/buscar` */
-    url: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        /** `GET /transparencia/normas/buscar` */
+        url: string;
+        /**
+         * In the header of a page, whose grid has two columns from `lg` on: the box takes the second
+         * one and the articles found, too wide for it, the whole row below
+         */
+        inHeader?: boolean;
+    }>(),
+    { inHeader: false }
+);
 
 const MIN_LENGTH = 2;
 
@@ -106,51 +114,66 @@ onBeforeUnmount(() => controller?.abort());
 </script>
 
 <template>
-    <div data-testid="transparency-rules-search">
-        <form role="search" class="flex flex-col gap-2 sm:flex-row" @submit.prevent="search">
-            <label :for="`${uid}-query`" class="sr-only">
-                {{ t('transparency.rules.search.label') }}
-            </label>
-            <input
-                :id="`${uid}-query`"
-                v-model="query"
-                type="search"
-                name="q"
-                maxlength="200"
-                autocomplete="off"
-                :placeholder="t('transparency.rules.search.placeholder')"
-                :aria-describedby="`${uid}-hint`"
-                class="w-full min-w-0 rounded-md border border-default bg-surface px-4 py-2 text-base-primary shadow-sm transition-colors placeholder-base-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
-            />
-            <BaseButton type="submit" :loading="state === 'searching'" class="shrink-0">
-                {{ t('transparency.rules.search.submit') }}
-            </BaseButton>
-        </form>
-        <p :id="`${uid}-hint`" class="mt-1 text-sm text-base-muted">
-            {{ t('transparency.rules.search.hint') }}
-        </p>
+    <div :class="{ 'lg:contents': inHeader }" data-testid="transparency-rules-search">
+        <div :class="{ 'lg:col-start-2 lg:row-start-1': inHeader }">
+            <form role="search" class="flex flex-col gap-2 sm:flex-row" @submit.prevent="search">
+                <label :for="`${uid}-query`" class="sr-only">
+                    {{ t('transparency.rules.search.label') }}
+                </label>
+                <input
+                    :id="`${uid}-query`"
+                    v-model="query"
+                    type="search"
+                    name="q"
+                    maxlength="200"
+                    autocomplete="off"
+                    :placeholder="t('transparency.rules.search.placeholder')"
+                    :aria-describedby="`${uid}-hint`"
+                    class="w-full min-w-0 rounded-md border border-default bg-surface px-4 py-2 text-base-primary shadow-sm transition-colors placeholder-base-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
+                />
+                <BaseButton type="submit" :loading="state === 'searching'" class="shrink-0">
+                    {{ t('transparency.rules.search.submit') }}
+                </BaseButton>
+            </form>
+            <p :id="`${uid}-hint`" class="mt-1 text-sm text-base-muted">
+                {{ t('transparency.rules.search.hint') }}
+            </p>
 
-        <p
-            role="status"
-            :class="[
-                'text-sm',
-                status === '' ? 'sr-only' : 'mt-3',
-                state === 'failed' || state === 'tooMany' ? 'text-error' : 'text-base-secondary',
-            ]"
-            data-testid="transparency-rules-search-status"
+            <p
+                role="status"
+                :class="[
+                    'text-sm',
+                    status === '' ? 'sr-only' : 'mt-3',
+                    state === 'failed' || state === 'tooMany'
+                        ? 'text-error'
+                        : 'text-base-secondary',
+                ]"
+                data-testid="transparency-rules-search-status"
+            >
+                {{ status }}
+            </p>
+        </div>
+
+        <div
+            v-if="state === 'done' && hits.length > 0"
+            :class="['mt-3', { 'lg:col-span-full': inHeader }]"
         >
-            {{ status }}
-        </p>
-
-        <div v-if="state === 'done' && hits.length > 0" class="mt-3">
             <ul
                 :aria-label="t('transparency.rules.search.results')"
-                class="divide-y divide-[var(--color-border)] rounded-md border border-default bg-surface"
+                :class="
+                    inHeader
+                        ? 'grid gap-2 lg:grid-cols-2'
+                        : 'divide-y divide-[var(--color-border)] rounded-md border border-default bg-surface'
+                "
             >
-                <li v-for="hit in hits" :key="hit.url">
+                <li
+                    v-for="hit in hits"
+                    :key="hit.url"
+                    :class="{ 'min-w-0 rounded-md border border-default': inHeader }"
+                >
                     <Link
                         :href="withHighlight(hit.url, searched)"
-                        class="block rounded-md px-4 py-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        class="block break-words rounded-md px-4 py-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     >
                         <span class="block font-medium text-[var(--color-primary-link)]">{{
                             hit.title

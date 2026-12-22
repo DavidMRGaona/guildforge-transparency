@@ -28,7 +28,7 @@ export default {
             join: 'Link to attend',
             opensInNewTab: 'opens in a new tab',
             agenda: 'Agenda',
-            notice: 'Read the notice: {title}',
+            notice: 'Read the notice',
         },
         heldAssemblies: {
             title: 'Past assemblies',
@@ -188,6 +188,7 @@ export default {
             page: {
                 index: 'Contents',
                 versions: 'Versions',
+                readInForce: 'Read the version in force',
                 inForceSince: 'In force, approved on {date}',
                 repealedOn: 'Repealed on {date}.',
                 proposalNotice: 'Proposal for the assembly of {date}: not in force yet.',

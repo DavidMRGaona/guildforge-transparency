@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Domain\ValueObjects;
 
-use App\Domain\Text\LinkedPlainText;
+use Modules\Transparency\Domain\NamedLinkText;
 
 /**
  * The portal's introduction: plain text the board writes in the settings, never HTML. It is kept as
  * written, with Unix line breaks, without the invisible characters that could make a link read as
- * another and cut to MAX_LENGTH; the portal draws it as lines of text and links (only http/https),
- * the same way as the profile's «Sobre mí».
+ * another and cut to MAX_LENGTH; the portal draws it as lines of text and links, which may have a
+ * name (NamedLinkText).
  */
 final readonly class Introduction
 {
@@ -37,6 +37,6 @@ final readonly class Introduction
      */
     public function lines(): array
     {
-        return LinkedPlainText::lines($this->text, self::MAX_LENGTH);
+        return NamedLinkText::lines($this->text, self::MAX_LENGTH);
     }
 }

@@ -60,7 +60,14 @@ describe('UpcomingAssembly', () => {
         const withNotice = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
         const notice = withNotice.get('[data-testid="transparency-assembly-notice"]');
         expect(notice.attributes('href')).toBe('/transparencia/documentos/abc');
-        expect(notice.text()).toContain('Convocatoria de marzo');
+        // A file, so a plain link; the document's title would only say again what the heading says
+        expect(notice.element.tagName).toBe('A');
+        expect(notice.text()).toBe(
+            'Leer la convocatoria (Asamblea general ordinaria, 1 de marzo de 2027)'
+        );
+        expect(notice.get('.sr-only').text()).toBe(
+            '(Asamblea general ordinaria, 1 de marzo de 2027)'
+        );
 
         const without = mount(UpcomingAssembly, {
             props: { assemblies: [{ ...assembly, notice: null, onlineUrl: null }] },
@@ -82,6 +89,39 @@ describe('UpcomingAssembly', () => {
         ]);
     });
 
+    it('keeps the box with the date and the buttons ahead of the agenda, as a phone shows them', () => {
+        const wrapper = mount(UpcomingAssembly, { props: { assemblies: [assembly] } });
+
+        const box = wrapper.get('[data-testid="transparency-assembly-box"]');
+        for (const part of ['when', 'place', 'online', 'notice']) {
+            expect(box.find(`[data-testid="transparency-assembly-${part}"]`).exists()).toBe(true);
+        }
+        expect(box.find('button[aria-haspopup="menu"]').exists()).toBe(true);
+        expect(box.find('[data-testid="transparency-assembly-agenda"]').exists()).toBe(false);
+
+        const html = wrapper.html();
+        const places = [
+            '<h3',
+            'transparency-assembly-box',
+            'aria-haspopup="menu"',
+            'transparency-assembly-notice',
+            'transparency-assembly-agenda',
+        ].map((mark) => html.indexOf(mark));
+        expect(places).not.toContain(-1);
+        expect(places).toEqual([...places].sort((a, b) => a - b));
+    });
+
+    it('offers the calendar alone without a published notice', () => {
+        const wrapper = mount(UpcomingAssembly, {
+            props: { assemblies: [{ ...assembly, notice: null, place: null }] },
+        });
+
+        const box = wrapper.get('[data-testid="transparency-assembly-box"]');
+        expect(box.findAll('button')).toHaveLength(1);
+        expect(box.find('[data-testid="transparency-assembly-notice"]').exists()).toBe(false);
+        expect(box.find('[data-testid="transparency-assembly-online"]').exists()).toBe(true);
+    });
+
     it('lists every assembly of that day in order, under a plural heading', () => {
         const extraordinary: Assembly = {
             ...assembly,
@@ -100,6 +140,13 @@ describe('UpcomingAssembly', () => {
             'Asamblea general ordinaria',
             'Asamblea general extraordinaria',
         ]);
+        // Each with its box, and each notice and article told apart by its name
+        expect(wrapper.findAll('[data-testid="transparency-assembly-box"]')).toHaveLength(2);
+        const names = wrapper
+            .findAll('[data-testid="transparency-assembly-notice"]')
+            .map((link) => link.text());
+        expect(new Set(names).size).toBe(2);
+        expect(items[1]?.attributes('aria-labelledby')).toBe(items[1]?.get('h3').attributes('id'));
         // A line between them, never above the first
         expect(items.map((item) => item.classes('border-t'))).toEqual([false, true]);
         expect(items[1]?.get('[data-testid="transparency-assembly-when"]').text()).toContain(
