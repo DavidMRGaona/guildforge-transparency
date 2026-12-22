@@ -4,7 +4,33 @@ Portal de transparencia para los socios de la asociación en la plataforma Guild
 
 Ayuda a cumplir el derecho de los socios a ser informados de la composición de los órganos de gobierno, del estado de cuentas y del desarrollo de la actividad (artículo 21 de la Ley Orgánica 1/2002, reguladora del Derecho de Asociación), y a acceder a su documentación (artículo 14.2).
 
-En desarrollo: el trabajo se sigue en las issues de este repositorio.
+## Requisitos
+
+- GuildForge core `^3.117.0`
+- PHP >= 8.5, Laravel >= 13, Filament 5
+
+El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
+
+Los ficheros van al almacén privado del core, que necesita Cloudinary configurado. El módulo no depende de ningún otro: si hay alguno que lleve el libro de socios o las cuotas, «Socios en cifras» lee sus datos a través del core.
+
+## Puesta en marcha
+
+1. Habilita el módulo en **Módulos**. La primera vez ejecuta sus migraciones y añade a la cabecera de la web el enlace «Transparencia», que solo ven los socios.
+2. Da el permiso «Gestionar el portal de transparencia» a los roles de la junta (ver «Permiso»).
+3. Rellena los ajustes en *Sistema → Configuración → Transparencia*.
+
+Para trabajar en el módulo, con el repositorio clonado en `src/modules/transparency` y desde `src/`:
+
+```bash
+php artisan module:discover
+php artisan module:enable transparency
+```
+
+## Permiso
+
+Un solo permiso, «Gestionar el portal de transparencia» (`transparency:transparency.manage`), abre todo el panel del módulo, borradores, solicitudes y ajustes incluidos. No se sugiere para ningún rol: la administración lo da en el editor de roles.
+
+Leer el portal no depende de ningún permiso. El core decide en cada petición si la cuenta es socia; quien no lo es, administración incluida, ve «Esta sección es solo para socios» con un 403.
 
 ## Portal
 
@@ -51,6 +77,16 @@ En el panel, *Asociación → Transparencia*, quien tiene el permiso «Gestionar
 - «Quitar aprobación» pide confirmación con casilla obligatoria y devuelve el acta a pendiente.
 - Si se borra una asamblea, las actas pierden el vínculo con ella pero conservan su aprobación y su fecha.
 
+## Estatutos y normas de régimen interno
+
+En *Asociación → Transparencia → Normas de la asociación* se guardan las versiones de los estatutos y de las normas de régimen interno. Se pega el texto completo y el módulo reconoce los títulos, los capítulos, las secciones, los artículos (en las normas de régimen interno, también «Norma 1.» y «Regla 1.») y las disposiciones. Una vista previa enseña lo reconocido y avisa de lo que se queda fuera, de los artículos repetidos o vacíos y de los saltos de numeración.
+
+- Una versión está en borrador, propuesta, vigente o derogada. De cada tipo hay como mucho una propuesta y una vigente; al marcar otra como vigente, la anterior pasa a derogada con esa fecha.
+- «Registrar como derogada» guarda una versión antigua con sus fechas sin tocar la vigente. «Derogar» deja sin vigencia la actual sin poner otra en su lugar.
+- El texto se puede cambiar en los borradores y en las propuestas; el de una versión vigente o derogada, no. Solo se borran los borradores y las propuestas.
+- Cada versión puede llevar su copia diligenciada o inscrita, un PDF de hasta 10 MB en el almacén privado, salvo las propuestas.
+- Los socios las leen en `/transparencia/estatutos` y `/transparencia/normas-de-regimen-interno`, con índice, un enlace por artículo y las demás versiones publicadas.
+
 ## Búsqueda en las normas
 
 Los artículos de los estatutos y de las normas de régimen interno se pueden buscar, solo por los socios:
@@ -96,6 +132,14 @@ Con «Recibir propuestas de los socios» encendido en los ajustes, cada socio pu
 - **Quién la ve**: quien la hizo, en el portal, y quien gestiona el portal, en el panel. Nadie más. No sale en la búsqueda del sitio ni dice a quien la hizo quién le respondió.
 - **Avisos**: en la campana y por correo, a quien gestiona el portal cuando llega y a quien la hizo cuando se cierra, sin el motivo ni la respuesta. Quien gestiona el portal no recibe aviso de las suyas. Tienen su propio interruptor en los ajustes de la cuenta, que ve siempre quien gestiona el portal, los socios mientras se reciben propuestas y quien haya hecho alguna, aunque ya no sea socio o el interruptor esté apagado: sin él, el enlace de baja de ese correo no funcionaría. Al cerrarla, los avisos de los demás quedan leídos.
 - **Con el interruptor apagado** el servidor no admite propuestas nuevas, y quien ya hizo alguna la sigue viendo con su respuesta.
+
+## Junta directiva
+
+En *Asociación → Transparencia → Junta directiva* se apuntan los cargos: nombre del cargo, nombre para mostrar, cuenta del sitio (opcional), inicio, fin y orden.
+
+- El portal muestra los que están en vigor hoy, en la zona horaria del sitio; el último día cuenta. Los pasados y los futuros solo se ven en el panel.
+- El nombre enlaza al perfil público solo si quien mira puede verlo.
+- Un cargo no da ningún permiso.
 
 ## Avisos a los socios
 
@@ -151,3 +195,19 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
 - En `/transparencia` los socios ven el bloque «Subvenciones y ayudas públicas» por año, del más reciente al más antiguo, con el total concedido de cada año y el total cobrado si alguna ficha lo tiene. Sin fichas, el bloque no aparece.
 - La resolución solo se enlaza mientras ese documento está publicado; la descarga es la de los demás documentos.
 - Este bloque ordena la información para los socios; por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, porque no es público.
+
+## Solicitudes de documentación
+
+Con «Pedir documentación», un socio pide a la junta un documento que no está publicado y dice para qué lo necesita. Se gestionan en *Asociación → Transparencia → Solicitudes de documentación*, con el número de pendientes en el menú.
+
+- Atender o rechazar una solicitud pide una respuesta por escrito, que el socio lee en el portal. Una solicitud cerrada no se vuelve a abrir. El portal no envía ficheros.
+- Cada socio ve solo las suyas. Límite de 5 por hora y 20 al día por cuenta.
+- Quien gestiona el portal recibe un aviso con cada solicitud, y el socio cuando se cierra la suya: en la campana y por correo, activos por defecto y con su interruptor en «Solicitudes de documentación».
+
+## Ayuda
+
+El módulo trae sus guías en `resources/knowledge/es/`: las del panel, para quien gestiona el portal, y las del sitio, solo para socios. Las páginas del panel y las del portal tienen un botón que abre la suya. Compruébalas con:
+
+```bash
+php artisan knowledge:lint --module=transparency
+```
