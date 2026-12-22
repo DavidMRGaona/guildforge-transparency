@@ -53,6 +53,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionM
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedDocuments;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries\EloquentPublishedGrants;
+use Modules\Transparency\Infrastructure\PersonalData\BoardNames;
 use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataSource;
 use Modules\Transparency\Infrastructure\PersonalData\DocumentRequestsPersonalDataSource;
 use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
@@ -191,7 +192,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->callAfterResolving(
             Schedule::class,
             fn (Schedule $schedule) => $schedule->command('transparency:sweep-anonymized')
-                ->dailyAt('03:00')
+                ->dailyAt(BoardNames::SWEEP_AT)
                 ->timezone($this->app->make(TimezoneServiceInterface::class)->displayTimezone())
                 ->withoutOverlapping(),
         );

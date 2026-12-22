@@ -17,6 +17,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -30,6 +31,7 @@ use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\CreateBoar
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\EditBoardMember;
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\ListBoardMembers;
 use Modules\Transparency\Filament\Support\BoardAccountOptions;
+use Modules\Transparency\Filament\Support\PendingNameErasure;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 
 /**
@@ -114,19 +116,32 @@ final class BoardMemberResource extends BaseResource
 
                     TextInput::make('display_name')
                         ->label(self::text('fields.display_name'))
-                        ->helperText(self::text('helpers.display_name'))
+                        ->helperText(static fn (?Model $record, Get $get): string => PendingNameErasure::staysAfterSaving($record, $get)
+                            ? PendingNameErasure::explanation($get('ends_on'))
+                            : self::text('helpers.display_name'))
                         // Asked of the stored record on every request: a name erased while the form
-                        // was open is not written back
+                        // was open is not written back. A disabled field is still validated
                         ->disabled(self::nameWasErased(...))
                         ->placeholder(static fn (?Model $record): ?string => $record instanceof BoardMemberModel && $record->display_name === null ? $record->shownName() : null)
-                        ->required()
+                        ->required(static fn (?Model $record): bool => ! self::nameWasErased($record))
                         ->maxLength(BoardEntryRules::NAME_MAX)
                         ->regex(BoardEntryRules::PLAIN_TEXT_PATTERN)
                         ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
 
+                    Checkbox::make(PendingNameErasure::SOMEBODY_ELSES)
+                        ->label(__('transparency::personal_data.board.somebody_elses.label'))
+                        ->helperText(__('transparency::personal_data.board.somebody_elses.helper'))
+                        ->visible(PendingNameErasure::isStoredFor(...))
+                        ->live()
+                        ->rules([self::anotherNameRule(...)])
+                        ->columnSpanFull(),
+
                     Select::make('user_id')
                         ->label(self::text('fields.account'))
                         ->helperText(self::text('helpers.account'))
+                        // An account would give its profile to a name that is no longer there
+                        ->disabled(self::nameWasErased(...))
+                        ->live()
                         ->searchable()
                         ->native(false)
                         ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) && $state !== '' ? Str::lower($state) : $state)
@@ -142,10 +157,23 @@ final class BoardMemberResource extends BaseResource
 
                     DatePicker::make('ends_on')
                         ->label(self::text('fields.ends_on'))
-                        ->helperText(self::text('helpers.ends_on'))
+                        ->helperText(static fn (?Model $record, Get $get): string => PendingNameErasure::staysAfterSaving($record, $get)
+                            ? self::text('helpers.ends_on').' '.__('transparency::personal_data.board.pending.decides')
+                            : self::text('helpers.ends_on'))
                         ->native(false)
                         ->displayFormat('d/m/Y')
+                        ->live()
                         ->afterOrEqual('starts_on'),
+
+                    // Shown while the date is being written, and asked again by the server on saving
+                    Checkbox::make(PendingNameErasure::ERASE_NOW)
+                        ->label(__('transparency::personal_data.board.erase_now.label'))
+                        ->helperText(__('transparency::personal_data.board.erase_now.helper'))
+                        ->visible(static fn (?Model $record, Get $get): bool => PendingNameErasure::staysAfterSaving($record, $get)
+                            && PendingNameErasure::isDueNextSweep($get('ends_on')))
+                        ->accepted()
+                        ->dehydrated(false)
+                        ->columnSpanFull(),
 
                     TextInput::make('sort')
                         ->label(self::text('fields.sort'))
@@ -174,6 +202,7 @@ final class BoardMemberResource extends BaseResource
                 TextColumn::make('display_name')
                     ->label(self::text('columns.display_name'))
                     ->placeholder(__('transparency::personal_data.board.erased_name'))
+                    ->description(PendingNameErasure::columnNote(...))
                     ->searchable()
                     ->wrap(),
 
@@ -275,6 +304,21 @@ final class BoardMemberResource extends BaseResource
 
             if (! (new BoardAccountOptions)->isOffered($value)) {
                 $fail(self::text('validation.account'));
+            }
+        };
+    }
+
+    /**
+     * The box is about the name being written: ticked over the same one, it would only take the
+     * erasure back
+     */
+    private static function anotherNameRule(?Model $record, Get $get): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($record, $get): void {
+            $name = $get('display_name');
+
+            if ((bool) $value && $record instanceof BoardMemberModel && is_string($name) && trim($name) === $record->display_name) {
+                $fail(__('transparency::personal_data.board.somebody_elses.same_name'));
             }
         };
     }

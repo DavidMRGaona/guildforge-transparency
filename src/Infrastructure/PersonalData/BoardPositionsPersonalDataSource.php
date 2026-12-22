@@ -89,17 +89,23 @@ final readonly class BoardPositionsPersonalDataSource implements PersonalDataSou
 
         $today = $this->timezone->today();
         $latest = null;
-        $stillHeld = false;
+        $asIfItEndedToday = false;
 
         foreach ($entries as $entry) {
-            $until = $this->names->keptUntil($entry, $period);
+            $until = $this->names->keptUntil($entry->ends_on, $period);
 
             if ($entry->display_name === null || $until <= $today) {
                 continue;
             }
 
-            $stillHeld = $stillHeld || $entry->ends_on === null;
-            $latest = $latest instanceof DateTimeImmutable ? max($latest, $until) : $until;
+            // The reason is the one of the position that gives the day; of two with the same day,
+            // the one still held, whose name may stay longer
+            if (! $latest instanceof DateTimeImmutable || $until > $latest) {
+                $latest = $until;
+                $asIfItEndedToday = $entry->ends_on === null;
+            } elseif ($until == $latest && $entry->ends_on === null) {
+                $asIfItEndedToday = true;
+            }
         }
 
         if (! $latest instanceof DateTimeImmutable) {
@@ -108,7 +114,7 @@ final readonly class BoardPositionsPersonalDataSource implements PersonalDataSou
 
         return PersonalDataErasureDTO::retainedByLaw(
             $latest,
-            trans_choice('transparency::personal_data.board.'.($stillHeld ? 'kept_while_held' : 'kept'), $period->amount),
+            trans_choice('transparency::personal_data.board.'.($asIfItEndedToday ? 'kept_while_held' : 'kept'), $period->amount),
         );
     }
 

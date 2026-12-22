@@ -14,6 +14,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserProfileModel;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
 use Modules\Transparency\Tests\Support\FakeProfileCards;
 use Tests\Support\Modules\ModuleTestCase;
@@ -177,6 +178,17 @@ final class BoardPortalTest extends ModuleTestCase
         $profile->save();
 
         return $profile;
+    }
+
+    public function test_an_erased_name_never_leads_to_a_profile(): void
+    {
+        $account = UserModel::factory()->create();
+        $entry = $this->boardMember('Presidencia', 'Luis Pérez');
+        BoardMemberModel::query()->whereKey($entry->id)->update(['display_name' => null, 'user_id' => $account->id]);
+        $this->app->instance(ProfileCardServiceInterface::class, new FakeProfileCards([$account->id => 'https://example.org/miembros/ana']));
+
+        $this->actingAs($this->member())->get('/transparencia')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('board.0.name', 'Nombre borrado')->where('board.0.profileUrl', null));
     }
 
     private function member(): UserModel

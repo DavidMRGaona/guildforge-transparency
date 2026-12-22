@@ -154,6 +154,23 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
         $this->assertKept($recent, 'Ana Escrita');
     }
 
+    /**
+     * «As if it ended today» is only true when the position still held gives the date
+     */
+    public function test_the_reason_is_the_one_of_the_position_that_gives_the_date(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
+        $account = UserModel::factory()->create();
+        $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
+        $this->boardMember('Vocalía', 'Ana Escrita', ['user_id' => $account->id, 'ends_on' => '2028-01-31']);
+
+        $erasure = $this->eraseAccount($account);
+
+        $this->assertSame('2034-01-31', $erasure->retainedUntil?->format('Y-m-d'));
+        $this->assertStringNotContainsString('si dejara hoy el cargo', (string) $erasure->retentionReason);
+        $this->assertStringContainsString('6 años después de dejar el cargo', (string) $erasure->retentionReason);
+    }
+
     public function test_only_expired_positions_leave_nothing_retained(): void
     {
         $account = UserModel::factory()->create();

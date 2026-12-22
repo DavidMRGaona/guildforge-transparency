@@ -40,6 +40,22 @@ return [
             'ends_on' => 'End',
         ],
         'erased_name' => 'Name erased',
+        'pending' => [
+            'column' => 'Waiting to be erased',
+            'on' => 'This name will be erased on :date.',
+            'no_end' => 'This name is waiting to be erased: the period counts from the end date, which is missing.',
+            'unknown' => 'This name will be erased once the former members period is over.',
+            'decides' => 'This date decides when the name is erased, and that cannot be undone.',
+        ],
+        'erase_now' => [
+            'label' => 'I understand that the name will be erased and cannot be recovered',
+            'helper' => 'With this end date the period is already over: the name will be erased in the next daily run.',
+        ],
+        'somebody_elses' => [
+            'label' => 'The name is somebody else\'s',
+            'helper' => 'Tick it only if you change who holds the position: the new name will not be erased. To fix a typo, leave it unticked.',
+            'same_name' => 'Write the other person\'s name or untick this box.',
+        ],
         // Read right after “Until <date>, if it were erased today.”
         'kept' => 'The association keeps the history of its board: the name stays for :count year after leaving the position.|The association keeps the history of its board: the name stays for :count years after leaving the position.',
         'kept_while_held' => 'This is the earliest possible date, the one that would apply if the position ended today. The association keeps the history of its board: the name stays while the position is held and for :count year after leaving it.|This is the earliest possible date, the one that would apply if the position ended today. The association keeps the history of its board: the name stays while the position is held and for :count years after leaving it.',

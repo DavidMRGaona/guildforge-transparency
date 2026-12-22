@@ -37,7 +37,7 @@ final readonly class EloquentBoardRoster implements BoardRosterInterface
                 position: $entry->position,
                 name: $entry->shownName(),
                 startsOn: $entry->starts_on->format('Y-m-d'),
-                profileUrl: $entry->user_id === null ? null : $this->profileUrl($entry->user_id, $viewer),
+                profileUrl: $entry->user_id === null || $entry->display_name === null ? null : $this->profileUrl($entry->user_id, $viewer),
             ))
             ->all();
 

@@ -8,7 +8,9 @@ use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Privacy\ValueObjects\RetentionPeriod;
 use DateTimeImmutable;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 
@@ -22,6 +24,9 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberM
  */
 final readonly class BoardNames
 {
+    /** When the daily sweep erases the names whose period is over, in the display zone */
+    public const string SWEEP_AT = '03:00';
+
     public function __construct(
         private RetentionPolicyInterface $retention,
         private TimezoneServiceInterface $timezone,
@@ -65,7 +70,7 @@ final readonly class BoardNames
     public function eraseExpiredOf(Collection $entries, RetentionPeriod $period): void
     {
         $today = $this->timezone->today();
-        $expired = $entries->filter(fn (BoardMemberModel $entry): bool => $entry->ends_on !== null && $this->keptUntil($entry, $period) <= $today);
+        $expired = $entries->filter(fn (BoardMemberModel $entry): bool => $entry->ends_on !== null && $this->keptUntil($entry->ends_on, $period) <= $today);
 
         BoardMemberModel::query()->whereKey($expired->modelKeys())->update(['display_name' => null, 'name_erasure_pending' => false]);
     }
@@ -74,10 +79,28 @@ final readonly class BoardNames
      * The day the name goes, at midnight in the display zone. For a position with no end date, the
      * earliest it could be: as if it ended today.
      */
-    public function keptUntil(BoardMemberModel $entry, RetentionPeriod $period): DateTimeImmutable
+    public function keptUntil(?DateTimeInterface $endsOn, RetentionPeriod $period): DateTimeImmutable
     {
-        return $period->after($entry->ends_on === null
-            ? $this->timezone->today()
-            : new DateTimeImmutable($entry->ends_on->format('Y-m-d'), $this->timezone->displayTimezone()));
+        return $period->after($endsOn instanceof DateTimeInterface
+            ? new DateTimeImmutable($endsOn->format('Y-m-d'), $this->timezone->displayTimezone())
+            : $this->timezone->today());
+    }
+
+    /**
+     * With the period in force now
+     */
+    public function currentlyKeptUntil(DateTimeInterface $endsOn): DateTimeImmutable
+    {
+        return $this->keptUntil($endsOn, $this->retention->formerMembers());
+    }
+
+    /**
+     * The day of the next daily sweep: today only before its time
+     */
+    public function nextSweepDay(): DateTimeImmutable
+    {
+        $today = $this->timezone->today();
+
+        return $this->timezone->toDisplay(Date::now())->format('H:i') < self::SWEEP_AT ? $today : $today->modify('+1 day');
     }
 }

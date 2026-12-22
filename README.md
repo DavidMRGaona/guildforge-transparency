@@ -99,11 +99,14 @@ El módulo ofrece dos fuentes al contrato de datos personales del core, que las 
 | `transparency.board-positions` | Los cargos en la junta enlazados a su cuenta: cargo, nombre publicado y fechas | Se quita el enlace al momento; el nombre se conserva un tiempo |
 
 - **Quién cerró una solicitud** no sale en la copia de quien la hizo. En la suya, quien la cerró ve solo el resultado y la fecha: nunca de quién era, qué pedía ni qué se respondió. Si se borra la cuenta de quien la cerró, la solicitud y la respuesta se quedan y solo se suelta ese vínculo.
-- **El nombre de un cargo** se conserva mientras la persona siga en él y, después, el plazo de antiguos socios de *Sistema → Configuración → Privacidad*, contado desde la fecha de fin. Al cumplirse se borra: el portal y el panel dicen «Nombre borrado», en el idioma de quien lee, y se quedan el cargo y las fechas. No se puede volver a escribir en ese cargo.
+- **El nombre de un cargo** se conserva mientras la persona siga en él y, después, el plazo de antiguos socios de *Sistema → Configuración → Privacidad*, contado desde la fecha de fin. Al cumplirse se borra: el portal y el panel dicen «Nombre borrado», en el idioma de quien lee, y se quedan el cargo y las fechas. No se puede volver a escribir en ese cargo ni enlazarle una cuenta.
   - Un cargo sin fecha de fin no caduca hasta que se le pone.
+  - Mientras espera, el panel lo marca como «Pendiente de borrarse» y dice qué día se borrará. Si la fecha de fin que se escribe lo borraría en la próxima pasada diaria, hay que aceptarlo con una casilla antes de guardar.
+  - Corregir una errata no cambia nada. Si el cargo pasa a llevar el nombre de otra persona, la casilla «El nombre es de otra persona» hace que el nuevo no caduque.
   - Como el enlace se quita al borrar la cuenta, el cargo solo recuerda que su nombre está pendiente de borrarse, nunca de quién era. Por eso, borrar dos veces la misma cuenta no encuentra nada la segunda vez.
-  - A quien va a borrar su cuenta se le dice hasta qué día queda su nombre. Si sigue en el cargo, es la fecha más temprana posible, como si lo dejara ese día.
+  - A quien va a borrar su cuenta se le dice hasta qué día queda su nombre. Si ese día lo da un cargo que sigue vigente, es la fecha más temprana posible, como si lo dejara hoy.
   - Un nombre que nunca estuvo enlazado a una cuenta borrada no caduca solo: se cambia o se borra desde el panel.
+  - Límite conocido: si se borra una cuenta para siempre mientras el módulo está apagado, la base de datos quita el enlace sin que el módulo se entere, y el nombre se queda sin caducidad. Anonimizarla, que es lo que hace el panel, sí se recupera al volver a encenderlo.
   - Borrar un nombre no mueve la fecha «Actualizado el …» de la junta.
 - **`transparency:sweep-anonymized`** (cada día a las 03:00) borra los nombres cuyo plazo se ha cumplido y pasa las mismas fuentes por las cuentas que se anonimizaron con el módulo apagado. Lee el plazo en cada pasada; si no se puede leer, esa pasada no borra nada, y tampoco se puede borrar mientras tanto una cuenta con cargos.
 - **Los avisos de solicitudes** esperan cifrados en la cola, porque llevan el nombre público de quien pide y lo que pidió.
