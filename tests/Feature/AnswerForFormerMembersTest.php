@@ -257,9 +257,17 @@ final class AnswerForFormerMembersTest extends ModuleTestCase
         return $kind === 'request' ? TransparencyServiceProvider::MAIL_REQUESTS : TransparencyServiceProvider::MAIL_PROPOSALS;
     }
 
+    /**
+     * Every job whose time has come, once each. One by one: a worker that loops stops when the
+     * modules changed since the application booted, and here the module is enabled after that.
+     */
     private function work(): void
     {
-        Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--sleep' => 0]);
+        $due = DB::table('jobs')->where('available_at', '<=', Carbon::now()->getTimestamp())->count();
+
+        for ($job = 0; $job < $due; $job++) {
+            Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0]);
+        }
     }
 
     /**
