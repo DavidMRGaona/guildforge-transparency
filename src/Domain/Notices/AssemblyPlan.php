@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Domain\Notices;
 
 use DateTimeImmutable;
+use DateTimeInterface;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
 use Modules\Transparency\Domain\Enums\AssemblyPlanField;
@@ -79,10 +80,16 @@ final readonly class AssemblyPlan
         return new ToldAssembly($this->kind, $this->heldAt, $this->secondCallAt, $this->place, $this->onlineUrl !== null);
     }
 
-    /** It has started, or it is over */
+    /** Its last call has started, or it is over */
     public function isPast(DateTimeImmutable $now): bool
     {
-        return $this->heldAt <= $now;
+        return $this->told()->isPast($now);
+    }
+
+    /** One of its calls starts after now and by then */
+    public function startsBetween(DateTimeImmutable $now, DateTimeInterface $instant): bool
+    {
+        return array_any([$this->heldAt, $this->secondCallAt], static fn (?DateTimeImmutable $call): bool => $call instanceof DateTimeImmutable && $call > $now && $call <= $instant);
     }
 
     public function cancelled(): self

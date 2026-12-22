@@ -33,7 +33,8 @@ final readonly class AssemblyNews
     }
 
     /**
-     * Null when there is nothing to tell, or the assembly it is about is past.
+     * Null when there is nothing to tell, or it is too late: the last call has started (of a change,
+     * the one members knew counts too; ToldAssembly::isPastSince()).
      */
     public static function between(AssemblyNoticeModel $notice, ?AssemblyPlan $now): ?self
     {
@@ -44,18 +45,25 @@ final readonly class AssemblyNews
             return null;
         }
 
+        $time = now()->toDateTimeImmutable();
+
+        if ($kind === AssemblyNoticeKind::Changed && $before instanceof AssemblyPlan) {
+            return $now->told()->isPastSince($before->told(), $time) ? null : new self($kind, $now, $before);
+        }
+
         $plan = $kind === AssemblyNoticeKind::Cancelled && $before instanceof AssemblyPlan ? $before->cancelled() : $now;
 
-        return $plan->isPast(now()->toDateTimeImmutable()) ? null : new self($kind, $plan, $kind === AssemblyNoticeKind::Changed ? $before : null);
+        return $plan->isPast($time) ? null : new self($kind, $plan, null);
     }
 
     /**
-     * Whether it cannot wait until then: the assembly starts first, or the one members still expect
-     * does (one already past, nobody expects any more).
+     * Whether it cannot wait until then: one of its calls starts first, or one of those members still
+     * expect does (one already started, nobody expects any more).
      */
     public function isUrgentBy(DateTimeInterface $instant): bool
     {
-        return $this->plan->heldAt <= $instant
-            || ($this->before instanceof AssemblyPlan && $this->before->heldAt <= $instant && ! $this->before->isPast(now()->toDateTimeImmutable()));
+        $time = now()->toDateTimeImmutable();
+
+        return $this->plan->startsBetween($time, $instant) || $this->before?->startsBetween($time, $instant) === true;
     }
 }

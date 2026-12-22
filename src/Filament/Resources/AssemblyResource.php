@@ -478,10 +478,10 @@ final class AssemblyResource extends BaseResource
         return app(TimezoneServiceInterface::class)->toDisplay($instant)->format('Y-m-d');
     }
 
-    /** Called and still to be held: members are told when it is cancelled or deleted */
+    /** Called and its last call has not started: members are told when it is cancelled or deleted */
     private static function isStillToCome(AssemblyModel $record): bool
     {
-        return $record->status === AssemblyStatus::Called && $record->held_at->isFuture();
+        return $record->status === AssemblyStatus::Called && ! $record->plan()->isPast(now()->toDateTimeImmutable());
     }
 
     /**

@@ -185,6 +185,20 @@ final class NoticeRecoveryTest extends ModuleTestCase
         $this->assertDatabaseMissing('user_mail_subject_mutes', ['subject_id' => $assembly->id]);
     }
 
+    public function test_a_deleted_assembly_with_a_second_call_is_forgotten_when_that_one_starts(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(10);
+        $assembly->delete();
+        $this->after(10);
+
+        foreach (['2027-03-01 18:00:00' => 1, '2027-03-02 17:59:00' => 1, '2027-03-02 18:00:00' => 0] as $now => $rows) {
+            Carbon::setTestNow(Carbon::parse($now, 'UTC'));
+            $this->resume();
+            $this->assertSame($rows, AssemblyNoticeModel::query()->count(), $now);
+        }
+    }
+
     public function test_a_wait_that_ends_in_the_repeated_hour_is_sent_with_dates_kept_in_madrid(): void
     {
         $this->storeDatesIn('Europe/Madrid');

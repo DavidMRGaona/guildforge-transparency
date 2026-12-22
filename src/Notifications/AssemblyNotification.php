@@ -25,10 +25,10 @@ use Modules\Transparency\TransparencyServiceProvider;
 
 /**
  * Tells the members that an assembly was called, changed or cancelled: its kind, date, second call
- * if it has one and place, and what changed. It carries what members knew; how the assembly is now is read when it is
- * delivered, so one that arrives late never gives an old date. The link to attend online never
- * travels in it, only that there is one or that it changed: it is read in the portal. The mail says
- * it does not replace the call the statutes require.
+ * if it has one and place, and what changed. It carries what members knew; how the assembly is now
+ * is read when it is delivered, so one that arrives late never gives an old date. The link to
+ * attend online never travels in it, only that there is one or that it changed: it is read in the
+ * portal. The mail says it does not replace the call the statutes require.
  */
 final class AssemblyNotification extends MemberNotification
 {
@@ -96,7 +96,7 @@ final class AssemblyNotification extends MemberNotification
         $this->now = $this->kind === AssemblyNoticeKind::Cancelled ? null : $assembly?->plan()->told();
         $told = $this->told();
 
-        if (! $told instanceof ToldAssembly || $told->isPast(now()->toDateTimeImmutable()) || ! app(PortalSettingsInterface::class)->shows(PortalBlock::Assembly)) {
+        if (! $told instanceof ToldAssembly || $this->isTooLate($told) || ! app(PortalSettingsInterface::class)->shows(PortalBlock::Assembly)) {
             return false;
         }
 
@@ -107,6 +107,16 @@ final class AssemblyNotification extends MemberNotification
             // Called again meanwhile, its cancellation no longer stands
             AssemblyNoticeKind::Cancelled => ! $assembly instanceof AssemblyModel,
         };
+    }
+
+    /** As when it was sent (AssemblyNews::between()) */
+    private function isTooLate(ToldAssembly $told): bool
+    {
+        $now = now()->toDateTimeImmutable();
+
+        return $this->kind === AssemblyNoticeKind::Changed && $this->known instanceof ToldAssembly
+            ? $told->isPastSince($this->known, $now)
+            : $told->isPast($now);
     }
 
     public function mailCategory(): string

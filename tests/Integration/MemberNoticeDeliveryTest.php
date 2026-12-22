@@ -462,6 +462,18 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $this->assertStringNotContainsString('Segunda convocatoria', $later);
     }
 
+    public function test_a_late_change_is_delivered_until_the_last_call_starts(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $late = new AssemblyNotification($assembly->id, AssemblyNoticeKind::Changed, $assembly->plan()->told());
+        $assembly->update(['second_call_at' => null]);
+
+        Carbon::setTestNow(Carbon::parse('2027-03-02 17:59:00', 'UTC'));
+        $this->assertTrue($late->shouldSend($this->member, 'mail'));
+        Carbon::setTestNow(Carbon::parse('2027-03-02 18:00:00', 'UTC'));
+        $this->assertFalse($late->shouldSend($this->member, 'mail'));
+    }
+
     public function test_a_change_kept_before_there_were_second_calls_still_goes_out(): void
     {
         $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);

@@ -129,6 +129,112 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->assertSame($body, $this->bodyOf($this->notices()[1]));
     }
 
+    /**
+     * @return iterable<string, array{?string, string, array<string, mixed>, ?string}>
+     */
+    public static function changesAfterTheFirstCall(): iterable
+    {
+        $tomorrow = '2027-03-02 18:00:00';
+
+        yield 'the second one taken away' => [$tomorrow, '18:30', ['second_call_at' => null], 'Segunda convocatoria: 02/03/2027 19:00 → ninguna'];
+        yield 'the second one brought forward' => [$tomorrow, '18:30', ['second_call_at' => '2027-03-01 20:00:00'], 'Segunda convocatoria: 02/03/2027 19:00 → 01/03/2027 21:00'];
+        yield 'the second one brought forward to a time gone by' => [$tomorrow, '18:30', ['second_call_at' => '2027-03-01 18:15:00'], 'Segunda convocatoria: 02/03/2027 19:00 → 01/03/2027 19:15'];
+        yield 'the second one put off' => [$tomorrow, '18:30', ['second_call_at' => '2027-03-03 18:00:00'], 'Segunda convocatoria: 02/03/2027 19:00 → 03/03/2027 19:00'];
+        yield 'a second one added' => [null, '18:30', ['second_call_at' => $tomorrow], 'Segunda convocatoria: ninguna → 02/03/2027 19:00'];
+        yield 'the place' => [$tomorrow, '18:30', ['place' => 'Biblioteca'], 'Lugar: Local social → Biblioteca'];
+        yield 'the place, without a second one' => [null, '18:30', ['place' => 'Biblioteca'], null];
+        yield 'the place, once the second one has started' => ['2027-03-01 18:30:00', '18:30', ['place' => 'Biblioteca'], null];
+        yield 'the second one taken away once it has started' => ['2027-03-01 18:30:00', '18:30', ['second_call_at' => null], null];
+        yield 'marked as held' => [$tomorrow, '18:30', ['status' => AssemblyStatus::Held], null];
+    }
+
+    /**
+     * Members hear of a change until the last call starts, the one they knew or the one left, whichever
+     * is later; without a second one, until the assembly starts, as ever.
+     *
+     * @param  array<string, mixed>  $change
+     */
+    #[DataProvider('changesAfterTheFirstCall')]
+    public function test_a_change_after_the_first_call_is_told_until_the_last_one_starts(?string $secondCall, string $time, array $change, ?string $body): void
+    {
+        $assembly = $this->assembly(['second_call_at' => $secondCall]);
+        $this->after(10);
+        Carbon::setTestNow(Carbon::parse('2027-03-01 '.$time, 'UTC'));
+
+        $assembly->update($change);
+        $this->after(9, 59);
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told(), 'No call starts meanwhile, so it waits');
+        $this->after(0, 1);
+
+        $this->assertSame($body === null ? [AssemblyNoticeKind::Called] : [AssemblyNoticeKind::Called, AssemblyNoticeKind::Changed], $this->told());
+
+        if ($body !== null) {
+            $this->assertSame($body, $this->bodyOf($this->notices()[1]));
+        }
+    }
+
+    public function test_two_saves_in_a_row_after_the_first_call_are_told_from_what_members_knew(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-02 18:00:00']);
+        $this->after(10);
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:30:00', 'UTC'));
+
+        $assembly->update(['second_call_at' => null]);
+        $this->after(5);
+        $assembly->update(['place' => 'Biblioteca']);
+        $this->after(10);
+
+        $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Changed], $this->told());
+        $this->assertSame('Segunda convocatoria: 02/03/2027 19:00 → ninguna · Lugar: Local social → Biblioteca', $this->bodyOf($this->notices()[1]));
+    }
+
+    public function test_one_cancelled_or_deleted_between_its_two_calls_is_told(): void
+    {
+        $dates = ['second_call_at' => '2027-03-02 18:00:00'];
+        [$cancelled, $deleted, $alone] = [$this->assembly($dates), $this->assembly($dates), $this->assembly()];
+        $this->after(10);
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:30:00', 'UTC'));
+
+        $cancelled->update(['status' => AssemblyStatus::Cancelled]);
+        $deleted->delete();
+        $alone->update(['status' => AssemblyStatus::Cancelled]);
+        $this->after(10);
+
+        $told = array_slice($this->notices(), 3);
+        $this->assertSame([AssemblyNoticeKind::Cancelled, AssemblyNoticeKind::Cancelled], array_column($told, 'kind'));
+        $this->assertEqualsCanonicalizing([$cancelled->id, $deleted->id], array_column($told, 'assemblyId'));
+        $this->assertTrue($told[0]->stillStands());
+
+        // Once the second one has started nobody expects it any more
+        Carbon::setTestNow(Carbon::parse('2027-03-02 18:00:00', 'UTC'));
+        $this->assertFalse($told[0]->stillStands());
+    }
+
+    public function test_a_change_that_cannot_wait_for_the_second_call_is_told_at_once(): void
+    {
+        $assembly = $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);
+        $this->after(10);
+        Carbon::setTestNow(Carbon::parse('2027-03-01 18:25:00', 'UTC'));
+
+        $assembly->update(['second_call_at' => null]);
+        $this->runNoticeJobs();
+
+        $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Changed], $this->told());
+    }
+
+    /**
+     * Without a second call before or after, one moved to a date gone by says nothing, as ever
+     */
+    public function test_one_moved_to_a_past_date_without_a_second_call_says_nothing(): void
+    {
+        $assembly = $this->assemblyMembersKnow();
+
+        $assembly->update(['held_at' => '2027-01-15 18:00:00']);
+        $this->after(120);
+
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+    }
+
     public function test_the_call_names_the_second_one_only_when_there_is_one(): void
     {
         $this->assembly(['second_call_at' => '2027-03-01 18:30:00']);

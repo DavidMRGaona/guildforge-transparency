@@ -161,7 +161,7 @@ final class AssemblyNotices implements AssemblyNoticesInterface
             return;
         }
 
-        if ($this->silent === 0 && $notice->cancellation_told && $notice->announced_held_at?->isFuture() === true) {
+        if ($this->silent === 0 && $notice->cancellation_told && $notice->announced()?->isPast(now()->toDateTimeImmutable()) === false) {
             return;
         }
 

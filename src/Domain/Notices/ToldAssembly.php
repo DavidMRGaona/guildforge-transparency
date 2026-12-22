@@ -50,9 +50,27 @@ final readonly class ToldAssembly
         }));
     }
 
-    /** It has started, or it is over */
+    /** The second call when it has one: until it starts, members may still have to go */
+    public function lastCallAt(): DateTimeImmutable
+    {
+        return $this->secondCallAt ?? $this->heldAt;
+    }
+
+    /** Its last call has started, or it is over */
     public function isPast(DateTimeImmutable $now): bool
     {
-        return $this->heldAt <= $now;
+        return $this->lastCallAt() <= $now;
+    }
+
+    /**
+     * It is too late to tell members it changed: the last call has started, the one they knew or the
+     * one left, whichever is later. So they hear that a second call was added, brought forward or taken
+     * away once the first one has started. With no second call on either side only its own date counts.
+     */
+    public function isPastSince(self $known, DateTimeImmutable $now): bool
+    {
+        $hasSecondCall = $this->secondCallAt instanceof DateTimeImmutable || $known->secondCallAt instanceof DateTimeImmutable;
+
+        return $this->isPast($now) && (! $hasSecondCall || $known->isPast($now));
     }
 }
