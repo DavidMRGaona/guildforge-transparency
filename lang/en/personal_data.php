@@ -40,16 +40,21 @@ return [
             'ends_on' => 'End',
         ],
         'erased_name' => 'Name erased',
+        'erased' => [
+            'name' => 'The name was erased when its period was over and cannot be written again.',
+            'account' => 'No account can be linked to a position whose name was erased.',
+        ],
         'pending' => [
             'column' => 'Waiting to be erased',
             'on' => 'This name will be erased on :date.',
+            'next_sweep' => 'This name will be erased in the next daily run.',
             'no_end' => 'This name is waiting to be erased: the period counts from the end date, which is missing.',
-            'unknown' => 'This name will be erased once the former members period is over.',
-            'decides' => 'This date decides when the name is erased, and that cannot be undone.',
+            'unknown' => 'This name will be erased once the period in “Former members kept” is over.',
+            'decides' => 'This date decides when the name is erased. You can correct it until then; once erased, the name cannot be recovered.',
         ],
         'erase_now' => [
             'label' => 'I understand that the name will be erased and cannot be recovered',
-            'helper' => 'With this end date the period is already over: the name will be erased in the next daily run.',
+            'helper' => 'With this end date, the name will be erased in the next daily run.',
         ],
         'somebody_elses' => [
             'label' => 'The name is somebody else\'s',

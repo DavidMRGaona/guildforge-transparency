@@ -116,9 +116,11 @@ final class BoardMemberResource extends BaseResource
 
                     TextInput::make('display_name')
                         ->label(self::text('fields.display_name'))
-                        ->helperText(static fn (?Model $record, Get $get): string => PendingNameErasure::staysAfterSaving($record, $get)
-                            ? PendingNameErasure::explanation($get('ends_on'))
-                            : self::text('helpers.display_name'))
+                        ->helperText(static fn (?Model $record, Get $get): string => match (true) {
+                            self::nameWasErased($record) => __('transparency::personal_data.board.erased.name'),
+                            PendingNameErasure::staysAfterSaving($record, $get) => PendingNameErasure::explanation($get('ends_on')),
+                            default => self::text('helpers.display_name'),
+                        })
                         // Asked of the stored record on every request: a name erased while the form
                         // was open is not written back. A disabled field is still validated
                         ->disabled(self::nameWasErased(...))
@@ -138,7 +140,9 @@ final class BoardMemberResource extends BaseResource
 
                     Select::make('user_id')
                         ->label(self::text('fields.account'))
-                        ->helperText(self::text('helpers.account'))
+                        ->helperText(static fn (?Model $record): string => self::nameWasErased($record)
+                            ? __('transparency::personal_data.board.erased.account')
+                            : self::text('helpers.account'))
                         // An account would give its profile to a name that is no longer there
                         ->disabled(self::nameWasErased(...))
                         ->live()
