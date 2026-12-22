@@ -23,14 +23,61 @@ return [
         'navigation' => 'Transparencia',
         'title' => 'Transparencia',
         'saved' => 'Ajustes guardados',
+        'nothing_to_save' => 'No hay cambios que guardar',
+        'changed_meanwhile' => 'Otra persona ha cambiado :fields mientras tenías la página abierta y no se ha guardado nada. Revisa el valor actual y vuelve a guardar.',
+        'quoted' => '«:text»',
+        'unreadable' => [
+            'heading' => 'No se pueden leer los ajustes guardados',
+            'description' => 'Para no escribir encima de lo que ya hay, no se guarda nada. Inténtalo de nuevo en un momento.',
+        ],
         'sections' => [
-            'portal' => 'Portal',
-            'portal_description' => 'Lo que ven los socios en /transparencia.',
+            'blocks' => 'Bloques del portal',
+            'blocks_description' => 'Lo que ven los socios en /transparencia. Las normas de la asociación se muestran siempre. Ocultar un bloque solo lo quita de la página: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria o la resolución, desde su asamblea o su subvención. Para retirar un documento, despublícalo.',
+            'portal' => 'Presentación',
+            'portal_description' => 'Lo primero que se lee en /transparencia.',
+            'association' => 'Datos de la asociación',
+            'association_description' => 'Quién es la asociación, para los socios. Un dato vacío no se muestra.',
+        ],
+        'blocks' => [
+            'introduction' => 'Presentación',
+            'assembly' => 'Próxima asamblea',
+            'association' => 'Datos de la asociación',
+            'board' => 'Junta directiva',
+            'figures' => 'Socios en cifras',
+            'grants' => 'Subvenciones y ayudas públicas',
+            'documents' => 'Documentos',
+            'requests' => 'Pedir documentación',
+        ],
+        'legal' => [
+            'title' => 'De los textos legales del sitio',
+            'where' => 'La web ya guarda estos datos para sus textos legales. Se cambian en Sitio web → Páginas legales → Datos de la asociación.',
+            'open' => 'Abrir las páginas legales',
+            'empty' => 'Sin rellenar: no se muestra',
+            'example' => 'Es el dato de ejemplo: no se muestra a los socios.',
+            'facts' => [
+                'name' => 'Denominación',
+                'tax_id' => 'CIF',
+                'registry' => 'Registro',
+                'address' => 'Domicilio social',
+            ],
+        ],
+        'board_pay' => [
+            'unsaid' => 'Sin indicar',
+            'unpaid' => 'Gratuitos',
+            'paid' => 'Retribuidos',
         ],
         'fields' => [
             'introduction' => 'Texto de presentación',
+            'founded_on' => 'Fecha de constitución',
+            'scope' => 'Ámbito territorial',
+            'purposes' => 'Fines',
+            'board_pay' => 'Cargos de la junta',
         ],
         'helpers' => [
+            'requests' => 'Si lo ocultas, la web tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.',
+            'scope' => 'Por ejemplo: local, provincial, autonómico o nacional.',
+            'purposes' => 'Un resumen de los que dicen los estatutos. Texto sin formato; las direcciones web se convierten en enlaces.',
+            'board_pay' => 'Si los estatutos prevén que se cobre por ejercerlos.',
             'introduction' => 'Texto sin formato que se muestra al principio del portal. Separa los párrafos con una línea en blanco; las direcciones web se convierten en enlaces. Si lo dejas vacío, no se muestra nada.',
         ],
     ],
@@ -63,6 +110,9 @@ return [
         ],
         'sections' => [
             'file' => 'Fichero',
+        ],
+        'columns' => [
+            'document_date' => 'Fecha',
         ],
         'fields' => [
             'title' => 'Título',
@@ -204,6 +254,9 @@ return [
             'singular' => 'cargo de la junta',
             'plural' => 'cargos de la junta',
         ],
+        'columns' => [
+            'display_name' => 'Nombre',
+        ],
         'fields' => [
             'position' => 'Cargo',
             'display_name' => 'Nombre para mostrar',
@@ -309,6 +362,7 @@ return [
         ],
     ],
     'requests' => [
+        'closed' => 'Ahora no se admiten solicitudes de documentación desde el portal.',
         'too_many' => 'Hay demasiadas solicitudes seguidas. Inténtalo de nuevo más tarde.',
         'subject_type' => 'Solicitud de documentación',
         'sent' => 'Solicitud enviada. La junta te responderá por escrito.',

@@ -4,6 +4,7 @@ export default {
         portal: {
             subtitle: 'What the association makes available to its members.',
             introduction: 'Introduction',
+            updatedOn: 'Updated on {date}',
         },
         documents: {
             title: 'Documents',
@@ -28,6 +29,32 @@ export default {
             agenda: 'Agenda',
             notice: 'Read the notice: {title}',
         },
+        association: {
+            title: 'About the association',
+            name: 'Name',
+            taxId: 'Tax ID',
+            registry: 'Registry',
+            address: 'Registered address',
+            foundedOn: 'Date of foundation',
+            scope: 'Territorial scope',
+            purposes: 'Purposes',
+            boardPay: 'Board positions',
+            pay: {
+                unpaid: 'Unpaid',
+                paid: 'Paid',
+            },
+        },
+        figures: {
+            title: 'Membership in figures',
+            asOf: 'As of today, {date}.',
+            members: 'members | member | members',
+            sources: {
+                register: 'From the members register.',
+                role: 'From the site accounts that hold the member role.',
+            },
+            fees: 'Current fees',
+            memberType: 'For: {type}',
+        },
         board: {
             title: 'Board of directors',
             since: 'Since {date}',
@@ -44,6 +71,8 @@ export default {
             resolutionLink: 'Resolution',
         },
         requests: {
+            mineTitle: 'Your requests for documentation',
+            closed: 'The portal is not taking new requests now. The ones you made are still here.',
             title: 'Ask for documentation',
             intro: 'If you need a document that is not published, ask the board for it. They will answer you in writing.',
             open: 'Ask for documentation',
@@ -106,6 +135,7 @@ export default {
                 tooMany: 'You have searched many times in a row. Wait a moment.',
                 tooShort: 'Type at least {min} characters.',
                 highlighted: 'Highlighted: {words}',
+                quoted: '“{word}”',
                 clear: 'Remove the highlight',
             },
             page: {
@@ -114,7 +144,7 @@ export default {
                 inForceSince: 'In force, approved on {date}',
                 repealedOn: 'Repealed on {date}.',
                 proposalNotice: 'Proposal for the assembly of {date}: not in force yet.',
-                copyLink: 'Copy link to «{article}»',
+                copyLink: 'Copy link to “{article}”',
                 copied: 'Link copied',
                 copyFailed: 'The link could not be copied',
                 empty: {

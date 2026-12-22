@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Log;
 use Modules\Transparency\Application\DTOs\BoardEntryDTO;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
+use Modules\Transparency\Domain\LatestDay;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Throwable;
 
@@ -18,6 +19,7 @@ final readonly class EloquentBoardRoster implements BoardRosterInterface
     public function __construct(
         private TimezoneServiceInterface $timezone,
         private ProfileCardServiceInterface $cards,
+        private UpdateDay $updateDay,
     ) {}
 
     public function current(?Authenticatable $viewer): array
@@ -40,6 +42,24 @@ final readonly class EloquentBoardRoster implements BoardRosterInterface
             ->all();
 
         return array_values($entries);
+    }
+
+    public function updatedOn(): ?string
+    {
+        $today = $this->timezone->today()->format('Y-m-d');
+
+        return LatestDay::of(...BoardMemberModel::query()
+            ->where('starts_on', '<=', $today)
+            ->get(['id', 'starts_on', 'ends_on', 'visible_changed_at'])
+            ->map(fn (BoardMemberModel $entry): ?string => LatestDay::of(
+                $this->updateDay->of($entry->visible_changed_at),
+                // Written ahead of time, it changes what members see the day it starts, and the
+                // day after its last one
+                $entry->starts_on->format('Y-m-d'),
+                $entry->ends_on !== null && $entry->ends_on->format('Y-m-d') < $today ? $entry->ends_on->addDay()->format('Y-m-d') : null,
+            ))
+            ->values()
+            ->all());
     }
 
     /**

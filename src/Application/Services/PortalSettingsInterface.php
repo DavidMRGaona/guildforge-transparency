@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Application\Services;
 
+use DateTimeImmutable;
+use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
+use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
+use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
+use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 
 /**
@@ -12,10 +18,40 @@ use Modules\Transparency\Domain\ValueObjects\Introduction;
  */
 interface PortalSettingsInterface
 {
+    /**
+     * Whether the board shows a block in the portal. Shown unless the settings clearly say no: one
+     * that is missing or cannot be read counts as shown. Ask it before telling members about
+     * something of a block, so nobody is sent to a block that is not there.
+     */
+    public function shows(PortalBlock $block): bool;
+
     public function introduction(): Introduction;
 
+    /** When the introduction's text last changed; null when it was never written */
+    public function introductionChangedAt(): ?DateTimeImmutable;
+
+    public function association(): AssociationDetails;
+
+    /** When what is written here about the association last changed; null when it never was */
+    public function associationChangedAt(): ?DateTimeImmutable;
+
     /**
-     * Stores the text as Introduction keeps it; every other setting stays as it was.
+     * What is stored now, read from the table: what a form opens with and hands back to save().
+     *
+     * @throws PortalSettingsUnavailableException when it cannot be read; never the defaults instead
      */
-    public function saveIntroduction(?string $text): void;
+    public function current(): PortalSettingsDTO;
+
+    /**
+     * Saves only what differs from `$read`, what current() gave when the form was opened, so an
+     * older form never undoes what somebody else saved meanwhile. Without `$read`, everything given
+     * is saved over what is stored. Every other setting of the row stays as it was, and two saves
+     * at once wait for each other.
+     *
+     * @return bool whether something changed
+     *
+     * @throws PortalSettingsChangedMeanwhileException when one of the settings being changed is no longer as it was read; nothing is saved
+     * @throws PortalSettingsUnavailableException when the row cannot be read first; nothing is saved
+     */
+    public function save(PortalSettingsDTO $settings, ?PortalSettingsDTO $read = null): bool;
 }

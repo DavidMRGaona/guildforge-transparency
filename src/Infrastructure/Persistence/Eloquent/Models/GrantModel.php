@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVisibleChanges;
 
 /**
  * @property string $id
@@ -18,12 +19,14 @@ use Illuminate\Support\Carbon;
  * @property int $awarded_cents
  * @property int|null $received_cents
  * @property string|null $resolution_document_id
+ * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 final class GrantModel extends Model
 {
     use HasUuids;
+    use RecordsVisibleChanges;
     use StoresInstantsInStorageTimezone;
 
     protected $table = 'transparency_grants';
@@ -55,5 +58,11 @@ final class GrantModel extends Model
     public function resolution(): BelongsTo
     {
         return $this->belongsTo(TransparencyDocumentModel::class, 'resolution_document_id');
+    }
+
+    protected function changesWhatMembersRead(): bool
+    {
+        return $this->isDirty(['grantor', 'purpose', 'year', 'awarded_cents', 'received_cents'])
+            || TransparencyDocumentModel::linkChangesWhatMembersRead($this, 'resolution_document_id');
     }
 }

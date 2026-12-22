@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PortalSection from './PortalSection.vue';
+import { formatMoney } from '../utils/money';
 import type { PortalGrantYear } from '../types/transparency';
 
 /**
@@ -11,21 +13,13 @@ import type { PortalGrantYear } from '../types/transparency';
  */
 const props = defineProps<{
     years: PortalGrantYear[];
+    updatedOn?: string;
 }>();
 
 const { t, locale } = useI18n();
 
-const euros = computed(
-    () =>
-        new Intl.NumberFormat(locale.value, {
-            style: 'currency',
-            currency: 'EUR',
-            useGrouping: 'always',
-        })
-);
-
 function money(cents: number): string {
-    return euros.value.format(cents / 100);
+    return formatMoney(cents, 'EUR', locale.value);
 }
 
 const groups = computed(() =>
@@ -43,16 +37,13 @@ const groups = computed(() =>
 </script>
 
 <template>
-    <section
-        aria-labelledby="transparency-grants-title"
-        class="rounded-lg bg-surface p-4 shadow-sm sm:p-6 dark:shadow-depth"
+    <PortalSection
+        heading-id="transparency-grants-title"
+        :title="t('transparency.grants.title')"
+        :intro="t('transparency.grants.intro')"
+        :updated-on="updatedOn"
         data-testid="transparency-grants"
     >
-        <h2 id="transparency-grants-title" class="text-xl font-semibold text-base-primary">
-            {{ t('transparency.grants.title') }}
-        </h2>
-        <p class="mt-1 text-sm text-base-secondary">{{ t('transparency.grants.intro') }}</p>
-
         <div class="mt-4 space-y-6">
             <div v-for="group in groups" :key="group.year" data-testid="transparency-grants-year">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -71,7 +62,7 @@ const groups = computed(() =>
                 </div>
 
                 <ul
-                    class="mt-2 divide-y divide-default rounded-md border border-default"
+                    class="mt-2 divide-y divide-[var(--color-border)] rounded-md border border-default"
                     role="list"
                 >
                     <li
@@ -119,5 +110,5 @@ const groups = computed(() =>
                 </ul>
             </div>
         </div>
-    </section>
+    </PortalSection>
 </template>

@@ -46,6 +46,7 @@ use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\MinutesApproval;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\EditTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\ListTransparencyDocuments;
@@ -64,6 +65,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class TransparencyDocumentResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     protected static ?string $model = TransparencyDocumentModel::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-scale';
@@ -170,7 +173,7 @@ final class TransparencyDocumentResource extends BaseResource
                         ->label(self::text('fields.status'))
                         ->helperText(self::text('helpers.status'))
                         ->options(DocumentStatus::options())
-                        ->colors([DocumentStatus::Draft->value => 'gray', DocumentStatus::Published->value => 'success'])
+                        ->colors([DocumentStatus::Draft->value => DocumentStatus::Draft->colour(), DocumentStatus::Published->value => DocumentStatus::Published->colour()])
                         ->default(DocumentStatus::Draft->value)
                         ->inline()
                         ->required()
@@ -189,10 +192,12 @@ final class TransparencyDocumentResource extends BaseResource
                         // The file the assembly approved stays: the service refuses a new one too
                         ->disabled(static fn (?TransparencyDocumentModel $record): bool => self::isApproved($record))
                         ->label(static fn (string $operation): string => self::text($operation === 'edit' ? 'fields.replacement_file' : 'fields.file'))
-                        ->helperText(static fn (string $operation): string => self::text($operation === 'edit' ? 'helpers.replacement_file' : 'helpers.file', [
-                            'kinds' => implode(', ', PrivateFileKind::labels(DocumentRules::acceptedKinds())),
-                            'size' => PrivateFileRefusedException::megabytes(DocumentRules::MAX_BYTES),
-                        ]))
+                        ->helperText(static fn (string $operation, ?TransparencyDocumentModel $record): string => self::isApproved($record)
+                            ? self::text('approval.file_locked')
+                            : self::text($operation === 'edit' ? 'helpers.replacement_file' : 'helpers.file', [
+                                'kinds' => implode(', ', PrivateFileKind::labels(DocumentRules::acceptedKinds())),
+                                'size' => PrivateFileRefusedException::megabytes(DocumentRules::MAX_BYTES),
+                            ]))
                         ->required(static fn (string $operation): bool => $operation === 'create')
                         // The temporary file is handed to the private store, never to a public disk
                         ->storeFiles(false)
@@ -216,10 +221,10 @@ final class TransparencyDocumentResource extends BaseResource
                     ->label(self::text('fields.status'))
                     ->badge()
                     ->formatStateUsing(static fn (DocumentStatus $state): string => $state->label())
-                    ->color(static fn (DocumentStatus $state): string => $state === DocumentStatus::Published ? 'success' : 'gray'),
+                    ->color(static fn (DocumentStatus $state): string => $state->colour()),
 
                 TextColumn::make('document_date')
-                    ->label(self::text('fields.document_date'))
+                    ->label(self::text('columns.document_date'))
                     ->date('d/m/Y')
                     ->sortable()
                     ->visibleFrom('sm'),

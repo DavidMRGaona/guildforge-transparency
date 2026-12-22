@@ -34,6 +34,7 @@ use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\CreateAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\EditAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblies;
@@ -49,6 +50,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\Transparency
  */
 final class AssemblyResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     protected static ?string $model = AssemblyModel::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';

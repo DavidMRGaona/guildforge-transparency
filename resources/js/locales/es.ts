@@ -4,6 +4,7 @@ export default {
         portal: {
             subtitle: 'Lo que la asociación pone a disposición de sus socios.',
             introduction: 'Presentación',
+            updatedOn: 'Actualizado el {date}',
         },
         documents: {
             title: 'Documentos',
@@ -28,6 +29,32 @@ export default {
             agenda: 'Orden del día',
             notice: 'Leer la convocatoria: {title}',
         },
+        association: {
+            title: 'Datos de la asociación',
+            name: 'Denominación',
+            taxId: 'CIF',
+            registry: 'Registro',
+            address: 'Domicilio social',
+            foundedOn: 'Fecha de constitución',
+            scope: 'Ámbito territorial',
+            purposes: 'Fines',
+            boardPay: 'Cargos de la junta',
+            pay: {
+                unpaid: 'Gratuitos',
+                paid: 'Retribuidos',
+            },
+        },
+        figures: {
+            title: 'Socios en cifras',
+            asOf: 'A día de hoy, {date}.',
+            members: 'socios | socio | socios',
+            sources: {
+                register: 'Según el libro de socios.',
+                role: 'Según las cuentas de la web con el rol de socio.',
+            },
+            fees: 'Cuotas vigentes',
+            memberType: 'Para: {type}',
+        },
         board: {
             title: 'Junta directiva',
             since: 'Desde el {date}',
@@ -44,6 +71,8 @@ export default {
             resolutionLink: 'Resolución',
         },
         requests: {
+            mineTitle: 'Tus solicitudes de documentación',
+            closed: 'Ahora no se admiten solicitudes nuevas desde el portal. Aquí sigues viendo las que hiciste.',
             title: 'Pedir documentación',
             intro: 'Si necesitas un documento que no está publicado, pídeselo a la junta. Te responderá por escrito.',
             open: 'Pedir documentación',
@@ -106,6 +135,7 @@ export default {
                 tooMany: 'Has hecho muchas búsquedas seguidas. Espera un momento.',
                 tooShort: 'Escribe al menos {min} caracteres.',
                 highlighted: 'Resaltado: {words}',
+                quoted: '«{word}»',
                 clear: 'Quitar el resaltado',
             },
             page: {

@@ -213,6 +213,19 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
         $this->assertTrue($this->field($page->instance(), 'file')->isDisabled());
     }
 
+    public function test_the_file_field_says_why_it_is_locked_instead_of_how_to_replace_it(): void
+    {
+        $pending = $this->document();
+        $approved = $this->document(['approved_on' => '2027-04-01']);
+
+        Livewire::test(EditTransparencyDocument::class, ['record' => $approved->id])
+            ->assertSee(__('transparency::messages.documents.approval.file_locked'))
+            ->assertDontSee('Solo si quieres cambiarlo');
+        Livewire::test(EditTransparencyDocument::class, ['record' => $pending->id])
+            ->assertSee('Solo si quieres cambiarlo')
+            ->assertDontSee(__('transparency::messages.documents.approval.file_locked'));
+    }
+
     public function test_approved_minutes_lock_their_file_and_their_type_in_the_form(): void
     {
         // Livewire's temporary uploads are dated by the real clock

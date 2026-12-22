@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AddToCalendarMenu from '@/components/calendar/AddToCalendarMenu.vue';
 import { VENUE_TIMEZONE } from '@/utils/datetime';
+import PortalSection from './PortalSection.vue';
 import type { UpcomingAssembly } from '../types/transparency';
 
 /**
@@ -13,6 +14,7 @@ import type { UpcomingAssembly } from '../types/transparency';
  */
 const props = defineProps<{
     assemblies: UpcomingAssembly[];
+    updatedOn?: string;
 }>();
 
 const { t, locale } = useI18n();
@@ -37,15 +39,12 @@ const linkClasses =
 </script>
 
 <template>
-    <section
-        aria-labelledby="transparency-assembly-title"
-        class="rounded-lg bg-surface p-4 shadow-sm sm:p-6 dark:shadow-depth"
+    <PortalSection
+        heading-id="transparency-assembly-title"
+        :title="t('transparency.assembly.title', props.assemblies.length)"
+        :updated-on="updatedOn"
         data-testid="transparency-assembly"
     >
-        <h2 id="transparency-assembly-title" class="text-xl font-semibold text-base-primary">
-            {{ t('transparency.assembly.title', props.assemblies.length) }}
-        </h2>
-
         <article
             v-for="assembly in props.assemblies"
             :key="assembly.id"
@@ -54,29 +53,40 @@ const linkClasses =
         >
             <h3 class="text-lg font-medium text-base-primary">{{ assembly.title }}</h3>
 
-            <dl class="mt-3 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-x-6">
-                <dt class="text-sm font-medium text-base-secondary">
-                    {{ t('transparency.assembly.when') }}
-                </dt>
-                <dd class="text-base-primary first-letter:uppercase">
-                    <time :datetime="assembly.startsAt" data-testid="transparency-assembly-when">
-                        {{ whenOf(assembly) }}
-                    </time>
-                </dd>
+            <dl class="mt-3 space-y-3 sm:space-y-2">
+                <div class="sm:grid sm:grid-cols-[7rem_1fr] sm:items-baseline sm:gap-x-4">
+                    <dt class="text-sm font-medium text-base-secondary">
+                        {{ t('transparency.assembly.when') }}
+                    </dt>
+                    <dd class="text-base-primary first-letter:uppercase">
+                        <time
+                            :datetime="assembly.startsAt"
+                            data-testid="transparency-assembly-when"
+                        >
+                            {{ whenOf(assembly) }}
+                        </time>
+                    </dd>
+                </div>
 
-                <template v-if="assembly.place">
+                <div
+                    v-if="assembly.place"
+                    class="sm:grid sm:grid-cols-[7rem_1fr] sm:items-baseline sm:gap-x-4"
+                >
                     <dt class="text-sm font-medium text-base-secondary">
                         {{ t('transparency.assembly.place') }}
                     </dt>
                     <dd
-                        class="break-words text-base-primary"
+                        class="min-w-0 break-words text-base-primary"
                         data-testid="transparency-assembly-place"
                     >
                         {{ assembly.place }}
                     </dd>
-                </template>
+                </div>
 
-                <template v-if="assembly.onlineUrl">
+                <div
+                    v-if="assembly.onlineUrl"
+                    class="sm:grid sm:grid-cols-[7rem_1fr] sm:items-baseline sm:gap-x-4"
+                >
                     <dt class="text-sm font-medium text-base-secondary">
                         {{ t('transparency.assembly.online') }}
                     </dt>
@@ -93,7 +103,7 @@ const linkClasses =
                             ></a
                         >
                     </dd>
-                </template>
+                </div>
             </dl>
 
             <h4 class="mt-5 text-base font-semibold text-base-primary">
@@ -119,5 +129,5 @@ const linkClasses =
                 <AddToCalendarMenu :links="assembly.calendarLinks" />
             </div>
         </article>
-    </section>
+    </PortalSection>
 </template>

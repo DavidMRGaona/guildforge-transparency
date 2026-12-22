@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PortalSection from './PortalSection.vue';
 import RulesSearch from './RulesSearch.vue';
 import { formatCalendarDay } from '../utils/calendarDay';
 import type { RuleBookSummary } from '../types/transparency';
@@ -16,8 +17,9 @@ const props = withDefaults(
         rules: RuleBookSummary[];
         /** The search of the rules; without it, no search box */
         searchUrl?: string;
+        updatedOn?: string;
     }>(),
-    { searchUrl: undefined }
+    { searchUrl: undefined, updatedOn: undefined }
 );
 
 const { t, locale } = useI18n();
@@ -33,16 +35,14 @@ function day(value: string | null): string {
 </script>
 
 <template>
-    <section
-        aria-labelledby="transparency-rules-title"
-        class="rounded-lg border-2 border-primary-500/40 bg-surface p-4 shadow-sm sm:p-6 dark:shadow-depth"
+    <PortalSection
+        heading-id="transparency-rules-title"
+        :title="t('transparency.rules.block.title')"
+        :intro="t('transparency.rules.block.subtitle')"
+        :updated-on="updatedOn"
+        class="border-2 border-primary-500/40"
         data-testid="transparency-rules"
     >
-        <h2 id="transparency-rules-title" class="text-xl font-semibold text-base-primary">
-            {{ t('transparency.rules.block.title') }}
-        </h2>
-        <p class="mt-1 text-sm text-base-secondary">{{ t('transparency.rules.block.subtitle') }}</p>
-
         <RulesSearch v-if="searchUrl && searchable" :url="searchUrl" class="mt-4" />
 
         <ul class="mt-4 grid gap-4 md:grid-cols-2">
@@ -104,5 +104,5 @@ function day(value: string | null): string {
                 </Link>
             </li>
         </ul>
-    </section>
+    </PortalSection>
 </template>

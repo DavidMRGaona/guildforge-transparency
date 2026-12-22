@@ -18,6 +18,8 @@ final readonly class OwnDocumentRequestDTO
         public string $createdAt,
         public string $createdOn,
         public ?string $closedAt,
+        /** Display-zone day of the last change to it (asked or closed), `Y-m-d`; never sent with it */
+        public ?string $updatedOn = null,
     ) {}
 
     /**

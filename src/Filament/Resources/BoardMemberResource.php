@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Modules\Transparency\Domain\ValueObjects\BoardEntryRules;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\CreateBoardMember;
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\EditBoardMember;
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\ListBoardMembers;
@@ -39,6 +40,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberM
  */
 final class BoardMemberResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     protected static ?string $model = BoardMemberModel::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
@@ -165,7 +168,7 @@ final class BoardMemberResource extends BaseResource
                     ->wrap(),
 
                 TextColumn::make('display_name')
-                    ->label(self::text('fields.display_name'))
+                    ->label(self::text('columns.display_name'))
                     ->searchable()
                     ->wrap(),
 

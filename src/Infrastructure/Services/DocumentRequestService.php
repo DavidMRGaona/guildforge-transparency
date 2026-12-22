@@ -34,6 +34,7 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
         private PermissionHolderFinder $holders,
         private TimezoneServiceInterface $timezone,
         private SiteNotificationServiceInterface $notices,
+        private UpdateDay $updateDay,
     ) {}
 
     public function submit(string $userId, string $document, string $purpose): string
@@ -113,6 +114,7 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
                 createdAt: $this->timezone->iso($request->created_at) ?? '',
                 createdOn: $request->created_at === null ? '' : $this->timezone->format($request->created_at, 'd/m/Y'),
                 closedAt: $this->timezone->iso($request->closed_at),
+                updatedOn: $this->updateDay->of($request->created_at, $request->closed_at),
             ))
             ->all();
 

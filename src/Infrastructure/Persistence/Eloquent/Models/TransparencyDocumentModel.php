@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\MinutesApproval;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVisibleChanges;
 
 /**
  * A document of the archive. Written only through DocumentServiceInterface, which keeps the file in
@@ -32,12 +33,14 @@ use Modules\Transparency\Domain\Enums\MinutesApproval;
  * @property Carbon|null $approved_on minutes only: the day they were approved; null while pending
  * @property string|null $assembly_id minutes only: the assembly they record
  * @property string|null $approving_assembly_id minutes only: the assembly that approved them
+ * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 final class TransparencyDocumentModel extends Model
 {
     use HasUuids;
+    use RecordsVisibleChanges;
     use StoresInstantsInStorageTimezone;
 
     protected $table = 'transparency_documents';
@@ -104,5 +107,27 @@ final class TransparencyDocumentModel extends Model
     public function approvingAssembly(): BelongsTo
     {
         return $this->belongsTo(AssemblyModel::class, 'approving_assembly_id');
+    }
+
+    protected function changesWhatMembersRead(): bool
+    {
+        // The assemblies minutes are linked to are the panel's
+        return $this->isDirty(['title', 'type', 'document_date', 'fiscal_year', 'description', 'status', 'file_path', 'approved_on']);
+    }
+
+    /**
+     * Whether the pending save of a record that links a document gives or takes a link members see:
+     * a draft is never linked in the portal, so linking or unlinking one changes nothing there.
+     */
+    public static function linkChangesWhatMembersRead(Model $record, string $column): bool
+    {
+        if (! $record->isDirty($column)) {
+            return false;
+        }
+
+        return self::query()
+            ->whereKey(array_filter([$record->getAttribute($column), $record->getOriginal($column)]))
+            ->where('status', DocumentStatus::Published->value)
+            ->exists();
     }
 }

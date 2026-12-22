@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Domain\Enums\RequestStatus;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\DocumentRequestResource\Pages\ListDocumentRequests;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
 
@@ -35,6 +36,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequ
  */
 final class DocumentRequestResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     public const string GRANT_ACTION = 'grantRequest';
 
     public const string REJECT_ACTION = 'rejectRequest';

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVisibleChanges;
 
 /**
  * A version of the statutes or the internal rules. Written only through RuleVersionServiceInterface.
@@ -30,6 +31,7 @@ use Modules\Transparency\Domain\Enums\RuleVersionStatus;
  * @property CarbonImmutable|null $repealed_on
  * @property string|null $copy_path the PDF of the certified or registered copy in the core's private store
  * @property int|null $copy_bytes
+ * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property int|null $articles_count
@@ -37,6 +39,7 @@ use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 final class RuleVersionModel extends Model
 {
     use HasUuids;
+    use RecordsVisibleChanges;
     use StoresInstantsInStorageTimezone;
 
     protected $table = 'transparency_rule_versions';
@@ -86,5 +89,12 @@ final class RuleVersionModel extends Model
             'repealed_on' => 'immutable_date',
             'copy_bytes' => 'integer',
         ];
+    }
+
+    protected function changesWhatMembersRead(): bool
+    {
+        return $this->isDirty(['status', 'name', 'source_text', 'assembly_on', 'approved_on', 'registered_on', 'repealed_on'])
+            // The portal does not offer the copy of a proposal
+            || ($this->isDirty('copy_path') && $this->status !== RuleVersionStatus::Proposed);
     }
 }

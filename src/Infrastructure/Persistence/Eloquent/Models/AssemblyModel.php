@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVisibleChanges;
 
 /**
  * A general assembly of the association.
@@ -27,6 +28,7 @@ use Modules\Transparency\Domain\Enums\AssemblyStatus;
  * @property string|null $notice_document_id
  * @property AssemblyStatus $status
  * @property int $schedule_sequence changes of date, time or place so far (iCalendar's SEQUENCE)
+ * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransparencyDocumentModel|null $noticeDocument
@@ -34,6 +36,7 @@ use Modules\Transparency\Domain\Enums\AssemblyStatus;
 final class AssemblyModel extends Model
 {
     use HasUuids;
+    use RecordsVisibleChanges;
     use StoresInstantsInStorageTimezone;
 
     protected $table = 'transparency_assemblies';
@@ -109,5 +112,11 @@ final class AssemblyModel extends Model
     protected function heldBefore(Builder $query, DateTimeInterface $instant): Builder
     {
         return $query->where('held_at', '<', $instant);
+    }
+
+    protected function changesWhatMembersRead(): bool
+    {
+        return $this->isDirty(['kind', 'held_at', 'place', 'online_url', 'agenda', 'status'])
+            || TransparencyDocumentModel::linkChangesWhatMembersRead($this, 'notice_document_id');
     }
 }

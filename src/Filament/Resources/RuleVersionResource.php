@@ -27,6 +27,7 @@ use Illuminate\Support\HtmlString;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Rules\RuleTextParser;
+use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\CreateRuleVersion;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\EditRuleVersion;
 use Modules\Transparency\Filament\Resources\RuleVersionResource\Pages\ListRuleVersions;
@@ -43,6 +44,8 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionM
  */
 final class RuleVersionResource extends BaseResource
 {
+    use CapitalisesListHeading;
+
     protected static ?string $model = RuleVersionModel::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-scale';
@@ -152,9 +155,11 @@ final class RuleVersionResource extends BaseResource
                 ]),
 
             Section::make(self::text('sections.text'))
-                ->description(static fn (Get $get): string => self::kindOf($get('kind')) === RuleKind::InternalRules
-                    ? self::text('helpers.text').' '.self::text('helpers.text_internal_rules')
-                    : self::text('helpers.text'))
+                ->description(static fn (Get $get, ?RuleVersionModel $record): ?string => match (true) {
+                    self::isTextLocked($record) => null,
+                    self::kindOf($get('kind')) === RuleKind::InternalRules => self::text('helpers.text').' '.self::text('helpers.text_internal_rules'),
+                    default => self::text('helpers.text'),
+                })
                 ->schema([
                     Textarea::make('source_text')
                         ->hiddenLabel()
@@ -162,12 +167,12 @@ final class RuleVersionResource extends BaseResource
                         ->rows(20)
                         ->maxLength(RuleTextParser::MAX_LENGTH)
                         ->live(onBlur: true)
-                        ->disabled(static fn (?RuleVersionModel $record): bool => $record instanceof RuleVersionModel && ! $record->status->allowsTextChanges())
-                        ->helperText(static fn (?RuleVersionModel $record): ?string => $record instanceof RuleVersionModel && ! $record->status->allowsTextChanges() ? self::text('helpers.text_locked') : null),
+                        ->disabled(static fn (?RuleVersionModel $record): bool => self::isTextLocked($record))
+                        ->helperText(static fn (?RuleVersionModel $record): ?string => self::isTextLocked($record) ? self::text('helpers.text_locked') : null),
                 ]),
 
             Section::make(self::text('sections.preview'))
-                ->description(self::text('helpers.preview'))
+                ->description(static fn (?RuleVersionModel $record): ?string => self::isTextLocked($record) ? null : self::text('helpers.preview'))
                 ->schema([
                     Html::make(static fn (Get $get): HtmlString => RuleTextPreview::for(
                         is_string($get('source_text')) ? $get('source_text') : null,
@@ -271,6 +276,12 @@ final class RuleVersionResource extends BaseResource
             ->label(self::text('fields.'.$name))
             ->native(false)
             ->displayFormat('d/m/Y');
+    }
+
+    /** A version in force or repealed keeps its text: only a new version changes it */
+    private static function isTextLocked(?RuleVersionModel $record): bool
+    {
+        return $record instanceof RuleVersionModel && ! $record->status->allowsTextChanges();
     }
 
     /**

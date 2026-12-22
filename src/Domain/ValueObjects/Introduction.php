@@ -14,6 +14,9 @@ use App\Domain\Text\LinkedPlainText;
  */
 final readonly class Introduction
 {
+    /** Key in the module's settings */
+    public const string KEY = 'introduction';
+
     /** Characters (code points) at most */
     public const int MAX_LENGTH = 3000;
 

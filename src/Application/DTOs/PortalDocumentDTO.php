@@ -28,6 +28,8 @@ final readonly class PortalDocumentDTO
          * @var array{status: string, approvedOn: string|null}|null
          */
         public ?array $approval = null,
+        /** Display-zone day of the last change to what members see of it, `Y-m-d`; never sent with it */
+        public ?string $updatedOn = null,
     ) {}
 
     /**

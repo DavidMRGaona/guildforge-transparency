@@ -181,3 +181,55 @@ export interface UpcomingAssembly {
     notice: { title: string; url: string } | null;
     calendarLinks: { google: string; outlook: string; ics: string };
 }
+
+/**
+ * Who the association is (`AssociationFactsDTO`): null, or no lines, for what nobody wrote. Name,
+ * tax id, registry and address come from the site's legal texts.
+ */
+export interface AssociationFacts {
+    name: string | null;
+    taxId: string | null;
+    registry: string | null;
+    address: string | null;
+    /** Calendar day, `YYYY-MM-DD` */
+    foundedOn: string | null;
+    scope: string | null;
+    purposes: TextLines;
+    /** Whether the board's positions are paid; null when it is not said */
+    boardPay: 'unpaid' | 'paid' | null;
+}
+
+/** A fee in force; the amount is in the minor unit of its currency (ISO 4217) */
+export interface MembershipFee {
+    label: string;
+    amountCents: number;
+    currency: string;
+    /** «Al año», already written by the server */
+    period: string;
+    /** Who it applies to; null when it applies to every member */
+    memberType: string | null;
+}
+
+/** The members and the fees today: what could not be told is null, or no fees, never a zero */
+export interface MembershipFigures {
+    /** Calendar day, `YYYY-MM-DD` */
+    asOf: string;
+    /** From the members register, or from the accounts that hold the member role */
+    members: { count: number; source: 'register' | 'role' } | null;
+    fees: MembershipFee[];
+}
+
+/** Blocks with a day of last update (`YYYY-MM-DD`): what changed is something this member sees */
+export type BlockUpdates = Partial<
+    Record<
+        | 'introduction'
+        | 'rules'
+        | 'assembly'
+        | 'association'
+        | 'board'
+        | 'grants'
+        | 'documents'
+        | 'requests',
+        string
+    >
+>;

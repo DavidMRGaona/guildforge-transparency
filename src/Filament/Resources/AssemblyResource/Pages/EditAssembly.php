@@ -72,7 +72,7 @@ final class EditAssembly extends EditRecord
             $changed = AssemblyModel::query()
                 ->whereKey($record->getKey())
                 ->where('status', $this->loadedStatus)
-                ->update(['status' => $this->requestedStatus]);
+                ->update(['status' => $this->requestedStatus, 'visible_changed_at' => now()]);
 
             if ($changed === 0) {
                 Notification::make()

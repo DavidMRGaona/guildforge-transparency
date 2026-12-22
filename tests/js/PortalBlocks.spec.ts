@@ -1,0 +1,251 @@
+import { describe, expect, it } from 'vitest';
+import { mount } from '@vue/test-utils';
+import AssociationSection from '../../resources/js/components/AssociationSection.vue';
+import MembershipFigures from '../../resources/js/components/MembershipFigures.vue';
+import Index from '../../resources/js/pages/Transparency/Index.vue';
+import type {
+    AssociationFacts,
+    MembershipFigures as Figures,
+} from '../../resources/js/types/transparency';
+
+const facts: AssociationFacts = {
+    name: 'Asociación <b>Lúdica</b> de Ejemplo',
+    taxId: 'G12345678',
+    registry: null,
+    address: null,
+    foundedOn: '1998-04-23',
+    scope: null,
+    purposes: [
+        [
+            { text: 'Más en ', href: null },
+            { text: 'https://example.org/fines', href: 'https://example.org/fines' },
+        ],
+    ],
+    boardPay: 'unpaid',
+};
+
+const figures: Figures = {
+    asOf: '2027-03-11',
+    members: { count: 1287, source: 'register' },
+    fees: [
+        {
+            label: 'Cuota ordinaria',
+            amountCents: 2550,
+            currency: 'EUR',
+            period: 'Al año',
+            memberType: null,
+        },
+        {
+            label: 'Cuota reducida',
+            amountCents: 1000,
+            currency: 'USD',
+            period: 'Al mes',
+            memberType: 'Estudiante',
+        },
+        {
+            label: 'Donativo',
+            amountCents: 500,
+            currency: 'JPY',
+            period: 'Una vez',
+            memberType: null,
+        },
+    ],
+};
+
+/** Intl separates the amount from its symbol with a no-break space */
+function plain(text: string): string {
+    return text.replace(/[\u00a0\u202f]/g, ' ');
+}
+
+describe('AssociationSection', () => {
+    it('lists only the facts somebody wrote, as text', () => {
+        const wrapper = mount(AssociationSection, { props: { facts } });
+
+        expect(wrapper.get('h2').text()).toBe('Datos de la asociación');
+        expect(wrapper.findAll('dt').map((term) => term.text())).toEqual([
+            'Denominación',
+            'CIF',
+            'Fecha de constitución',
+            'Cargos de la junta',
+            'Fines',
+        ]);
+        expect(wrapper.text()).toContain('Asociación <b>Lúdica</b> de Ejemplo');
+        expect(wrapper.find('b').exists()).toBe(false);
+        expect(wrapper.text()).toContain('23 de abril de 1998');
+        expect(wrapper.text()).toContain('Gratuitos');
+        expect(wrapper.get('a').attributes('rel')).toBe('nofollow ugc noopener');
+    });
+});
+
+describe('MembershipFigures', () => {
+    it('says how many members there are, where the figure comes from and that it is today’s', () => {
+        const wrapper = mount(MembershipFigures, { props: { figures } });
+
+        expect(wrapper.get('h2').text()).toBe('Socios en cifras');
+        expect(wrapper.get('[data-testid="transparency-figures-members"]').text()).toMatch(
+            /1\.?287\s*socios/
+        );
+        expect(wrapper.text()).toContain('Según el libro de socios');
+        expect(wrapper.text()).toContain('A día de hoy, 11 de marzo de 2027');
+    });
+
+    it('writes each fee in its own currency, with who it is for', () => {
+        const wrapper = mount(MembershipFigures, { props: { figures } });
+        const rows = wrapper.findAll('[data-testid="transparency-figures-fee"]');
+
+        expect(rows).toHaveLength(3);
+        expect(plain(rows[0]?.text() ?? '')).toContain('25,50 €');
+        expect(rows[0]?.text()).toContain('Al año');
+        expect(plain(rows[1]?.text() ?? '')).toContain('10,00 US$');
+        expect(rows[1]?.text()).toContain('Estudiante');
+        // The yen has no minor unit: 500 is five hundred, not five
+        expect(plain(rows[2]?.text() ?? '')).toMatch(/500 (JPY|¥)/);
+    });
+
+    it('tells one member apart, says when the figure comes from the accounts and shows no fees without any', () => {
+        const wrapper = mount(MembershipFigures, {
+            props: { figures: { ...figures, members: { count: 1, source: 'role' }, fees: [] } },
+        });
+
+        expect(wrapper.get('[data-testid="transparency-figures-members"]').text()).toMatch(
+            /1\s*socio$/
+        );
+        expect(wrapper.text()).toContain('Según las cuentas de la web con el rol de socio');
+        expect(wrapper.text()).not.toContain('Cuotas vigentes');
+    });
+
+    it('shows the fees alone when the members cannot be counted, never a zero', () => {
+        const wrapper = mount(MembershipFigures, {
+            props: { figures: { ...figures, members: null } },
+        });
+
+        expect(wrapper.find('[data-testid="transparency-figures-members"]').exists()).toBe(false);
+        expect(wrapper.text()).toContain('Cuotas vigentes');
+    });
+});
+
+describe('Transparency/Index blocks', () => {
+    const rules = [{ kind: 'statutes' as const, url: '/e', inForce: null, proposal: null }];
+    const everything = {
+        introduction: [[{ text: 'Hola', href: null }]],
+        rules,
+        assemblies: [
+            {
+                id: 'a',
+                kind: 'ordinary' as const,
+                title: 'Asamblea general ordinaria',
+                startsAt: '2027-03-01T19:00:00+01:00',
+                place: 'Local',
+                onlineUrl: null,
+                agenda: ['Cuentas'],
+                notice: null,
+                calendarLinks: { google: 'https://g', outlook: 'https://o', ics: '/a.ics' },
+            },
+        ],
+        association: facts,
+        board: [{ position: 'Presidencia', name: 'Ana', startsOn: '2024-01-10', profileUrl: null }],
+        figures,
+        grants: [
+            {
+                year: 2026,
+                awardedCents: 1,
+                receivedCents: null,
+                grants: [
+                    {
+                        id: 'g',
+                        grantor: 'Ayuntamiento',
+                        purpose: 'Ayudas',
+                        awardedCents: 1,
+                        receivedCents: null,
+                        resolutionUrl: null,
+                    },
+                ],
+            },
+        ],
+        documents: [],
+        documentRequests: [],
+        requestLimits: { document: 200, purpose: 1000 },
+        requestUrl: '/s',
+    };
+
+    it('draws the blocks in their order, with one h1 and no heading level skipped', () => {
+        const wrapper = mount(Index, { props: everything });
+
+        expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
+            'Presentación',
+            'Normas de la asociación',
+            'Próxima asamblea',
+            'Datos de la asociación',
+            'Junta directiva',
+            'Socios en cifras',
+            'Subvenciones y ayudas públicas',
+            'Documentos',
+            'Pedir documentación',
+        ]);
+
+        const levels = wrapper
+            .findAll('h1, h2, h3, h4, h5, h6')
+            .map((heading) => Number(heading.element.tagName.slice(1)));
+        expect(levels.filter((level) => level === 1)).toHaveLength(1);
+        levels.forEach((level, index) => {
+            expect(level - (levels[index - 1] ?? 0)).toBeLessThanOrEqual(1);
+        });
+    });
+
+    it('says in each block when it was last updated, only where the server gave a day', () => {
+        const wrapper = mount(Index, {
+            props: {
+                ...everything,
+                updates: { rules: '2027-01-10', board: '2027-02-05', documents: '2027-02-06' },
+            },
+        });
+
+        const dateIn = (block: string): string | undefined => {
+            const date = wrapper.find(
+                `[data-testid="transparency-${block}"] [data-testid="transparency-block-updated"]`
+            );
+
+            return date.exists() ? date.text() : undefined;
+        };
+
+        expect(dateIn('rules')).toBe('Actualizado el 10 de enero de 2027');
+        expect(dateIn('board')).toBe('Actualizado el 5 de febrero de 2027');
+        expect(dateIn('documents')).toBe('Actualizado el 6 de febrero de 2027');
+        expect(dateIn('grants')).toBeUndefined();
+        expect(dateIn('figures')).toBeUndefined();
+    });
+
+    it('draws nothing of the blocks the server left out, and the rules always', () => {
+        const wrapper = mount(Index, { props: { rules } });
+
+        expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
+            'Normas de la asociación',
+        ]);
+    });
+
+    it('shows the requests already made without a way to send new ones when they are not taken', () => {
+        const wrapper = mount(Index, {
+            props: {
+                rules,
+                documentRequests: [
+                    {
+                        id: 'a',
+                        document: 'Acta de 2024',
+                        purpose: 'Leerla',
+                        status: 'granted',
+                        response: 'Publicada.',
+                        createdAt: '2026-12-01T10:00:00+00:00',
+                        createdOn: '01/12/2026',
+                        closedAt: null,
+                    },
+                ],
+            },
+        });
+
+        expect(wrapper.find('[data-testid="transparency-request-open"]').exists()).toBe(false);
+        const block = wrapper.get('[data-testid="transparency-requests"]');
+        expect(block.get('h2').text()).toBe('Tus solicitudes de documentación');
+        expect(block.text()).toContain('Ahora no se admiten solicitudes nuevas');
+        expect(block.text()).toContain('Publicada.');
+    });
+});

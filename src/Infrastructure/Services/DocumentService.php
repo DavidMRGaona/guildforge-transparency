@@ -127,7 +127,7 @@ final readonly class DocumentService implements DocumentServiceInterface
             $query->where('file_path', $seenFilePath);
         }
 
-        $changed = $query->update(['approved_on' => $day, 'approving_assembly_id' => $assembly, 'updated_at' => now()]);
+        $changed = $query->update(['approved_on' => $day, 'approving_assembly_id' => $assembly, 'visible_changed_at' => now(), 'updated_at' => now()]);
 
         if ($changed === 0) {
             throw $this->whyNotApproved($document->id, $seenFilePath);
@@ -141,7 +141,7 @@ final readonly class DocumentService implements DocumentServiceInterface
         $changed = TransparencyDocumentModel::query()
             ->whereKey($document->id)
             ->whereNotNull('approved_on')
-            ->update(['approved_on' => null, 'approving_assembly_id' => null, 'updated_at' => now()]);
+            ->update(['approved_on' => null, 'approving_assembly_id' => null, 'visible_changed_at' => now(), 'updated_at' => now()]);
 
         if ($changed === 0) {
             throw new DocumentRefusedException(DocumentRefusal::NotApproved);

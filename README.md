@@ -6,6 +6,31 @@ Ayuda a cumplir el derecho de los socios a ser informados de la composición de 
 
 En desarrollo: el trabajo se sigue en las issues de este repositorio.
 
+## Portal
+
+`/transparencia` muestra, en este orden: presentación, normas de la asociación, próxima asamblea, datos de la asociación, junta directiva, socios en cifras, subvenciones, documentos y «Pedir documentación».
+
+- **Fecha de cada bloque**: «Actualizado el …» es el día, en la zona horaria del sitio, del último cambio de lo que el bloque muestra ahora.
+  - No la mueve lo que solo se ve en el panel: un borrador, la fecha futura en la que acabará un cargo, una resolución sin publicar o la copia de una propuesta de normas.
+  - Tampoco la mueve que se retire algo, como despublicar un documento o borrar una subvención.
+  - La junta es la excepción, porque su composición es lo que se consulta: un cargo cuenta desde el día en que empieza y, cuando termina, desde el día siguiente al último. Corregir un final apuntado por error también cuenta.
+  - Límite conocido: cambiar cualquier dato de un documento enlazado, como su descripción, mueve también la fecha de las subvenciones o de la asamblea que lo enlazan.
+- **Datos de la asociación**: la denominación, el CIF, el registro y el domicilio salen de las páginas legales del sitio (*Sitio web → Páginas legales → Datos de la asociación*). La fecha de constitución, el ámbito, los fines y si los cargos son gratuitos o retribuidos se escriben en los ajustes del portal. No se muestra un dato vacío ni el de ejemplo con el que se instala la plataforma; sin ninguno, no hay bloque.
+- **Socios en cifras**: el número de socios y las cuotas vigentes, de hoy, leídos a través de los contratos del core. El número dice si sale del libro de socios o de las cuentas con el rol de socio. Son independientes: si uno no se puede leer, no se muestra, nunca como un cero.
+
+### Ajustes
+
+En *Sistema → Configuración → Transparencia*, con el permiso «Gestionar el portal de transparencia»:
+
+- Cada bloque se puede ocultar, todos menos las normas. Un bloque oculto ni se calcula ni se envía a la página.
+- Ocultar es solo presentación: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria o la resolución siguen enlazadas desde su asamblea o su subvención. Para retirar un documento hay que despublicarlo.
+- Con «Pedir documentación» oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta.
+- Un ajuste que falta o no se puede leer cuenta como visible.
+- Al guardar solo se escribe lo que se ha cambiado en esa página. Si otra persona ha cambiado ese mismo ajuste desde que se abrió, no se guarda nada y la página avisa y muestra el valor actual.
+- Si no se pueden leer los ajustes guardados, la página lo dice y no deja guardar.
+
+En el código, `PortalSettingsInterface::shows(PortalBlock $block)` dice si un bloque se muestra. `save()` recibe los ajustes y, como segundo parámetro, los que devolvió `current()` al abrir el formulario; sin ese segundo parámetro escribe todo lo que recibe.
+
 ## Documentos
 
 En el panel, *Asociación → Transparencia*, quien tiene el permiso «Gestionar el portal de transparencia» sube los documentos de la asociación: actas de asamblea, convocatorias, cuentas anuales, presupuestos, memorias de actividades y otros. Cada documento tiene título, tipo, fecha, ejercicio (solo cuentas, presupuestos y memorias), una descripción corta opcional y un fichero, y está en borrador o publicado. Un borrador solo se ve en el panel.

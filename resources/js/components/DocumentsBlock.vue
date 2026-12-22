@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import PortalSection from './PortalSection.vue';
 import type { PortalDocument, PortalDocumentGroup } from '../types/transparency';
 
 /**
@@ -11,6 +12,7 @@ import type { PortalDocument, PortalDocumentGroup } from '../types/transparency'
  */
 defineProps<{
     groups: PortalDocumentGroup[];
+    updatedOn?: string;
 }>();
 
 const { t, locale } = useI18n();
@@ -90,28 +92,26 @@ function fileLabel(document: PortalDocument): string {
 </script>
 
 <template>
-    <section aria-labelledby="transparency-documents-heading" data-testid="transparency-documents">
-        <h2
-            id="transparency-documents-heading"
-            class="text-xl font-semibold tracking-tight text-base-primary sm:text-2xl"
-        >
-            {{ t('transparency.documents.title') }}
-        </h2>
-
+    <PortalSection
+        heading-id="transparency-documents-heading"
+        :title="t('transparency.documents.title')"
+        :updated-on="updatedOn"
+        data-testid="transparency-documents"
+    >
         <p
             v-if="groups.length === 0"
-            class="mt-4 rounded-lg border border-default bg-surface p-4 text-base-secondary sm:p-6"
+            class="mt-4 text-base-secondary"
             data-testid="transparency-documents-empty"
         >
             {{ t('transparency.documents.empty') }}
         </p>
 
-        <div v-else class="mt-4 grid gap-6 lg:grid-cols-2">
+        <div v-else class="mt-4 gap-6 space-y-6 lg:columns-2">
             <section
                 v-for="group in groups"
                 :key="group.type"
                 :aria-labelledby="`transparency-documents-${group.type}`"
-                class="rounded-lg bg-surface shadow-sm dark:shadow-depth"
+                class="break-inside-avoid overflow-hidden rounded-md border border-default"
                 :data-testid="`transparency-documents-group-${group.type}`"
             >
                 <h3
@@ -152,11 +152,11 @@ function fileLabel(document: PortalDocument): string {
                                 data-testid="transparency-document-approval"
                             >
                                 <span
-                                    class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                                    class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium text-base-primary"
                                     :class="
                                         document.approval.status === 'approved'
-                                            ? 'bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-100'
-                                            : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100'
+                                            ? 'bg-success-bg'
+                                            : 'bg-warning-bg'
                                     "
                                     >{{ approvalLabel(document) }}</span
                                 >
@@ -178,5 +178,5 @@ function fileLabel(document: PortalDocument): string {
                 </div>
             </section>
         </div>
-    </section>
+    </PortalSection>
 </template>

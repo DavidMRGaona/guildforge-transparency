@@ -16,4 +16,20 @@ declare(strict_types=1);
 return [
     // Plain text shown at the top of the portal; empty shows nothing
     'introduction' => '',
+
+    // Blocks of the portal, all shown; the association's rules have no switch
+    'show_introduction' => true,
+    'show_assembly' => true,
+    'show_association' => true,
+    'show_board' => true,
+    'show_figures' => true,
+    'show_grants' => true,
+    'show_documents' => true,
+    'show_requests' => true,
+
+    // «Datos de la asociación»: only what the site's legal texts do not say already
+    'association_founded_on' => null,
+    'association_scope' => '',
+    'association_purposes' => '',
+    'association_board_pay' => null,
 ];
