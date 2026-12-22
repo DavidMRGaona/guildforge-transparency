@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency;
 
 use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
+use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
@@ -22,6 +23,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
@@ -267,6 +269,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
                 section: 'transparency::messages.requests.mail_category.section',
                 label: 'transparency::messages.requests.mail_category.label',
                 description: 'transparency::messages.requests.mail_category.description',
+                audience: $this->asksOrAnswers(...),
                 icon: 'clipboard-list',
                 site: true,
             ),
@@ -295,6 +298,15 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     private function isMember(object $user): bool
     {
         return $user instanceof UserModel && app(AssociationMembershipServiceInterface::class)->isAssociationMember($user);
+    }
+
+    /**
+     * Members ask for documents and whoever manages the portal answers them. It only decides who
+     * sees the switches: a former member is still told of the answer to what they asked.
+     */
+    private function asksOrAnswers(object $user): bool
+    {
+        return app(AuthorizationServiceInterface::class)->can($user, TransparencyPermissions::MANAGE) || $this->isMember($user);
     }
 
     private static function counted(Limit $limit): Limit

@@ -433,7 +433,8 @@ return [
                 'rejected' => 'Rejected',
             ],
             'actions' => [
-                'close_description' => 'The answer is saved and the member reads it in the portal; they are told you closed it. The portal sends no files: publish the document or hand it over some other way.',
+                'close_description' => 'The answer is saved and the member reads it in the portal; they are told you closed it. After that the answer cannot be changed nor the request opened again. The portal sends no files: publish the document or hand it over some other way.',
+                'confirmation' => 'I understand that the answer cannot be changed nor the request opened again',
                 'response_helper' => 'Plain text. Say what is handed over, where, or why it is rejected.',
                 'closed' => 'Request closed',
                 'response_empty' => 'Write an answer with some text.',
@@ -628,7 +629,7 @@ return [
             ],
             'assembly' => [
                 'label' => 'Save without telling the members',
-                'helper' => 'When an assembly is called or its date, time or place changes, members get a notice about ten minutes after the last change. It does not replace the call the statutes require.',
+                'helper' => 'When an assembly is called or its date, its time, its place or the link to attend online changes, members get a notice about ten minutes after the last change. With the box ticked these changes start no new notice, but if a notice is already waiting, it goes out all the same and includes them. It does not replace the call the statutes require.',
             ],
             'cancel' => [
                 'label' => 'Cancel without telling the members',
@@ -648,7 +649,7 @@ return [
             ],
             'assemblies' => [
                 'label' => 'Calls of assemblies',
-                'description' => 'A notice to the members when an assembly is called, its date, time or place changes, or it is cancelled. It does not replace the call the statutes require.',
+                'description' => 'A notice to the members when an assembly is called, its date, its time, its place or the link to attend online changes, or it is cancelled. It does not replace the call the statutes require.',
             ],
         ],
         'publications' => [

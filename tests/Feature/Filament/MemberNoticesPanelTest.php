@@ -201,6 +201,25 @@ final class MemberNoticesPanelTest extends ModuleTestCase
         $this->assertSame([AssemblyNoticeKind::Called], $this->told());
     }
 
+    /**
+     * Saving silently does not stop a notice already waiting (AssemblyNoticesTest), and only that
+     * box says so: cancelling, deleting or publishing silently leaves nothing to come out.
+     */
+    public function test_the_boxes_say_what_they_do_not_stop_and_what_changes_are_told(): void
+    {
+        foreach (['es' => ['ya hay un aviso esperando', 'enlace para asistir en línea'], 'en' => ['a notice is already waiting', 'link to attend online']] as $locale => [$waiting, $link]) {
+            $text = static fn (string $key): string => (string) __('transparency::messages.notices.'.$key, [], $locale);
+
+            $this->assertStringContainsString($waiting, $text('silent.assembly.helper'));
+            $this->assertStringContainsString($link, $text('silent.assembly.helper'));
+            $this->assertStringContainsString($link, $text('categories.assemblies.description'));
+
+            foreach (['publish', 'cancel', 'delete'] as $box) {
+                $this->assertStringNotContainsString($waiting, $text('silent.'.$box.'.helper'));
+            }
+        }
+    }
+
     #[DataProvider('box')]
     public function test_calling_again_from_the_form(bool $silently): void
     {

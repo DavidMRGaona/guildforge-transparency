@@ -433,7 +433,8 @@ return [
                 'rejected' => 'Rechazada',
             ],
             'actions' => [
-                'close_description' => 'La respuesta se guarda y el socio la lee en el portal; se le avisa de que la has cerrado. El portal no envía ficheros: si procede, publica el documento o entrégalo por otra vía.',
+                'close_description' => 'La respuesta se guarda y el socio la lee en el portal; se le avisa de que la has cerrado. Después, la respuesta no se puede cambiar ni la solicitud volver a abrirse. El portal no envía ficheros: si procede, publica el documento o entrégalo por otra vía.',
+                'confirmation' => 'Entiendo que la respuesta no se puede cambiar ni la solicitud volver a abrirse',
                 'response_helper' => 'Texto sin formato. Explica qué se entrega, dónde o por qué se rechaza.',
                 'closed' => 'Solicitud cerrada',
                 'response_empty' => 'Escribe una respuesta con texto.',
@@ -628,7 +629,7 @@ return [
             ],
             'assembly' => [
                 'label' => 'Guardar sin avisar a los socios',
-                'helper' => 'Al convocar una asamblea o cambiar su fecha, hora o lugar, los socios reciben un aviso unos diez minutos después del último cambio. No sustituye a la convocatoria que marquen los estatutos.',
+                'helper' => 'Al convocar una asamblea o cambiar su fecha, su hora, su lugar o el enlace para asistir en línea, los socios reciben un aviso unos diez minutos después del último cambio. Si marcas la casilla, estos cambios no generan un aviso nuevo, pero si ya hay un aviso esperando, sale igual y los incluye. No sustituye a la convocatoria que marquen los estatutos.',
             ],
             'cancel' => [
                 'label' => 'Desconvocar sin avisar a los socios',
@@ -648,7 +649,7 @@ return [
             ],
             'assemblies' => [
                 'label' => 'Convocatoria de asambleas',
-                'description' => 'Aviso a los socios cuando se convoca una asamblea, cambia su fecha, hora o lugar, o se desconvoca. No sustituye a la convocatoria que marquen los estatutos.',
+                'description' => 'Aviso a los socios cuando se convoca una asamblea, cambian su fecha, su hora, su lugar o el enlace para asistir en línea, o se desconvoca. No sustituye a la convocatoria que marquen los estatutos.',
             ],
         ],
         'publications' => [
