@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Integration;
 
+use App\Application\Mail\DTOs\MailSubjectDTO;
+use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Time\StorageTimezoneResolver;
@@ -73,7 +75,7 @@ final class NoticeRecoveryTest extends ModuleTestCase
         $this->assembly();
         $this->loseJobs();
 
-        $this->resumeAfter(14);
+        $this->resumeAfter(19);
         Notification::assertNothingSent();
 
         $this->resumeAfter(1);
@@ -97,7 +99,7 @@ final class NoticeRecoveryTest extends ModuleTestCase
     {
         $this->publish();
         [$late] = $this->pending(SendPublicationNoticeJob::class);
-        $this->resumeAfter(15);
+        $this->resumeAfter(20);
 
         $this->runJob($late);
         $this->runDeliveries();
@@ -169,15 +171,18 @@ final class NoticeRecoveryTest extends ModuleTestCase
     {
         $assembly = $this->assembly();
         $this->after(10);
+        app(MailSubjectMuteServiceInterface::class)->mute($this->member, new MailSubjectDTO(AssemblyNotification::SUBJECT, $assembly->id, 'Asamblea'));
         $assembly->delete();
         $this->after(10);
 
         $this->resumeAfter(60);
         $this->assertDatabaseCount('transparency_assembly_notices', 1);
+        $this->assertDatabaseHas('user_mail_subject_mutes', ['subject_id' => $assembly->id]);
 
         Carbon::setTestNow(Carbon::parse('2027-03-01 18:00:00', 'UTC'));
         $this->resumeAfter(0);
         $this->assertDatabaseCount('transparency_assembly_notices', 0);
+        $this->assertDatabaseMissing('user_mail_subject_mutes', ['subject_id' => $assembly->id]);
     }
 
     public function test_a_wait_that_ends_in_the_repeated_hour_is_sent_with_dates_kept_in_madrid(): void

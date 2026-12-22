@@ -187,6 +187,22 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->assertSame([AssemblyNoticeKind::Cancelled, AssemblyNoticeKind::Changed], array_slice($this->told(), 2));
     }
 
+    public function test_a_past_one_put_off_to_a_date_to_come_waits_like_any_change(): void
+    {
+        $assembly = $this->assembly(['held_at' => '2027-02-01 18:00:00']);
+        $this->after(10);
+        $this->after(24 * 60);
+
+        $assembly->update(['held_at' => '2027-03-11 18:00:00']);
+        $this->after(9);
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+
+        $assembly->update(['held_at' => '2027-03-01 18:00:00']);
+        $this->after(10);
+        $this->assertSame([AssemblyNoticeKind::Called, AssemblyNoticeKind::Changed], $this->told());
+        $this->assertStringContainsString('01/03/2027', (string) $this->bodyOf($this->notices()[1]));
+    }
+
     public function test_one_called_before_there_were_notices_is_told_when_it_changes_is_cancelled_or_deleted(): void
     {
         [$changed, $cancelled, $deleted] = AssemblyModel::withoutEvents(fn (): array => [$this->assembly(), $this->assembly(), $this->assembly()]);

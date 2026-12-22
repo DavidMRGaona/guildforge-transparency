@@ -50,10 +50,12 @@ final readonly class AssemblyNews
     }
 
     /**
-     * Whether it cannot wait until then: the assembly, or the one members still expect, starts first.
+     * Whether it cannot wait until then: the assembly starts first, or the one members still expect
+     * does (one already past, nobody expects any more).
      */
     public function isUrgentBy(DateTimeInterface $instant): bool
     {
-        return $this->plan->heldAt <= $instant || ($this->before instanceof AssemblyPlan && $this->before->heldAt <= $instant);
+        return $this->plan->heldAt <= $instant
+            || ($this->before instanceof AssemblyPlan && $this->before->heldAt <= $instant && ! $this->before->isPast(now()->toDateTimeImmutable()));
     }
 }

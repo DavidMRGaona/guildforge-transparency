@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Transparency\Application\Services\PublicationNoticesInterface;
+use Modules\Transparency\Domain\Notices\NoticeLimits;
 use Modules\Transparency\Domain\Notices\NoticeWait;
 use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Infrastructure\Notices\Jobs\SendPublicationNoticeJob;
 use Modules\Transparency\Infrastructure\Notices\Models\AnnouncementModel;
+use Modules\Transparency\Infrastructure\Notices\Models\NoticeDeliveryModel;
 use Modules\Transparency\Infrastructure\Notices\Models\NoticeWaitModel;
 use Modules\Transparency\Notifications\PublicationsNotification;
 
@@ -55,35 +57,83 @@ final readonly class PublicationNotices implements PublicationNoticesInterface
                 return;
             }
 
-            $next = NoticeWait::from(now()->startOfSecond()->toDateTimeImmutable(), $wait->started_at?->toDateTimeImmutable());
-            $waitId = (string) Str::uuid7();
-            $wait->update(['wait_id' => $waitId, 'started_at' => Carbon::instance($next->startedAt), 'due_at' => Carbon::instance($next->dueAt)]);
-            $this->queue->afterCommit(new SendPublicationNoticeJob($waitId), $next->dueAt);
+            $this->startWait($wait);
         });
     }
 
     public function takenDown(Publication $publication): void
     {
-        $this->forgetNoticeOf($this->find($publication));
+        $this->takeBack([$publication], forget: false);
     }
 
     public function forget(Publication ...$publications): void
     {
-        foreach ($publications as $publication) {
-            $announcement = $this->find($publication);
-            $announcement?->delete();
-            $this->forgetNoticeOf($announcement);
-        }
+        $this->takeBack(array_values($publications), forget: true);
     }
 
     /**
-     * The whole notice, whatever else it named: its text cannot be written again
+     * The notices that named them go whole, since their text cannot be written again. Whoever had
+     * not read a recent one would never hear of the rest of it, so what it named counts as not told:
+     * what is left is told in a new notice, and what was taken down when it is published again. An
+     * old one is only taken away: nothing of it is news any more.
+     *
+     * @param  list<Publication>  $publications
      */
-    private function forgetNoticeOf(?AnnouncementModel $announcement): void
+    private function takeBack(array $publications, bool $forget): void
     {
-        if ($announcement?->notice_id !== null) {
-            $this->subjects->forgetSubject(PublicationsNotification::SUBJECT, $announcement->notice_id);
+        if ($this->impersonation->isActive()) {
+            return;
         }
+
+        DB::transaction(function () use ($publications, $forget): void {
+            // Before reading which notice each one went in: the job that is sending decides it
+            $wait = NoticeWaitModel::locked(NoticeWaitModel::PUBLICATIONS);
+            $gone = array_values(array_filter(array_map($this->find(...), $publications)));
+
+            if ($forget) {
+                AnnouncementModel::query()->whereKey(array_column($gone, 'id'))->delete();
+            }
+
+            $toTell = false;
+
+            foreach ($gone as $announcement) {
+                if ($announcement->notice_id === null) {
+                    continue;
+                }
+
+                $this->subjects->forgetSubject(PublicationsNotification::SUBJECT, $announcement->notice_id);
+
+                if ($announcement->announced_at?->isAfter(now()->subHours(NoticeLimits::GIVE_UP_HOURS)) === true) {
+                    $toTell = $this->takeAsNotTold($announcement) || $toTell;
+                }
+            }
+
+            if ($toTell) {
+                $this->startWait($wait);
+            }
+        });
+    }
+
+    /**
+     * @return bool whether the notice named something else, which is now waiting
+     */
+    private function takeAsNotTold(AnnouncementModel $announcement): bool
+    {
+        // On its way still: whoever it had not got to hears of it in the new one
+        NoticeDeliveryModel::query()->whereKey($announcement->notice_id)->delete();
+        AnnouncementModel::query()->whereKey($announcement->id)->delete();
+
+        return AnnouncementModel::query()
+            ->where('notice_id', $announcement->notice_id)
+            ->update(['notice_id' => null, 'announced_at' => null]) > 0;
+    }
+
+    private function startWait(NoticeWaitModel $wait): void
+    {
+        $next = NoticeWait::from(now()->startOfSecond()->toDateTimeImmutable(), $wait->started_at?->toDateTimeImmutable());
+        $waitId = (string) Str::uuid7();
+        $wait->update(['wait_id' => $waitId, 'started_at' => Carbon::instance($next->startedAt), 'due_at' => Carbon::instance($next->dueAt)]);
+        $this->queue->afterCommit(new SendPublicationNoticeJob($waitId), $next->dueAt);
     }
 
     private function find(Publication $publication): ?AnnouncementModel

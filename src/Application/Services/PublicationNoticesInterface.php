@@ -23,13 +23,14 @@ interface PublicationNoticesInterface
 
     /**
      * Something stops being readable without being deleted (unpublished, a proposal withdrawn): the
-     * notices that named it go, from the bell and from the daily digests still to be sent. It stays
-     * told, so publishing it again says nothing.
+     * notice that named it goes, from the bell and from the daily digests still to be sent. When it
+     * is recent (NoticeLimits::GIVE_UP_HOURS), whatever else it named is told in a new one, and this
+     * when it is published again; when it is older, nothing of it is told again.
      */
     public function takenDown(Publication $publication): void;
 
     /**
-     * Something is deleted: the notices that named it go with it, and nothing remembers it.
+     * Something is deleted: the notices that named it go as in takenDown(), and nothing remembers it.
      */
     public function forget(Publication ...$publications): void;
 }

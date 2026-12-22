@@ -38,6 +38,7 @@ use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Infrastructure\Notices\Jobs\DeliverMemberNoticeJob;
 use Modules\Transparency\Infrastructure\Notices\Jobs\SendAssemblyNoticeJob;
 use Modules\Transparency\Infrastructure\Notices\Jobs\SendPublicationNoticeJob;
+use Modules\Transparency\Infrastructure\Notices\Models\AnnouncementModel;
 use Modules\Transparency\Infrastructure\Notices\Models\NoticeDeliveryModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Notifications\AssemblyNotification;
@@ -49,6 +50,7 @@ use Modules\Transparency\Tests\Support\CreatesRuleVersions;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\RunsMemberNotices;
 use Modules\Transparency\TransparencyServiceProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Symfony\Component\Mime\Email;
 use Tests\Support\Modules\ModuleTestCase;
@@ -170,26 +172,103 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $this->assertDatabaseCount('user_mail_digest_items', 0);
     }
 
-    public function test_what_is_unpublished_or_withdrawn_leaves_the_bell_and_the_digest_and_is_not_told_again(): void
+    public function test_what_is_unpublished_or_withdrawn_leaves_the_bell_and_the_digest_and_tells_again_when_corrected(): void
     {
         $this->wantsMail(MailDelivery::Digest);
-        $id = app(DocumentServiceInterface::class)->create($this->documentData(DocumentStatus::Published), $this->pdfFixture());
+        $id = $this->createDocument();
         $this->after(10);
         $version = $this->proposed(RuleKind::Statutes, '2027-03-01');
         $this->after(10);
         $this->assertDatabaseCount('user_mail_digest_items', 2);
 
-        app(DocumentServiceInterface::class)->update($id, $this->documentData(DocumentStatus::Draft));
+        $this->unpublish($id);
         $this->assertDatabaseCount('user_mail_digest_items', 1);
         app(RuleVersionServiceInterface::class)->withdraw($version);
         $this->assertDatabaseCount('user_mail_digest_items', 0);
         $this->assertSame([], $this->bell());
+        $this->after(60);
+        $this->assertSame([], $this->bell());
 
         app(DocumentServiceInterface::class)->update($id, $this->documentData(DocumentStatus::Published));
         app(RuleVersionServiceInterface::class)->propose($version, new DateTimeImmutable('2027-03-01'));
-        $this->after(120);
+        $this->after(10);
+        $this->assertSame(['2 novedades en el portal de transparencia'], $this->bellTitles());
+        $this->assertDatabaseCount('user_mail_digest_items', 1);
+    }
+
+    #[DataProvider('waysToTakeOneAway')]
+    public function test_taking_one_away_from_a_recent_notice_tells_again_of_the_others(bool $delete): void
+    {
+        $this->wantsMail(MailDelivery::Digest);
+        app(PublicationNoticesInterface::class)->published(new Publication(AnnouncedThing::Document, $this->document(['title' => 'Sin avisar'])->id), silently: true);
+        $id = $this->createDocument();
+        $this->publishDocument(['title' => 'Acta de marzo']);
+        $this->after(10);
+        $this->assertSame(['2 novedades en el portal de transparencia'], $this->bellTitles());
+
+        $this->after(48 * 60 - 1);
+        $delete ? app(DocumentServiceInterface::class)->delete($id) : $this->unpublish($id);
         $this->assertSame([], $this->bell());
         $this->assertDatabaseCount('user_mail_digest_items', 0);
+
+        $this->after(9);
+        $this->assertSame([], $this->bell());
+        $this->after(1);
+        $this->assertSame(['Nuevo en el portal de transparencia: Acta de marzo'], $this->bellTitles());
+        $this->assertDatabaseCount('user_mail_digest_items', 1);
+    }
+
+    #[DataProvider('waysToTakeOneAway')]
+    public function test_taking_one_away_from_an_old_notice_tells_nothing_again(bool $delete): void
+    {
+        $id = $this->createDocument();
+        $this->publishDocument(['title' => 'Acta de marzo']);
+        $this->after(10);
+
+        $this->after(48 * 60);
+        $delete ? app(DocumentServiceInterface::class)->delete($id) : $this->unpublish($id);
+        $this->assertSame([], $this->bell());
+
+        if (! $delete) {
+            app(DocumentServiceInterface::class)->update($id, $this->documentData(DocumentStatus::Published));
+        }
+        $this->after(60);
+        $this->assertSame([], $this->bell());
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function waysToTakeOneAway(): iterable
+    {
+        yield 'unpublished' => [false];
+        yield 'deleted' => [true];
+    }
+
+    public function test_a_notice_taken_back_reaches_nobody_else(): void
+    {
+        $id = $this->createDocument();
+        $other = $this->publishDocument(['title' => 'Acta de marzo']);
+        Carbon::setTestNow(Carbon::now()->addMinutes(10));
+        foreach ($this->pending(SendPublicationNoticeJob::class) as $job) {
+            $this->runJob($job);
+        }
+        $delivery = NoticeDeliveryModel::query()->sole();
+        // Queued for an account already, not delivered yet
+        $queued = PublicationsNotification::fromContent($delivery->id, $delivery->content);
+        $this->assertTrue($queued->shouldSend($this->member, 'mail'));
+
+        $this->unpublish($id);
+
+        $this->assertDatabaseCount('transparency_notice_deliveries', 0);
+        $this->assertFalse($queued->shouldSend($this->member, 'mail'));
+        $this->runDeliveries();
+        $this->assertSame([], $this->bell());
+
+        $this->after(10);
+        $this->assertSame(['Nuevo en el portal de transparencia: Acta de marzo'], $this->bellTitles());
+        app(DocumentServiceInterface::class)->delete($other->id);
+        $this->assertSame([], $this->bell());
     }
 
     public function test_hiding_the_block_leaves_the_notices_already_delivered(): void
@@ -227,6 +306,33 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $this->runJob($job);
         $this->assertCount(1, $this->bell());
         $this->assertDatabaseCount('transparency_notice_deliveries', 0);
+    }
+
+    public function test_what_a_batch_queued_is_undone_with_its_cursor(): void
+    {
+        config(['queue.default' => 'database']);
+        $this->publishDocument(['title' => 'Con corte']);
+        Carbon::setTestNow(Carbon::now()->addMinutes(10));
+        $this->runJob($this->pending(SendPublicationNoticeJob::class)[0]);
+        [$job] = $this->pending(DeliverMemberNoticeJob::class);
+        $queued = 0;
+        $deliveries = DB::table('jobs')->where('payload', 'like', '%PublicationsNotification%');
+        NoticeDeliveryModel::deleting(static function () use (&$queued, $deliveries): never {
+            $queued = $deliveries->count();
+
+            throw new RuntimeException('cut before moving on');
+        });
+
+        try {
+            $this->runJob($job);
+            $this->fail('The cut went unnoticed');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('cut before moving on', $exception->getMessage());
+        }
+
+        $this->assertSame(2, $queued, 'The mail and the bell of the member');
+        $this->assertSame(0, $deliveries->count());
+        $this->assertDatabaseHas('transparency_notice_deliveries', ['id' => $job->noticeId, 'delivered_through' => null]);
     }
 
     public function test_a_late_notice_gives_the_assembly_as_it_is_now(): void
@@ -547,6 +653,17 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         return $document;
     }
 
+    /** Through the service, published */
+    private function createDocument(): string
+    {
+        return app(DocumentServiceInterface::class)->create($this->documentData(DocumentStatus::Published), $this->pdfFixture());
+    }
+
+    private function unpublish(string $id): void
+    {
+        app(DocumentServiceInterface::class)->update($id, $this->documentData(DocumentStatus::Draft));
+    }
+
     private function documentData(DocumentStatus $status): DocumentDataDTO
     {
         return DocumentDataDTO::fromInput('Presupuesto', DocumentType::Other, '2026-12-15', null, '', $status, 2027);
@@ -554,7 +671,14 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
 
     private function publicationNotice(TransparencyDocumentModel $document): PublicationsNotification
     {
-        return new PublicationsNotification('0195f0c8-0000-7000-8000-000000000001', [new Publication(AnnouncedThing::Document, $document->id)]);
+        $announcement = AnnouncementModel::query()->create([
+            'subject_type' => AnnouncedThing::Document,
+            'subject_id' => $document->id,
+            'notice_id' => '0195f0c8-0000-7000-8000-000000000001',
+            'announced_at' => now(),
+        ]);
+
+        return new PublicationsNotification((string) $announcement->notice_id, [$announcement->publication()]);
     }
 
     private function wantsMail(bool|MailDelivery $delivery): void

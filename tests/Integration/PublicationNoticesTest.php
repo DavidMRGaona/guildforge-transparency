@@ -95,6 +95,8 @@ final class PublicationNoticesTest extends ModuleTestCase
         $this->after(10);
 
         $this->documents()->update($id, $this->data('Acta corregida'));
+        // Two days later it is no news any more; before that, taking it down lets it be told again
+        $this->after(48 * 60);
         $this->documents()->update($id, $this->data('Acta corregida', DocumentStatus::Draft));
         $this->documents()->update($id, $this->data('Acta corregida'));
         $this->after(120);

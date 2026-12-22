@@ -6,7 +6,8 @@ namespace Modules\Transparency\Infrastructure\Notices\Jobs;
 
 /**
  * How the jobs of the notices are tried again when the members or the settings cannot be read. Past
- * these tries NoticeRecovery takes the notice up, so they end before it looks (NoticeLimits).
+ * these tries, some six minutes, NoticeRecovery takes the notice up: it leaves them time to end
+ * (NoticeLimits).
  */
 trait RetriesNotice
 {

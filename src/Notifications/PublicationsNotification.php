@@ -15,6 +15,7 @@ use Modules\Transparency\Application\DTOs\PublishedItemDTO;
 use Modules\Transparency\Application\Services\PublishedItemsInterface;
 use Modules\Transparency\Domain\Enums\AnnouncedThing;
 use Modules\Transparency\Domain\Notices\Publication;
+use Modules\Transparency\Infrastructure\Notices\Models\AnnouncementModel;
 use Modules\Transparency\TransparencyServiceProvider;
 
 /**
@@ -24,7 +25,7 @@ use Modules\Transparency\TransparencyServiceProvider;
  */
 final class PublicationsNotification extends MemberNotification implements HasMailDigestLine
 {
-    /** Its subject is the notice itself: deleting any of what it names forgets it whole */
+    /** Its subject is the notice itself: taking down or deleting any of what it names forgets it whole */
     public const string SUBJECT = 'transparency.publications';
 
     private const string GROUP_KEY = 'transparency.publications';
@@ -73,7 +74,8 @@ final class PublicationsNotification extends MemberNotification implements HasMa
         // Asked again for each delivery, whatever an earlier one read
         $this->items = null;
 
-        return $this->items() !== [];
+        // Taken back while it was queued: what is left of it goes in another notice
+        return AnnouncementModel::query()->where('notice_id', $this->noticeId)->exists() && $this->items() !== [];
     }
 
     public function mailCategory(): string
