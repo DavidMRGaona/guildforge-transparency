@@ -10,8 +10,9 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Locked;
+use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Filament\Resources\AssemblyResource;
-use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
+use Modules\Transparency\Filament\Support\SilentNotice;
 
 /**
  * The status is written only when the form changed it, and only while the stored one is still the
@@ -66,21 +67,25 @@ final class EditAssembly extends EditRecord
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
+        return AssemblyResource::saving(SilentNotice::isTicked($this->data), fn (): Model => $this->saveWithStatus($record, $data));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function saveWithStatus(Model $record, array $data): Model
+    {
         $record = parent::handleRecordUpdate($record, $data);
+        $from = AssemblyStatus::tryFrom((string) $this->loadedStatus);
+        $to = AssemblyStatus::tryFrom((string) $this->requestedStatus);
 
-        if ($this->requestedStatus !== null) {
-            $changed = AssemblyModel::query()
-                ->whereKey($record->getKey())
-                ->where('status', $this->loadedStatus)
-                ->update(['status' => $this->requestedStatus, 'visible_changed_at' => now()]);
-
-            if ($changed === 0) {
-                Notification::make()
-                    ->title(__('transparency::messages.assemblies.status_changed_meanwhile'))
-                    ->warning()
-                    ->persistent()
-                    ->send();
-            }
+        if ($to instanceof AssemblyStatus
+            && (! $from instanceof AssemblyStatus || ! AssemblyResource::changeStatus((string) $record->getKey(), $from, $to))) {
+            Notification::make()
+                ->title(__('transparency::messages.assemblies.status_changed_meanwhile'))
+                ->warning()
+                ->persistent()
+                ->send();
         }
 
         return $record->refresh();
@@ -88,6 +93,8 @@ final class EditAssembly extends EditRecord
 
     protected function afterSave(): void
     {
+        // The next save starts unticked again
+        $this->data[SilentNotice::FIELD] = false;
         $this->refreshFormData(['status']);
         $this->rememberStatus();
     }

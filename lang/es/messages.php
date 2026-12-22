@@ -610,4 +610,86 @@ return [
             ],
         ],
     ],
+
+    'notices' => [
+        'silent' => [
+            'publish' => [
+                'label' => 'Publicar sin avisar a los socios',
+                'helper' => 'Los socios reciben un aviso unos diez minutos después de publicar algo por primera vez. Si marcas la casilla, nadie recibe nada, tampoco más adelante.',
+            ],
+            'assembly' => [
+                'label' => 'Guardar sin avisar a los socios',
+                'helper' => 'Al convocar una asamblea o cambiar su fecha, hora o lugar, los socios reciben un aviso unos diez minutos después del último cambio. No sustituye a la convocatoria que marquen los estatutos.',
+            ],
+            'cancel' => [
+                'label' => 'Desconvocar sin avisar a los socios',
+                'helper' => 'Si no la marcas y los socios ya recibieron el aviso de la convocatoria, reciben otro diciendo que no se celebra.',
+            ],
+            'delete' => [
+                'label' => 'Borrar sin avisar a los socios',
+                'helper' => 'Si no la marcas y los socios ya recibieron el aviso de la convocatoria, reciben otro diciendo que no se celebra.',
+            ],
+        ],
+        'greeting' => 'Hola, :name',
+        'open' => 'Abrir el portal',
+        'categories' => [
+            'documents' => [
+                'label' => 'Documentos y normas publicados',
+                'description' => 'Aviso a los socios cuando se publica un documento, una propuesta de estatutos o normas de régimen interno, o una versión nueva entra en vigor.',
+            ],
+            'assemblies' => [
+                'label' => 'Convocatoria de asambleas',
+                'description' => 'Aviso a los socios cuando se convoca una asamblea, cambia su fecha, hora o lugar, o se desconvoca. No sustituye a la convocatoria que marquen los estatutos.',
+            ],
+        ],
+        'publications' => [
+            'subject_type' => 'Aviso de publicaciones',
+            'one' => 'Nuevo en el portal de transparencia: :title',
+            'many' => '{1} Una novedad en el portal de transparencia|[0,*] :count novedades en el portal de transparencia',
+            'grouped' => ':count avisos de novedades en el portal de transparencia',
+            'kinds' => [
+                'proposed' => [
+                    'statutes' => 'Propuesta de estatutos',
+                    'internal_rules' => 'Propuesta de normas de régimen interno',
+                ],
+                'in_force' => [
+                    'statutes' => 'Estatutos en vigor',
+                    'internal_rules' => 'Normas de régimen interno en vigor',
+                ],
+            ],
+            'mail' => [
+                'intro' => '{1} La junta ha publicado esto para los socios:|[0,*] La junta ha publicado estas novedades para los socios:',
+                'more' => '{1} Y una más.|[2,*] Y :count más.',
+                'hint' => 'Lo tienes en el portal de transparencia. El correo no lleva ficheros.',
+            ],
+        ],
+        'assemblies' => [
+            'subject_type' => 'Asamblea',
+            'name' => ':title del :date',
+            'title' => [
+                'called' => 'Convocada: :assembly',
+                'changed' => 'Cambia la :assembly',
+                'cancelled' => 'Desconvocada: :assembly',
+            ],
+            'intro' => [
+                'called' => 'Se ha convocado una asamblea de la asociación.',
+                'changed' => 'Ha cambiado una asamblea que ya estaba convocada.',
+                'cancelled' => 'Se ha desconvocado esta asamblea: no se celebrará en esa fecha.',
+            ],
+            'kind' => 'Tipo',
+            'held_at' => 'Fecha y hora',
+            'place' => 'Lugar',
+            'online' => 'En línea',
+            'online_too' => ', y también en línea',
+            'link' => 'Enlace para asistir en línea',
+            'link_changes' => [
+                'added' => 'ahora también se puede asistir en línea',
+                'removed' => 'ya no se puede asistir en línea',
+                'replaced' => 'ha cambiado',
+            ],
+            'change' => ':before → :after',
+            'hint' => 'El orden del día y el enlace para asistir en línea, si lo hay, están en el portal de transparencia.',
+            'not_the_call' => 'Este aviso no sustituye a la convocatoria que marquen los estatutos.',
+        ],
+    ],
 ];

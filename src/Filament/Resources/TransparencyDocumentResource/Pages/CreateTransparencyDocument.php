@@ -13,6 +13,7 @@ use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Filament\Support\DocumentFormData;
+use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
 final class CreateTransparencyDocument extends CreateRecord
@@ -35,7 +36,7 @@ final class CreateTransparencyDocument extends CreateRecord
         }
 
         try {
-            $id = app(DocumentServiceInterface::class)->create(DocumentFormData::toDto($data), $file);
+            $id = app(DocumentServiceInterface::class)->create(DocumentFormData::toDto($data), $file, SilentNotice::isTicked($this->data));
         } catch (PrivateFileRefusedException|PrivateFileUnavailableException $exception) {
             throw DocumentFormData::fileError($exception);
         } catch (DocumentRefusedException $exception) {

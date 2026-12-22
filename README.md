@@ -66,8 +66,28 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 - Desconvocar es una acción aparte con confirmación y casilla obligatoria; el formulario no desconvoca. Una asamblea desconvocada se puede volver a convocar desde su formulario. Borrar también pide la casilla.
 - En `/transparencia`, tras las normas, el bloque «Próxima asamblea» muestra las asambleas convocadas del primer día que tenga alguna desde hoy (en la zona del sitio), ordenadas por hora: normalmente una, a veces una ordinaria y a continuación una extraordinaria. De cada una enseña fecha y hora, lugar o enlace, orden del día, la convocatoria solo si sigue siendo una convocatoria publicada y «Añadir al calendario» (Google, Outlook y un fichero `.ics`). Sin asamblea convocada, el bloque no aparece.
 - El fichero `.ics` (`/transparencia/asambleas/{id}/calendario.ics`) es solo para socios, solo de asambleas convocadas y nunca se guarda en caché. Las asambleas no aparecen en el calendario público.
-- El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora o lugar, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre; los avisos a los socios (#10) lo cubrirán.
+- El fichero lleva un número de versión (`SEQUENCE`) que sube con cada cambio de fecha, hora o lugar, y la fecha de la última modificación, así que al importarlo de nuevo el calendario actualiza el evento. Si se desconvoca una asamblea, quien ya la importó conserva el evento en su calendario hasta que lo borre; el aviso a los socios le dice que no se celebra.
 
+## Avisos a los socios
+
+Los socios reciben avisos en la campana y por correo, cada tipo con su interruptor en los ajustes de la cuenta:
+
+- «Documentos y normas publicados»: la campana, activa por defecto; el correo, apagado hasta que cada persona lo encienda, con la opción de recibirlo en el resumen diario.
+- «Convocatoria de asambleas»: la campana y el correo, activos por defecto. No sustituye a la convocatoria que marquen los estatutos, y el correo lo dice.
+
+Qué se avisa y cuándo:
+
+- **Documentos y normas**: la primera vez que se publica un documento, al publicar una propuesta de estatutos o normas y al entrar en vigor una versión. El aviso sale diez minutos después de la última publicación (una hora después de la primera, como mucho) y reúne todo lo publicado en ese rato. Lo que se despublica, se retira o se borra antes de salir se queda fuera, y si no queda nada no hay aviso. Como nadie llegó a enterarse, si se publica de nuevo sí se avisa. Registrar una versión ya derogada no avisa.
+- **Asambleas**: al convocar, al cambiar la fecha, la hora o el lugar y al desconvocar. Sale diez minutos después del último cambio y cuenta solo cómo ha quedado: convocar y desconvocar en ese rato no avisa de nada. Si la asamblea empieza antes de que acabe la espera, sale al momento. Borrar una asamblea por celebrar que los socios ya conocen se avisa como desconvocatoria. Una asamblea ya pasada no avisa nunca.
+- El aviso dice el tipo y el título, o el tipo, la fecha, el lugar y lo que ha cambiado, y enlaza a `/transparencia`. Nunca lleva ficheros, ni la dirección de una descarga, ni el enlace para asistir en línea. Los datos se leen al entregarlo: uno que llega tarde da la fecha y el lugar de ahora.
+- **Sin avisar**: al publicar, convocar, cambiar, desconvocar o borrar hay una casilla para no avisar. Lo guardado así cuenta como ya avisado y queda en el registro de la aplicación, solo con ids.
+- Un bloque oculto en los ajustes no genera avisos nuevos. Las normas no se pueden ocultar, así que siempre avisan. Ocultar un bloque no retira los avisos ya entregados: no despublica nada, y los documentos se siguen abriendo desde su enlace.
+- Los reciben quienes son socios en el momento del envío, según el core, por lotes y en cola; al entregar cada aviso se comprueba otra vez que la persona sigue siendo socia y que lo anunciado sigue visible. Quien recibe el resumen diario y deja de ser socio antes de que salga recibe la línea que se guardó cuando aún lo era. Si no se puede saber quién es socio no se envía nada y se reintenta.
+- Al despublicar o borrar un documento, al retirar o borrar una propuesta y al borrar una asamblea se quitan también los avisos que los nombraban, de la campana y del resumen diario pendiente. Se conserva solo el que dice que una asamblea está desconvocada.
+- Si el aviso retirado reunía varias publicaciones, se quita entero. Cuando salió hace menos de 48 horas, las demás que siguen visibles se avisan de nuevo, con su espera de diez minutos, y la despublicada o retirada avisa cuando se vuelva a publicar: quien no lo había leído no se queda sin saberlo, y quien ya tenía el correo puede recibirlo repetido. Si es más antiguo, no se vuelve a avisar de nada. Lo publicado sin avisar sigue sin avisarse.
+- Quien silencia una asamblea no recibe nada más de ella, tampoco si se borra. Al llegar su fecha se olvidan los silencios y los avisos de una asamblea borrada.
+
+Si la cola falla, `transparency:resume-notices` (cada cinco minutos) recupera los avisos que se quedaron por el camino, sin repetir los que siguen en marcha. Los de documentos y normas, y cualquier envío a medias, se abandonan a las 48 horas; el de una asamblea sale, aunque sea tarde, mientras no haya empezado. De un envío en curso se guardan la última cuenta a la que ha llegado, los ids de lo que anuncia y, en los cambios y las desconvocatorias, el tipo, la fecha y el lugar que conocían los socios. Se borra al terminar o a las 48 horas. Tras un corte, alguien puede recibir un aviso repetido: se prefiere a que se quede sin él. Si falla el de una sola cuenta, se registra y los demás siguen.
 
 ## Subvenciones
 

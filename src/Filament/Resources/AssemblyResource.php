@@ -20,6 +20,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -27,7 +28,9 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Domain\AssemblyRules;
 use Modules\Transparency\Domain\Enums\AssemblyKind;
@@ -38,6 +41,7 @@ use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\CreateAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\EditAssembly;
 use Modules\Transparency\Filament\Resources\AssemblyResource\Pages\ListAssemblies;
+use Modules\Transparency\Filament\Support\SilentNotice;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
@@ -196,7 +200,11 @@ final class AssemblyResource extends BaseResource
                         ->default(AssemblyStatus::Called->value)
                         ->inline()
                         ->required()
+                        ->live()
                         ->in(static fn (?AssemblyModel $record): array => array_keys(self::statusOptions($record))),
+
+                    SilentNotice::boxInForm('assembly')
+                        ->visible(static fn (Get $get): bool => $get('status') === AssemblyStatus::Called || $get('status') === AssemblyStatus::Called->value),
                 ]),
         ]);
     }
@@ -297,6 +305,8 @@ final class AssemblyResource extends BaseResource
             ->modalDescription(self::text('cancel.description'))
             ->modalSubmitActionLabel(self::text('cancel.submit'))
             ->schema([
+                SilentNotice::box('cancel')
+                    ->visible(self::isStillToCome(...)),
                 Checkbox::make('confirmation')
                     ->label(self::text('cancel.confirmation'))
                     ->accepted()
@@ -304,15 +314,14 @@ final class AssemblyResource extends BaseResource
             ])
             ->successNotificationTitle(self::text('cancel.done'))
             ->failureNotificationTitle(self::text('cancel.failed'))
-            ->action(static function (AssemblyModel $record, Action $action): void {
-                $changed = AssemblyModel::query()
-                    ->whereKey($record->getKey())
-                    ->where('status', AssemblyStatus::Called->value)
-                    ->update(['status' => AssemblyStatus::Cancelled->value]);
-
+            ->action(static function (AssemblyModel $record, array $data, Action $action): void {
+                $changed = self::saving(
+                    SilentNotice::isTicked($data),
+                    static fn (): bool => self::changeStatus($record->id, AssemblyStatus::Called, AssemblyStatus::Cancelled),
+                );
                 $record->refresh();
 
-                $changed === 1 ? $action->success() : $action->failure();
+                $changed ? $action->success() : $action->failure();
             });
     }
 
@@ -324,11 +333,50 @@ final class AssemblyResource extends BaseResource
         return $action
             ->modalDescription(self::text('delete.description'))
             ->schema([
+                SilentNotice::box('delete')
+                    ->visible(self::isStillToCome(...)),
                 Checkbox::make('confirmation')
                     ->label(self::text('delete.confirmation'))
                     ->accepted()
                     ->required(),
-            ]);
+            ])
+            ->using(static fn (AssemblyModel $record, array $data): bool => self::saving(
+                SilentNotice::isTicked($data),
+                static fn (): bool => (bool) $record->delete(),
+            ));
+    }
+
+    /**
+     * Runs a save, telling the members or not, in one transaction with what it keeps for them: neither
+     * is stored without the other
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $save
+     * @return T
+     */
+    public static function saving(bool $silently, Closure $save): mixed
+    {
+        return DB::transaction(static fn (): mixed => $silently ? app(AssemblyNoticesInterface::class)->silently($save) : $save());
+    }
+
+    /**
+     * Changes the status only while the stored one, locked, is still $from: false when somebody
+     * changed it meanwhile.
+     */
+    public static function changeStatus(string $id, AssemblyStatus $from, AssemblyStatus $to): bool
+    {
+        return DB::transaction(static function () use ($id, $from, $to): bool {
+            $assembly = AssemblyModel::query()->lockForUpdate()->find($id);
+
+            return $assembly?->status === $from && $assembly->update(['status' => $to]);
+        });
+    }
+
+    /** Called and still to be held: members are told when it is cancelled or deleted */
+    private static function isStillToCome(AssemblyModel $record): bool
+    {
+        return $record->status === AssemblyStatus::Called && $record->held_at->isFuture();
     }
 
     /**

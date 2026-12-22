@@ -20,21 +20,23 @@ interface DocumentServiceInterface
 {
     /**
      * @param  string  $localFile  the uploaded file's local path; its name is never kept
+     * @param  bool  $silently  published without telling the members; it counts as told
      * @return string the new document's id
      *
      * @throws DocumentRefusedException|PrivateFileRefusedException|PrivateFileUnavailableException
      */
-    public function create(DocumentDataDTO $data, string $localFile): string;
+    public function create(DocumentDataDTO $data, string $localFile, bool $silently = false): string;
 
     /**
      * @param  string|null  $localFile  a new file that replaces the current one; null keeps it
+     * @param  bool  $silently  published without telling the members; it counts as told
      *
      * Approved minutes keep their file and stay minutes: a new file or another kind is refused
      * before anything is stored.
      *
      * @throws DocumentNotFoundException|DocumentRefusedException|PrivateFileRefusedException|PrivateFileUnavailableException
      */
-    public function update(string $id, DocumentDataDTO $data, ?string $localFile = null): void;
+    public function update(string $id, DocumentDataDTO $data, ?string $localFile = null, bool $silently = false): void;
 
     /**
      * Deletes the document and lets go of its file. Nothing is deleted when the store refuses.

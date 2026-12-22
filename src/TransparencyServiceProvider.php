@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency;
 
+use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
@@ -29,15 +31,21 @@ use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\MembershipFiguresInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Application\Services\PublicationNoticesInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
+use Modules\Transparency\Application\Services\PublishedItemsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
 use Modules\Transparency\Application\Services\RuleSearchInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
 use Modules\Transparency\Filament\Media\RuleVersionCopyMediaSource;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
+use Modules\Transparency\Infrastructure\Console\ResumeNoticesCommand;
 use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
+use Modules\Transparency\Infrastructure\Notices\AssemblyNotices;
+use Modules\Transparency\Infrastructure\Notices\EloquentPublishedItems;
+use Modules\Transparency\Infrastructure\Notices\PublicationNotices;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
@@ -85,6 +93,12 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     /** Requests for documentation: the board's notice when one arrives, the member's when it is closed */
     public const string MAIL_REQUESTS = 'transparency.requests';
 
+    /** Documents and versions of the rules published, to the members: the bell, and mail only for whoever turns it on */
+    public const string MAIL_DOCUMENTS = 'transparency.documents';
+
+    /** Assemblies called, changed or cancelled, to the members */
+    public const string MAIL_ASSEMBLIES = 'transparency.assemblies';
+
     /** Mail subject type of a request for documentation */
     public const string SUBJECT_REQUEST = 'transparency.request';
 
@@ -124,6 +138,10 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(RuleVersionServiceInterface::class, RuleVersionService::class);
         $this->app->bind(RuleBookReaderInterface::class, EloquentRuleBookReader::class);
         $this->app->bind(RuleSearchInterface::class, SiteRuleSearch::class);
+        $this->app->bind(PublishedItemsInterface::class, EloquentPublishedItems::class);
+        $this->app->bind(PublicationNoticesInterface::class, PublicationNotices::class);
+        // Scoped: it remembers the silent save running in this request
+        $this->app->scoped(AssemblyNoticesInterface::class, AssemblyNotices::class);
     }
 
     public function boot(): void
@@ -161,6 +179,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         );
 
         $this->keepMediaUsagesUpToDate();
+        $this->tellMembersOfAssemblies();
         RefreshRuleSearchDocuments::register();
 
         // The board is the association's record: an erased account only loses its link, and keeps
@@ -170,7 +189,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         // Enabling a module runs no hook of its own (onEnable() is never called), so what was
         // anonymized while it was off is caught up daily
         if ($this->app->runningInConsole()) {
-            $this->commands([SweepAnonymizedAccountsCommand::class]);
+            $this->commands([SweepAnonymizedAccountsCommand::class, ResumeNoticesCommand::class]);
         }
 
         $this->callAfterResolving(
@@ -179,6 +198,12 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
                 ->dailyAt('03:00')
                 ->timezone($this->app->make(TimezoneServiceInterface::class)->displayTimezone())
                 ->withoutOverlapping(),
+        );
+
+        // Notices to the members whose job was lost or ran out of tries
+        $this->callAfterResolving(
+            Schedule::class,
+            static fn (Schedule $schedule) => $schedule->command('transparency:resume-notices')->everyFiveMinutes()->withoutOverlapping(10),
         );
 
         // A permanent deletion drops the requests with the foreign key, without telling their
@@ -238,7 +263,31 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
                 icon: 'clipboard-list',
                 site: true,
             ),
+            MailCategoryDTO::optional(
+                key: self::MAIL_DOCUMENTS,
+                section: 'transparency::messages.requests.mail_category.section',
+                label: 'transparency::messages.notices.categories.documents.label',
+                description: 'transparency::messages.notices.categories.documents.description',
+                audience: $this->isMember(...),
+                digestible: true,
+                site: true,
+                mailOffByDefault: true,
+            ),
+            MailCategoryDTO::optional(
+                key: self::MAIL_ASSEMBLIES,
+                section: 'transparency::messages.requests.mail_category.section',
+                label: 'transparency::messages.notices.categories.assemblies.label',
+                description: 'transparency::messages.notices.categories.assemblies.description',
+                audience: $this->isMember(...),
+                site: true,
+            ),
         ];
+    }
+
+    /** Only members get the notices of the portal, so only they see their switches */
+    private function isMember(object $user): bool
+    {
+        return $user instanceof UserModel && app(AssociationMembershipServiceInterface::class)->isAssociationMember($user);
     }
 
     private static function counted(Limit $limit): Limit
@@ -335,6 +384,20 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     public function registerFilamentPages(): array
     {
         return [TransparencySettings::class];
+    }
+
+    /**
+     * Whoever saves an assembly: the notices compare it with what members last heard of
+     */
+    private function tellMembersOfAssemblies(): void
+    {
+        AssemblyModel::created(static fn (AssemblyModel $assembly) => app(AssemblyNoticesInterface::class)->changed($assembly->id, null));
+        AssemblyModel::updated(static function (AssemblyModel $assembly): void {
+            if ($assembly->wasChanged(['held_at', 'place', 'online_url', 'status'])) {
+                app(AssemblyNoticesInterface::class)->changed($assembly->id, $assembly->planBefore());
+            }
+        });
+        AssemblyModel::deleted(static fn (AssemblyModel $assembly) => app(AssemblyNoticesInterface::class)->changed($assembly->id, $assembly->planBefore()));
     }
 
     /**

@@ -46,10 +46,12 @@ interface RuleVersionServiceInterface
     /**
      * A draft becomes the proposal for the assembly of that day; members read it.
      *
+     * @param  bool  $silently  without telling the members; it counts as told
+     *
      * @throws RuleVersionNotFoundException
      * @throws RuleVersionRefusedException
      */
-    public function propose(string $id, DateTimeImmutable $assemblyOn): void;
+    public function propose(string $id, DateTimeImmutable $assemblyOn, bool $silently = false): void;
 
     /**
      * A proposal goes back to draft.
@@ -63,12 +65,13 @@ interface RuleVersionServiceInterface
      * A draft or a proposal comes into force; the version in force until now, if any, is repealed
      * on the same day, in the same transaction.
      *
+     * @param  bool  $silently  without telling the members; it counts as told
      * @return string|null the id of the version it repealed
      *
      * @throws RuleVersionNotFoundException
      * @throws RuleVersionRefusedException
      */
-    public function bringIntoForce(string $id, DateTimeImmutable $approvedOn, ?DateTimeImmutable $registeredOn = null): ?string;
+    public function bringIntoForce(string $id, DateTimeImmutable $approvedOn, ?DateTimeImmutable $registeredOn = null, bool $silently = false): ?string;
 
     /**
      * The version in force is repealed without another one taking its place.

@@ -14,12 +14,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\RuleVersionChangesDTO;
+use Modules\Transparency\Application\Services\PublicationNoticesInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
+use Modules\Transparency\Domain\Enums\AnnouncedThing;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionRefusal;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Domain\Exceptions\RuleVersionNotFoundException;
 use Modules\Transparency\Domain\Exceptions\RuleVersionRefusedException;
+use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Domain\RuleCopyRules;
 use Modules\Transparency\Domain\Rules\ParsedRuleText;
 use Modules\Transparency\Domain\Rules\RuleTextParser;
@@ -43,6 +46,7 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
     public function __construct(
         private TimezoneServiceInterface $timezone,
         private PrivateFileStoreInterface $store,
+        private PublicationNoticesInterface $notices,
     ) {}
 
     public function preview(string $text, RuleKind $kind): ParsedRuleText
@@ -107,9 +111,9 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
         }));
     }
 
-    public function propose(string $id, DateTimeImmutable $assemblyOn): void
+    public function propose(string $id, DateTimeImmutable $assemblyOn, bool $silently = false): void
     {
-        DB::transaction(function () use ($id, $assemblyOn): void {
+        DB::transaction(function () use ($id, $assemblyOn, $silently): void {
             [$version, $siblings] = $this->lockedWithItsKind($id);
             $this->assertStatus($version, RuleVersionStatus::Draft);
 
@@ -122,6 +126,7 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
                 'proposed_kind' => $version->kind->value,
                 'assembly_on' => $this->day($assemblyOn),
             ])->save();
+            $this->notices->published(new Publication(AnnouncedThing::RuleProposal, $version->id), $silently);
         });
     }
 
@@ -132,12 +137,13 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
             $this->assertStatus($version, RuleVersionStatus::Proposed);
 
             $version->forceFill(['status' => RuleVersionStatus::Draft, 'proposed_kind' => null, 'assembly_on' => null])->save();
+            $this->notices->takenDown(new Publication(AnnouncedThing::RuleProposal, $version->id));
         });
     }
 
-    public function bringIntoForce(string $id, DateTimeImmutable $approvedOn, ?DateTimeImmutable $registeredOn = null): ?string
+    public function bringIntoForce(string $id, DateTimeImmutable $approvedOn, ?DateTimeImmutable $registeredOn = null, bool $silently = false): ?string
     {
-        return DB::transaction(function () use ($id, $approvedOn, $registeredOn): ?string {
+        return DB::transaction(function () use ($id, $approvedOn, $registeredOn, $silently): ?string {
             [$version, $siblings] = $this->lockedWithItsKind($id);
             $this->assertStatus($version, RuleVersionStatus::Draft, RuleVersionStatus::Proposed);
 
@@ -158,6 +164,7 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
                 'proposed_kind' => null,
                 'assembly_on' => null,
             ])->save();
+            $this->notices->published(new Publication(AnnouncedThing::RuleInForce, $version->id), $silently);
 
             return $current?->id;
         });
@@ -201,6 +208,10 @@ final readonly class RuleVersionService implements RuleVersionServiceInterface
             $copy = $version->copy_path;
             RuleArticleModel::query()->where('version_id', $version->id)->delete();
             $version->delete();
+            $this->notices->forget(
+                new Publication(AnnouncedThing::RuleProposal, $version->id),
+                new Publication(AnnouncedThing::RuleInForce, $version->id),
+            );
 
             // Inside the transaction: when the store refuses, nothing is deleted
             if ($copy !== null) {
