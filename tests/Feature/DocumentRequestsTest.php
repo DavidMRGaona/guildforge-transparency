@@ -115,6 +115,8 @@ final class DocumentRequestsTest extends ModuleTestCase
             ->assertSessionHasErrors(['document']);
         $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{200B}", 'purpose' => "\u{200B}\u{2060}"])
             ->assertSessionHasErrors(['document', 'purpose']);
+        $this->actingAs($member)->post('/transparencia/solicitudes', ['document' => "\u{3164}", 'purpose' => "\u{2800}"])
+            ->assertSessionHasErrors(['document', 'purpose']);
 
         $this->assertSame(0, DocumentRequestModel::query()->count());
     }

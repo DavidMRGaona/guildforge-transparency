@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleTextRefusal;
 use Modules\Transparency\Domain\Exceptions\RuleTextNotRecognisedException;
+use Modules\Transparency\Domain\VisibleText;
 
 /**
  * Finds the structure of the statutes or the internal rules in a pasted text, the way they are
@@ -284,7 +285,7 @@ final class RuleTextParser
 
         $empty = [];
         foreach ($this->articles as $article) {
-            if ($article->body === '') {
+            if (! VisibleText::isIn($article->body)) {
                 $empty[] = $article->label;
             }
         }

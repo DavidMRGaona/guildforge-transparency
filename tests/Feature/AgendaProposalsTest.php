@@ -353,7 +353,7 @@ final class AgendaProposalsTest extends ModuleTestCase
         }
 
         // Only invisible characters is empty, and so are marks with nothing under them
-        foreach (["\u{202E}\u{200B}\u{0007}", "\u{FE0F}", "\u{0301}"] as $invisible) {
+        foreach (["\u{202E}\u{200B}\u{0007}", "\u{FE0F}", "\u{0301}", "\u{3164}"] as $invisible) {
             $this->actingAs($member)->post(self::URL, ['point' => $invisible, 'reason' => 'x'])->assertSessionHasErrors(['point']);
         }
         $this->actingAs($member)->post(self::URL, ['point' => 'Mesas', 'reason' => "\u{200B}\n\u{2060}"])->assertSessionHasErrors(['reason']);

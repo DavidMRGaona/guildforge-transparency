@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Feature\Filament;
 
+use App\Filament\Resources\BaseResource;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -24,6 +25,7 @@ use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyPermissions;
+use Modules\Transparency\TransparencyServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
@@ -81,7 +83,7 @@ final class VisibleTextFieldsTest extends ModuleTestCase
     #[DataProvider('fields')]
     public function test_a_text_with_nothing_to_see_is_refused_at_its_field(string $page, string $field): void
     {
-        foreach (["\u{FE0F}", "\u{0301}", "\u{200B}\u{2060}", "\u{00A0}\u{FE0F}"] as $invisible) {
+        foreach (["\u{FE0F}", "\u{0301}", "\u{200B}\u{2060}", "\u{00A0}\u{FE0F}", "\u{3164}", "\u{115F}\u{1160}", "\u{FFA0}", "\u{2800}", "\u{2065}\u{FFF0}"] as $invisible) {
             $form = Livewire::test($page)->fillForm([$field => $invisible])->call('create');
 
             // The first one is what the field shows
@@ -135,10 +137,9 @@ final class VisibleTextFieldsTest extends ModuleTestCase
      */
     public function test_every_text_field_has_the_rule(): void
     {
-        $pages = [CreateGrant::class, CreateBoardMember::class, CreateTransparencyDocument::class, CreateRuleVersion::class, CreateAssembly::class, TransparencySettings::class];
         $checked = 0;
 
-        foreach ($pages as $page) {
+        foreach ($this->everyPageWithAForm() as $page) {
             $instance = Livewire::test($page)->instance();
             $this->assertInstanceOf(Page::class, $instance);
 
@@ -153,6 +154,28 @@ final class VisibleTextFieldsTest extends ModuleTestCase
         }
 
         $this->assertGreaterThanOrEqual(11, $checked);
+    }
+
+    /**
+     * Where the core finds them: the resources in their folder that create records, and the pages the module registers
+     *
+     * @return list<string>
+     */
+    private function everyPageWithAForm(): array
+    {
+        $pages = new TransparencyServiceProvider($this->app)->registerFilamentPages();
+
+        foreach (glob(dirname(__DIR__, 3).'/src/Filament/Resources/*Resource.php') ?: [] as $file) {
+            /** @var class-string<BaseResource> $resource */
+            $resource = 'Modules\\Transparency\\Filament\\Resources\\'.basename($file, '.php');
+            $create = $resource::getPages()['create'] ?? null;
+
+            if ($create !== null) {
+                $pages[] = $create->getPage();
+            }
+        }
+
+        return array_values($pages);
     }
 
     private function hasTheRule(Field $field): bool
