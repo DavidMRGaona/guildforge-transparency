@@ -1,17 +1,17 @@
 ---
 id: transparency.panel.assemblies
-title: Convocar, cambiar y desconvocar una asamblea
-summary: Apunta una asamblea para que los socios la vean y la añadan a su calendario, cambia sus datos o desconvócala.
+title: Convocar, cambiar y cerrar una asamblea
+summary: Apunta una asamblea para que los socios la vean, cambia sus datos o desconvócala, y márcala como celebrada con su acta.
 category: association
 audience: panel
 order: 160
-keywords: [asamblea, asambleas, asamblea general, ordinaria, extraordinaria, convocar, convocatoria, cambiar fecha, aplazar, cambiar hora, cambiar lugar, desconvocar, cancelar, anular, orden del día, puntos, en línea, videollamada, online, calendario, celebrada]
+keywords: [asamblea, asambleas, asamblea general, ordinaria, extraordinaria, convocar, convocatoria, cambiar fecha, aplazar, cambiar hora, cambiar lugar, desconvocar, cancelar, anular, orden del día, puntos, en línea, videollamada, online, calendario, celebrada, asambleas celebradas, asambleas anteriores, marcar como celebrada, añadir acta]
 related: [transparency.panel.member-notices, transparency.panel.minutes, transparency.panel.documents]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
 ---
-Las asambleas generales se apuntan en **Asociación** → **Transparencia** → **Asambleas**. El portal muestra la próxima que esté convocada, y los socios pueden añadirla a su calendario.
+Las asambleas generales se apuntan en **Asociación** → **Transparencia** → **Asambleas**. El portal muestra la próxima que esté convocada, que los socios pueden añadir a su calendario, y debajo las que ya se han celebrado, con sus actas.
 
 > [!WARNING]
 > Apuntarla aquí no sustituye a la convocatoria que marquen vuestros estatutos. Quién convoca, con cuánta antelación y por qué medio lo dicen ellos.
@@ -53,15 +53,34 @@ Si fue un error, edítala y vuelve a ponerla en **Convocada**.
 
 ## Después de celebrarla
 
-Edita la asamblea y cambia el **Estado** a **Celebrada**. Hazlo tú: no cambia sola. Hace falta para poder elegirla como la asamblea que aprobó un acta.
+1. Edita la asamblea, cambia el **Estado** a **Celebrada** y pulsa **Guardar cambios**.
+2. Cuando tengas el acta, abre el menú **⋯** de la asamblea y pulsa **Añadir acta**. Se abre el formulario de un documento nuevo, con el tipo y la asamblea ya elegidos.
+
+El estado no cambia solo. Hasta que la marques, los socios no la ven en **Asambleas celebradas**, y tampoco puedes elegirla como la asamblea que aprobó un acta. Marcarla no avisa a los socios.
+
+Solo se puede marcar como celebrada una asamblea que ya ha empezado.
+
+En **Asambleas celebradas**, los socios ven la última abierta y las anteriores plegadas por año. De cada una leen la fecha, el lugar, el orden del día, la convocatoria si está publicada y las actas publicadas. El enlace para asistir en línea deja de verse.
+
+## Las que se quedan sin marcar
+
+Desde el día siguiente a una asamblea que sigue en **Convocada**, la lista de **Asambleas** muestra un aviso arriba: «Una asamblea ya pasada sigue como convocada». Si hay varias, dice cuántas son.
+
+Pulsa el nombre de cada una para abrirla. Márcala como **Celebrada** o, si no se celebró, desconvócala. El aviso enlaza las cinco más recientes. Si hay más, **Ver las … asambleas** abre la lista con todas ellas.
+
+## Apuntar asambleas antiguas
+
+Puedes apuntar las de años anteriores para que los socios encuentren sus actas. Pulsa **Crear asamblea**, pon su fecha y elige **Celebrada** en **Estado**. No avisa a los socios.
 
 ## Borrar una asamblea
 
-Hazlo solo si la creaste por error. Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Si los socios ya sabían de ella y no se ha celebrado, reciben el aviso de que no se celebra, salvo que marques **Borrar sin avisar a los socios**. Las actas que la nombraban no se borran.
+Hazlo solo si la creaste por error. Abre su menú **⋯**, pulsa **Borrar**, marca la casilla y confirma. Si los socios ya sabían de ella y no se ha celebrado, reciben el aviso de que no se celebra, salvo que marques **Borrar sin avisar a los socios**. Sus actas no se borran: pierden el vínculo con la asamblea y siguen en **Documentos**. El diálogo te dice cuántas tiene.
 
 ## Si algo no sale bien
 
 - **La asamblea no sale en el portal**: tiene que estar en **Convocada** y ser hoy o más adelante. Si hay otra antes, sale la otra. Comprueba también que el bloque **Próxima asamblea** no está oculto en los ajustes.
+- **«Una asamblea solo puede estar celebrada si ya ha empezado»**: revisa la fecha o deja el estado en **Convocada**.
+- **Una asamblea celebrada no sale en el portal**: comprueba que su **Estado** es **Celebrada** y que el bloque **Asambleas celebradas** no está oculto en los ajustes.
 - **Tu documento no sale en Convocatoria**: comprueba en **Transparencia** que su tipo es **Convocatoria**.
 - **«Escribe el lugar, el enlace para asistir en línea o los dos»**: falta decir dónde se celebra.
 

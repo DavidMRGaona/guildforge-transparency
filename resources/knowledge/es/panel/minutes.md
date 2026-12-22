@@ -5,7 +5,7 @@ summary: Publica un acta antes de que se apruebe, corrígela mientras esté pend
 category: association
 audience: panel
 order: 130
-keywords: [acta, actas, acta de asamblea, aprobar, aprobación, aprobada, pendiente de aprobación, pendiente, quitar aprobación, corregir acta, acta corregida, asamblea, secretaría, secretario, lectura del acta]
+keywords: [acta, actas, acta de asamblea, añadir acta, subir acta, aprobar, aprobación, aprobada, pendiente de aprobación, pendiente, quitar aprobación, corregir acta, acta corregida, asamblea, secretaría, secretario, lectura del acta]
 related: [transparency.panel.documents, transparency.panel.assemblies, transparency.panel.member-notices]
 conditions:
   permissions:
@@ -17,10 +17,22 @@ Los socios pueden leer un acta publicada aunque esté pendiente. En el portal ll
 
 ## Subir un acta
 
-Sigue los pasos de la guía «Subir y publicar documentos», con dos detalles:
+Lo más cómodo es hacerlo desde la asamblea, si está apuntada en el panel:
 
-- En **Fecha del documento**, pon el día de la asamblea.
-- En **Asamblea del acta** puedes elegir la asamblea que recoge, si está apuntada en **Asambleas**. Es opcional y solo se ve en el panel.
+1. En **Asociación** → **Transparencia** → **Asambleas**, abre el menú **⋯** de la asamblea y pulsa **Añadir acta**. El botón está también en su ficha.
+2. Se abre el formulario de un documento nuevo, con el **Tipo** y la **Asamblea del acta** ya elegidos.
+3. En **Fecha del documento**, pon el día de la asamblea.
+4. Rellena lo demás como en cualquier documento y pulsa **Crear**.
+
+**Añadir acta** sale en las asambleas celebradas y en las que ya han empezado.
+
+También puedes subirla desde **Transparencia** y elegir tú la **Asamblea del acta**. Es opcional, pero sirve para que los socios encuentren el acta junto a su asamblea.
+
+## Dónde la ven los socios
+
+Un acta publicada sale siempre en el bloque **Documentos**. Si además tiene elegida su asamblea, y esa asamblea está en **Celebrada**, sale también junto a ella en **Asambleas celebradas**.
+
+Una asamblea puede tener varias actas. Mientras no haya ninguna publicada, los socios leen «El acta todavía no está disponible», aunque tengas un borrador: el portal no dice que existe.
 
 ## Corregir un acta pendiente
 
@@ -58,6 +70,7 @@ En la lista de documentos, abre los filtros y elige **Pendiente de aprobación**
 - **«La fecha de aprobación no puede ser anterior al día de la asamblea que la aprobó»**: revisa la fecha o la asamblea elegida.
 - **«Alguien sustituyó el fichero del acta mientras la aprobabas»**: otra persona ha subido otra versión. Revísala y vuelve a aprobar.
 - **No ves Aprobar**: el documento no es un acta o ya está aprobada.
+- **El acta no sale junto a su asamblea**: comprueba que está en **Publicado**, que tiene elegida la **Asamblea del acta** y que esa asamblea está en **Celebrada**.
 
 [[action:filament.admin.resources.documentos-de-transparencia.index|Ver los documentos]]
 [[action:filament.admin.resources.asambleas.index|Ver las asambleas]]

@@ -36,6 +36,10 @@ Qué documentación se puede entregar y qué datos personales hay que proteger d
 
 Las ven todas las personas con el permiso **Gestionar el portal de transparencia**. Cada socio solo ve las suyas.
 
+## Si se borra la cuenta de quien la hizo
+
+Al anonimizar una cuenta se borran sus solicitudes, con las respuestas y los avisos que las nombraban. Si la cuenta es la de quien contestó, la solicitud y la respuesta se quedan, y **Respondida por** queda vacío.
+
 ## Dejar de admitir solicitudes
 
 Si preferís recibirlas por otra vía, desactiva **Pedir documentación** en los ajustes. La web deja de admitir solicitudes nuevas, y cada socio sigue viendo las que ya hizo. Las pendientes se siguen contestando aquí.
@@ -43,7 +47,7 @@ Si preferís recibirlas por otra vía, desactiva **Pedir documentación** en los
 ## Si algo no sale bien
 
 - **«Otra persona ya había cerrado esta solicitud»**: alguien de la junta ha contestado antes. Su respuesta está en **Ver detalles**.
-- **«Esta solicitud ya no existe»**: la cuenta que la hizo se ha anonimizado, y sus solicitudes se borran con ella.
+- **«Esta solicitud ya no existe»**: la cuenta que la hizo se ha anonimizado mientras contestabas.
 - **Pone «Socio sin nombre público»**: esa cuenta no tiene nombre público. Puedes contestar igual.
 
 [[action:filament.admin.resources.solicitudes-de-documentacion.index|Ver las solicitudes]]

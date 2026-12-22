@@ -21,7 +21,7 @@ El portal avisa solo a los socios de lo que publicas. El aviso lleva a `/transpa
 - **Documentos y normas publicados**: la primera vez que publicas un documento, al proponer unas normas y al marcarlas como vigentes. Llega a la campana; por correo, solo a quien lo active.
 - **Convocatoria de asambleas**: al convocar, al cambiar la fecha, la hora, el lugar o el enlace, y al desconvocar. Llega a la campana y por correo, salvo a quien lo desactive.
 
-Todo lo demás no avisa: sustituir un fichero, aprobar un acta, cambiar un orden del día, registrar una versión antigua de las normas, apuntar un cargo o una subvención.
+Todo lo demás no avisa: sustituir un fichero, aprobar un acta, marcar una asamblea como celebrada, cambiar un orden del día, registrar una versión antigua de las normas, apuntar un cargo o una subvención.
 
 Los reciben quienes son socios en ese momento, tú también si lo eres.
 

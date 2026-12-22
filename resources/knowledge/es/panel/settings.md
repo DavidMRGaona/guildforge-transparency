@@ -5,7 +5,7 @@ summary: Elige qué bloques ven los socios, escribe la presentación y rellena l
 category: association
 audience: panel
 order: 190
-keywords: [ajustes, configuración, configurar, ocultar bloque, mostrar bloque, bloques, presentación, texto de presentación, datos de la asociación, denominación, nombre de la asociación, cif, registro, domicilio, fecha de constitución, ámbito, fines, cargos gratuitos, cargos retribuidos, socios en cifras, número de socios, cuotas vigentes]
+keywords: [ajustes, configuración, configurar, ocultar bloque, mostrar bloque, bloques, asambleas celebradas, presentación, texto de presentación, datos de la asociación, denominación, nombre de la asociación, cif, registro, domicilio, fecha de constitución, ámbito, fines, cargos gratuitos, cargos retribuidos, socios en cifras, número de socios, cuotas vigentes]
 related: [transparency.panel.overview, transparency.panel.requests, transparency.panel.member-notices, core.panel.legal-pages]
 conditions:
   permissions:
@@ -18,9 +18,11 @@ En el menú lateral, abre **Sistema**, elige **Configuración** y después **Tra
 En **Bloques del portal**, desactiva los que no quieras mostrar. **Normas de la asociación** no está en la lista porque se muestra siempre.
 
 > [!IMPORTANT]
-> Ocultar un bloque solo lo quita de la página. Los documentos publicados se siguen abriendo desde su enlace. Para que los socios dejen de ver un documento, ponlo en **Borrador**.
+> Ocultar un bloque solo lo quita de la página. Los documentos publicados se siguen abriendo desde su enlace, y las actas, la convocatoria o la resolución siguen saliendo junto a su asamblea o su subvención. Para que los socios dejen de ver un documento, ponlo en **Borrador**.
 
 Un bloque oculto tampoco avisa: con **Documentos** o **Próxima asamblea** desactivados, publicar un documento o convocar una asamblea no envía nada a los socios.
+
+**Próxima asamblea** y **Asambleas celebradas** son dos bloques distintos: puedes ocultar uno y dejar el otro.
 
 Con **Pedir documentación** desactivado, la web no admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.
 

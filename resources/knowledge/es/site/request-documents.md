@@ -5,7 +5,7 @@ summary: Pide un documento que no está en el portal y lee la respuesta de la ju
 category: membership
 audience: site
 order: 130
-keywords: [pedir documentación, solicitar documento, solicitud, petición, acceso a la documentación, derecho de acceso, pedir un acta, pedir las cuentas, ver las cuentas, respuesta de la junta, atendida, rechazada, pendiente]
+keywords: [pedir documentación, solicitar documento, solicitud, petición, acceso a la documentación, derecho de acceso, pedir un acta, pedir las cuentas, ver las cuentas, respuesta de la junta, atendida, rechazada, pendiente, mis datos, copia de mis datos, borrar mi cuenta]
 related: [transparency.site.portal, transparency.site.notices]
 conditions:
   association_member: true
@@ -38,6 +38,12 @@ Cuando la junta contesta, te llega un aviso en la campana y por correo, si los t
 El portal no envía ficheros. La junta puede publicar el documento para todos los socios o dártelo por otra vía.
 
 Una solicitud enviada no se puede cambiar ni retirar. Si te equivocas, envía otra. Si no estás de acuerdo con la respuesta, habla con la junta: qué puedes hacer lo dicen los estatutos y la ley.
+
+## Qué pasa con tus solicitudes
+
+- Si se borran los datos de tu cuenta, se borran también tus solicitudes y sus respuestas.
+- Si la web te ofrece descargar una copia de tus datos, en ella sale cada solicitud: qué pediste, para qué, cuándo, su estado y la respuesta. No dice qué persona de la junta contestó.
+- Si eres tú quien contesta solicitudes en la junta, tu copia solo dice el resultado y la fecha de cada una, nunca quién la hizo ni qué pedía.
 
 ## Si algo no sale bien
 

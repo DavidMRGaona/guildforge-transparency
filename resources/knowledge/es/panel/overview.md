@@ -7,7 +7,7 @@ audience: panel
 order: 110
 featured: true
 keywords: [transparencia, portal, portal de transparencia, junta directiva, socios, documentación, derecho de información, ley de asociaciones, ley orgánica 1/2002, artículo 21, artículo 14, permiso, permisos, quién puede, primeros pasos, empezar, introducción, cómo funciona, configurar]
-related: [transparency.panel.documents, transparency.panel.rules, transparency.panel.settings, transparency.panel.member-notices, core.panel.roles-and-permissions, core.panel.menu]
+related: [transparency.panel.documents, transparency.panel.rules, transparency.panel.assemblies, transparency.panel.settings, transparency.panel.member-notices, core.panel.roles-and-permissions, core.panel.menu]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
@@ -25,6 +25,7 @@ Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparenc
 | **Presentación** | En los ajustes |
 | **Normas de la asociación** | **Normas de la asociación** |
 | **Próxima asamblea** | **Asambleas** |
+| **Asambleas celebradas** | **Asambleas**, y sus actas en **Transparencia** |
 | **Datos de la asociación** | En los ajustes y en **Páginas legales** |
 | **Junta directiva** | **Junta directiva** |
 | **Socios en cifras** | Se calcula solo |
@@ -57,7 +58,7 @@ Dalo solo a los cargos de la junta que vayan a llevar el portal:
 2. Pega el texto de los estatutos y de las normas de régimen interno, y márcalos como vigentes.
 3. Añade los cargos de la junta directiva.
 4. Sube las actas, las cuentas y los demás documentos, y publícalos.
-5. Apunta la próxima asamblea, si ya tiene fecha.
+5. Apunta la próxima asamblea, si ya tiene fecha. Si queréis que los socios vean las anteriores, apúntalas también, en **Celebrada**.
 
 > [!TIP]
 > Al cargar documentos antiguos, marca **Publicar sin avisar a los socios** al publicar cada uno. Así no les llegan avisos de cosas que no son nuevas.

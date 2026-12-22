@@ -1,12 +1,12 @@
 ---
 id: transparency.site.portal
 title: El portal de transparencia
-summary: Qué documentación de la asociación puedes consultar como socio y cómo añadir la próxima asamblea a tu calendario.
+summary: Qué documentación de la asociación puedes consultar como socio, cómo añadir la próxima asamblea a tu calendario y dónde están las actas.
 category: membership
 audience: site
 order: 110
 featured: true
-keywords: [transparencia, portal, portal de transparencia, documentación, documentos, actas, cuentas, presupuesto, memoria, junta directiva, quién es la junta, subvenciones, asamblea, próxima asamblea, orden del día, convocatoria, calendario, añadir al calendario, google calendar, outlook, ics, número de socios]
+keywords: [transparencia, portal, portal de transparencia, documentación, documentos, actas, cuentas, presupuesto, memoria, junta directiva, quién es la junta, subvenciones, asamblea, próxima asamblea, asambleas celebradas, asambleas anteriores, acta de la asamblea, orden del día, convocatoria, calendario, añadir al calendario, google calendar, outlook, ics, número de socios]
 related: [transparency.site.rules, transparency.site.request-documents, transparency.site.notices]
 conditions:
   association_member: true
@@ -17,6 +17,7 @@ El portal de transparencia reúne la información de la asociación que la junta
 
 - **Normas de la asociación**: los estatutos y las normas de régimen interno, con un buscador.
 - **Próxima asamblea**: cuándo y dónde es, su orden del día y cómo añadirla a tu calendario.
+- **Asambleas celebradas**: las anteriores, con sus actas.
 - **Datos de la asociación**: su denominación, su CIF, su registro, su domicilio y sus fines.
 - **Junta directiva**: quién ocupa cada cargo y desde cuándo.
 - **Socios en cifras**: cuántos socios sois y las cuotas vigentes.
@@ -32,6 +33,12 @@ En **Documentos**, pulsa su título. Un PDF se abre en el navegador; una hoja de
 
 Las actas dicen si ya están aprobadas. Una **Pendiente de aprobación** todavía puede corregirse.
 
+## Ver una asamblea anterior y su acta
+
+En **Asambleas celebradas** está abierta la última. Para ver otra, pulsa su año en **Asambleas anteriores**.
+
+De cada una puedes leer la fecha, el lugar, el orden del día y la convocatoria, y abrir sus actas. Si pone «El acta todavía no está disponible», la junta aún no la ha publicado. Las actas están también en **Documentos**.
+
 ## Añadir la asamblea a tu calendario
 
 1. En **Próxima asamblea**, pulsa **Añadir al calendario**.
@@ -40,6 +47,12 @@ Las actas dicen si ya están aprobadas. Una **Pendiente de aprobación** todaví
 
 > [!IMPORTANT]
 > Tu calendario no se entera de los cambios. Si cambia la fecha o el lugar, vuelve a añadirla y borra la anterior si te queda repetida. Si se desconvoca, bórrala tú. Los avisos de la web sí te cuentan esos cambios, mientras los tengas activados.
+
+## Si tienes un cargo en la junta
+
+El portal muestra a los socios tu nombre y tu cargo mientras lo ocupas. Si se borra tu cuenta de la web, tu nombre no desaparece enseguida: se conserva mientras sigas en el cargo y, cuando lo dejes, durante un plazo que elige la asociación. Después se borra solo, y del cargo quedan sus fechas.
+
+Si la web te ofrece descargar una copia de tus datos, en ella salen los cargos enlazados a tu cuenta, con el nombre publicado y sus fechas.
 
 ## Si algo no sale bien
 
