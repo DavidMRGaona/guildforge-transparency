@@ -95,18 +95,18 @@ final class BoardMemberModel extends Model
     protected function changesWhatMembersRead(): bool
     {
         $today = resolve(TimezoneServiceInterface::class)->today()->format('Y-m-d');
-        $shown = self::isInForce($this->starts_on, $this->ends_on, $today);
+        $shown = $this->isInForce($this->starts_on, $this->ends_on, $today);
 
         // Coming back once its end is corrected, or leaving by one written late. An end still to
         // come, the account linked and anything of a past position are the panel's
-        if ($shown !== ($this->exists && self::isInForce($this->getOriginal('starts_on'), $this->getOriginal('ends_on'), $today))) {
+        if ($shown !== ($this->exists && $this->isInForce($this->getOriginal('starts_on'), $this->getOriginal('ends_on'), $today))) {
             return true;
         }
 
         return $shown && $this->isDirty(['position', 'display_name', 'starts_on']);
     }
 
-    private static function isInForce(?DateTimeInterface $startsOn, ?DateTimeInterface $endsOn, string $day): bool
+    private function isInForce(?DateTimeInterface $startsOn, ?DateTimeInterface $endsOn, string $day): bool
     {
         return $startsOn instanceof DateTimeInterface
             && $startsOn->format('Y-m-d') <= $day

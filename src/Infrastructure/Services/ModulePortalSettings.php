@@ -82,13 +82,13 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
         $expected = $read?->toSettings();
 
         if ($expected !== null) {
-            $wanted = self::changes($wanted, $expected);
+            $wanted = $this->changes($wanted, $expected);
         }
 
         return $wanted !== [] && DB::transaction(function () use ($wanted, $expected): bool {
             $row = $this->storedForUpdate();
             $current = PortalSettingsDTO::fromSettings($row)->toSettings();
-            $changes = self::changes($wanted, $current);
+            $changes = $this->changes($wanted, $current);
 
             // Somebody else already saved the same value: nothing to refuse, nothing to write
             $conflicts = $expected === null ? [] : array_keys(array_filter(
@@ -117,7 +117,7 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
      * @param  array<string, bool|string|null>  $from
      * @return array<string, bool|string|null>
      */
-    private static function changes(array $settings, array $from): array
+    private function changes(array $settings, array $from): array
     {
         return array_filter($settings, static fn (bool|string|null $value, string $key): bool => $value !== $from[$key], ARRAY_FILTER_USE_BOTH);
     }

@@ -41,6 +41,9 @@ final class TransparencySettingsPageTest extends ModuleTestCase
 
     protected bool $autoEnableModule = true;
 
+    /** Whether reading the module's settings row fails */
+    private bool $broken = false;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -256,9 +259,9 @@ final class TransparencySettingsPageTest extends ModuleTestCase
     {
         $this->actingAsPanelAdmin();
         app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Guardada', hidden: [PortalBlock::Requests]));
-        $broken = true;
-        DB::connection()->beforeExecuting(static function (string $query, array $bindings) use (&$broken): void {
-            if ($broken && str_starts_with($query, 'select') && in_array('module_settings:transparency', $bindings, true)) {
+        $this->broken = true;
+        DB::connection()->beforeExecuting(function (string $query, array $bindings): void {
+            if ($this->broken && str_starts_with($query, 'select') && in_array('module_settings:transparency', $bindings, true)) {
                 throw new RuntimeException('Connection lost');
             }
         });
@@ -270,7 +273,7 @@ final class TransparencySettingsPageTest extends ModuleTestCase
             ->assertFormFieldHidden('show_requests')
             ->assertDontSee(__('common.save'));
 
-        $broken = false;
+        $this->broken = false;
         $page->call('save')->assertNotified(__('transparency::messages.settings.unreadable.heading'));
 
         $settings = app(PortalSettingsInterface::class);
