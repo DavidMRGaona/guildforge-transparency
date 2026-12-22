@@ -625,19 +625,19 @@ return [
         'silent' => [
             'publish' => [
                 'label' => 'Publish without telling the members',
-                'helper' => 'Members get a notice about ten minutes after something is published for the first time. With the box ticked nobody gets one, not later either.',
+                'helper' => 'When something is published for the first time, members get a notice about ten minutes after the last publication and, with several in a row, an hour after the first one at most. With the box ticked nobody gets a notice of this, not later either.',
             ],
             'assembly' => [
                 'label' => 'Save without telling the members',
-                'helper' => 'When an assembly is called or its date, its time, its place or the link to attend online changes, members get a notice about ten minutes after the last change. With the box ticked these changes start no new notice, but if a notice is already waiting, it goes out all the same and includes them. It does not replace the call the statutes require.',
+                'helper' => 'When an assembly is called or its date, its time, its place or the link to attend online changes, members get a notice about ten minutes after the last change, or at once if it starts before that. With the box ticked these changes start no new notice, but if a notice is already waiting, it goes out all the same and includes them. It does not replace the call the statutes require.',
             ],
             'cancel' => [
                 'label' => 'Cancel without telling the members',
-                'helper' => 'With the box unticked, if members already got the notice of the call, they get another one saying that it will not be held.',
+                'helper' => 'With the box unticked, members get a notice saying that it will not be held, even if it was called without telling them. If the notice of the call had not gone out yet, they get none.',
             ],
             'delete' => [
                 'label' => 'Delete without telling the members',
-                'helper' => 'With the box unticked, if members already got the notice of the call, they get another one saying that it will not be held.',
+                'helper' => 'With the box unticked, members get a notice saying that it will not be held, even if it was called without telling them. If the notice of the call had not gone out yet, they get none.',
             ],
         ],
         'greeting' => 'Hello, :name',

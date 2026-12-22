@@ -207,15 +207,26 @@ final class MemberNoticesPanelTest extends ModuleTestCase
      */
     public function test_the_boxes_say_what_they_do_not_stop_and_what_changes_are_told(): void
     {
-        foreach (['es' => ['ya hay un aviso esperando', 'enlace para asistir en línea'], 'en' => ['a notice is already waiting', 'link to attend online']] as $locale => [$waiting, $link]) {
+        foreach ([
+            'es' => ['ya hay un aviso esperando', 'enlace para asistir en línea', 'al momento', 'un aviso de esto', 'una hora', 'también si se convocó sin avisar'],
+            'en' => ['a notice is already waiting', 'link to attend online', 'at once', 'a notice of this', 'an hour', 'even if it was called without telling them'],
+        ] as $locale => [$waiting, $link, $atOnce, $thisOne, $anHour, $calledSilently]) {
             $text = static fn (string $key): string => (string) __('transparency::messages.notices.'.$key, [], $locale);
 
             $this->assertStringContainsString($waiting, $text('silent.assembly.helper'));
             $this->assertStringContainsString($link, $text('silent.assembly.helper'));
             $this->assertStringContainsString($link, $text('categories.assemblies.description'));
 
+            $this->assertStringContainsString($atOnce, $text('silent.assembly.helper'));
+            $this->assertStringContainsString($thisOne, $text('silent.publish.helper'));
+            $this->assertStringContainsString($anHour, $text('silent.publish.helper'));
+
             foreach (['publish', 'cancel', 'delete'] as $box) {
                 $this->assertStringNotContainsString($waiting, $text('silent.'.$box.'.helper'));
+            }
+
+            foreach (['cancel', 'delete'] as $box) {
+                $this->assertStringContainsString($calledSilently, $text('silent.'.$box.'.helper'));
             }
         }
     }

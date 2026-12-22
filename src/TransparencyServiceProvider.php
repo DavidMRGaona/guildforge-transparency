@@ -301,12 +301,15 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Members ask for documents and whoever manages the portal answers them. It only decides who
-     * sees the switches: a former member is still told of the answer to what they asked.
+     * Members ask for documents and whoever manages the portal answers them. Somebody who asked and
+     * is no longer a member is still told of the answer, so they keep the switch too: without it the
+     * link of that mail to unsubscribe would not work.
      */
     private function asksOrAnswers(object $user): bool
     {
-        return app(AuthorizationServiceInterface::class)->can($user, TransparencyPermissions::MANAGE) || $this->isMember($user);
+        return $this->isMember($user)
+            || app(AuthorizationServiceInterface::class)->can($user, TransparencyPermissions::MANAGE)
+            || ($user instanceof UserModel && app(DocumentRequestServiceInterface::class)->hasAsked($user->id));
     }
 
     private static function counted(Limit $limit): Limit

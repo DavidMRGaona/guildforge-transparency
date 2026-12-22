@@ -8,6 +8,7 @@ use App\Application\Impersonation\Services\ImpersonationContextInterface;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\SiteNotifications\Services\SiteNotificationServiceInterface;
 use Closure;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -108,15 +109,16 @@ final class AssemblyNotices implements AssemblyNoticesInterface
      */
     private function wait(AssemblyNoticeModel $notice, AssemblyNews $news): void
     {
-        $dueAt = now()->startOfSecond()->addMinutes(NoticeWait::MINUTES);
-
-        if ($news->isUrgentBy($dueAt)) {
-            $dueAt = now()->startOfSecond();
-        }
-
+        $end = $this->endOfWait();
+        $dueAt = $news->isUrgentBy($end) ? now()->startOfSecond() : $end;
         $waitId = (string) Str::uuid7();
         $notice->update(['wait_id' => $waitId, 'due_at' => $dueAt]);
         $this->queue->afterCommit(new SendAssemblyNoticeJob($notice->assembly_id, $waitId), $dueAt);
+    }
+
+    private function endOfWait(): Carbon
+    {
+        return now()->startOfSecond()->addMinutes(NoticeWait::MINUTES);
     }
 
     private function takeAsTold(AssemblyNoticeModel $notice, ?AssemblyPlan $now): void
@@ -129,7 +131,18 @@ final class AssemblyNotices implements AssemblyNoticesInterface
         // A call or a change already waiting is still told, with this edit in it
         $waits = $notice->wait_id !== null && $now?->status === AssemblyStatus::Called;
 
-        if ($now instanceof AssemblyPlan && ! $waits && $now->status !== AssemblyStatus::Held) {
+        if ($waits) {
+            $news = AssemblyNews::between($notice, $now);
+
+            // At its own time, unless the edit leaves no time for it: then at once, as any other
+            if ($news?->isUrgentBy($this->endOfWait()) === true) {
+                $this->wait($notice, $news);
+            }
+
+            return;
+        }
+
+        if ($now instanceof AssemblyPlan && $now->status !== AssemblyStatus::Held) {
             $notice->announce($now);
             $notice->save();
         }

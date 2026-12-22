@@ -201,6 +201,15 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         yield 'rejecting' => [DocumentRequestResource::REJECT_ACTION];
     }
 
+    public function test_the_dialog_says_it_is_for_good_in_english_too(): void
+    {
+        foreach (['close_description', 'confirmation'] as $key) {
+            $text = (string) __('transparency::messages.requests.panel.actions.'.$key, [], 'en');
+
+            $this->assertStringContainsString('the answer cannot be changed nor the request opened again', $text);
+        }
+    }
+
     public function test_rejecting_closes_it_with_the_reason(): void
     {
         Notification::fake();

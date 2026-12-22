@@ -282,6 +282,53 @@ final class AssemblyNoticesTest extends ModuleTestCase
         $this->assertStringContainsString('Biblioteca', (string) $this->bodyOf($this->notices()[0]));
     }
 
+    /**
+     * The call would go out at 10:10. Brought forward silently to 10:05 it would be past by then and
+     * nobody would ever hear of it, so what was waiting goes out at once.
+     */
+    public function test_a_silent_edit_that_brings_the_assembly_before_the_waiting_notice_sends_it_at_once(): void
+    {
+        $assembly = $this->assembly();
+        $this->after(2);
+
+        $this->silently(fn (): bool => $assembly->update(['held_at' => '2027-02-01 10:05:00']));
+        $this->after(0);
+
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+        $this->after(120);
+        $this->assertCount(1, $this->told());
+    }
+
+    /** With nothing waiting it stays silent, however soon it starts */
+    public function test_a_silent_edit_with_nothing_waiting_is_never_told_even_when_it_starts_soon(): void
+    {
+        $assembly = $this->assemblyMembersKnow();
+
+        $this->silently(fn (): bool => $assembly->update(['held_at' => '2027-02-01 10:15:00']));
+        $this->after(120);
+
+        $this->assertSame([AssemblyNoticeKind::Called], $this->told());
+    }
+
+    /**
+     * Called silently counts as known: cancelling or deleting it with the box unticked is told,
+     * though nobody got a notice of the call. One whose call was still waiting is not.
+     */
+    public function test_one_called_silently_is_told_when_it_is_cancelled_or_deleted_and_one_still_waiting_is_not(): void
+    {
+        $cancelled = $this->silently(fn (): AssemblyModel => $this->assembly());
+        $deleted = $this->silently(fn (): AssemblyModel => $this->assembly());
+        $waiting = $this->assembly();
+
+        $cancelled->update(['status' => AssemblyStatus::Cancelled]);
+        $deleted->delete();
+        $waiting->update(['status' => AssemblyStatus::Cancelled]);
+        $this->after(10);
+
+        $this->assertSame([AssemblyNoticeKind::Cancelled, AssemblyNoticeKind::Cancelled], $this->told());
+        $this->assertEqualsCanonicalizing([$cancelled->id, $deleted->id], array_map(static fn (AssemblyNotification $notice): string => $notice->assemblyId, $this->notices()));
+    }
+
     public function test_cancelling_or_deleting_silently_says_nothing_even_with_a_change_waiting(): void
     {
         $cancelled = $this->assemblyMembersKnow();

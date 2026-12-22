@@ -32,7 +32,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVis
  * @property list<string> $agenda
  * @property string|null $notice_document_id
  * @property AssemblyStatus $status
- * @property int $schedule_sequence changes of date, time or place so far (iCalendar's SEQUENCE)
+ * @property int $schedule_sequence changes of date, time, place or link so far (iCalendar's SEQUENCE)
  * @property Carbon|null $visible_changed_at when what members read of it last changed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -78,7 +78,7 @@ final class AssemblyModel extends Model
     }
 
     /**
-     * Every change of date, time or place raises the sequence in the same save (iCalendar's SEQUENCE,
+     * Every change of date, time, place or link raises the sequence in the same save (iCalendar's SEQUENCE,
      * as the core's events do, core#1027), so a calendar importing the file again updates its copy.
      */
     protected static function booted(): void

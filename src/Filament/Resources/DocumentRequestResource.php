@@ -219,8 +219,9 @@ final class DocumentRequestResource extends BaseResource
     }
 
     /**
-     * Closing needs the written answer and, since it is for good, a ticked box. Only a pending request shows it; of two people closing the
-     * same one, the service lets the first win and the other is told.
+     * Closing needs the written answer and, since it is for good, a ticked box. Only a pending
+     * request shows it; of two people closing the same one, the service lets the first win and the
+     * other is told.
      */
     private static function closeAction(string $name, RequestStatus $outcome, string $icon, string $color): Action
     {

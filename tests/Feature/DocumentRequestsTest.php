@@ -9,6 +9,7 @@ use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Impersonation\Services\ImpersonationServiceInterface;
 use App\Application\Mail\Services\MailCategoryRegistryInterface;
 use App\Application\Mail\Services\MailPreferenceServiceInterface;
+use App\Application\Mail\Services\MailUnsubscribeLinksInterface;
 use App\Application\Services\UserServiceInterface;
 use App\Application\SiteNotifications\Services\SiteNotificationServiceInterface;
 use App\Domain\Impersonation\Enums\ImpersonationMode;
@@ -426,8 +427,8 @@ final class DocumentRequestsTest extends ModuleTestCase
     }
 
     /**
-     * Members ask and the board answers: nobody else has any use for the switch. Managing the portal
-     * is enough, without being a member.
+     * Members ask and the board answers: nobody else has any use for the switch, but whoever asked
+     * while a member. Managing the portal is enough, without being a member.
      */
     public function test_only_members_and_whoever_manages_the_portal_see_the_switch(): void
     {
@@ -440,22 +441,30 @@ final class DocumentRequestsTest extends ModuleTestCase
     }
 
     /**
-     * Who sees the switch decides nothing about what is sent: somebody who asked while a member and
-     * no longer is one is still told of the answer, in the bell and by mail.
+     * Somebody who asked while a member and no longer is one is still told of the answer, in the bell
+     * and by mail, and the link of that mail still turns it off: it only works for whoever sees the
+     * switch.
      */
-    public function test_a_former_member_is_still_told_of_the_answer_to_their_request(): void
+    public function test_a_former_member_is_told_of_the_answer_and_can_unsubscribe_from_the_mail(): void
     {
         $member = $this->member();
         $manager = $this->manager();
         $request = $this->pending($member, 'Cuentas 2024');
         app(AuthorizationServiceInterface::class)->removeRole($member, AssociationMembershipServiceInterface::DEFAULT_ROLE);
-        $this->assertFalse($this->seesTheSwitch($member->refresh()));
+        $this->assertTrue($this->seesTheSwitch($member->refresh()));
         Event::fake([MessageSent::class]);
 
         $this->assertTrue(app(DocumentRequestServiceInterface::class)->close($request->id, $manager->id, RequestStatus::Granted, 'Hecho.'));
 
         $this->assertDatabaseHas('site_notifications', ['user_id' => $member->id, 'category' => TransparencyServiceProvider::MAIL_REQUESTS]);
         Event::assertDispatched(MessageSent::class, static fn (MessageSent $event): bool => $event->message->getTo()[0]->getAddress() === $member->email);
+
+        $links = app(MailUnsubscribeLinksInterface::class);
+        $this->get($links->unsubscribeUrl($member->id, TransparencyServiceProvider::MAIL_REQUESTS))->assertOk();
+        $this->post($links->oneClickUrl($member->id, TransparencyServiceProvider::MAIL_REQUESTS))->assertSuccessful();
+        $category = app(MailCategoryRegistryInterface::class)->find(TransparencyServiceProvider::MAIL_REQUESTS);
+        $this->assertNotNull($category);
+        $this->assertFalse(app(MailPreferenceServiceInterface::class)->receives($member, $category));
     }
 
     private function seesTheSwitch(UserModel $user): bool
