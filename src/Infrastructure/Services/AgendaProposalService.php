@@ -139,6 +139,11 @@ final readonly class AgendaProposalService implements AgendaProposalServiceInter
             ->all());
     }
 
+    public function hasProposed(string $userId): bool
+    {
+        return AgendaProposalModel::query()->where('user_id', $userId)->exists();
+    }
+
     public function pendingCount(): int
     {
         return AgendaProposalModel::query()->where('status', ProposalStatus::Pending->value)->count();

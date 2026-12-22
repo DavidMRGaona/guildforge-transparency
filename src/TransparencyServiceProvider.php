@@ -300,6 +300,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
                 section: 'transparency::messages.requests.mail_category.section',
                 label: 'transparency::messages.requests.mail_category.label',
                 description: 'transparency::messages.requests.mail_category.description',
+                audience: $this->asksOrAnswers(...),
                 icon: 'clipboard-list',
                 site: true,
             ),
@@ -339,14 +340,27 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Members propose items and whoever manages the portal answers them. While the portal takes none
-     * and nobody has sent any there is nothing to be told of, so no switch. It only decides who sees
-     * it: a former member is still told of the answer to theirs.
+     * Members ask for documents and whoever manages the portal answers them. Somebody who asked and
+     * is no longer a member is still told of the answer, so they keep the switch too: without it the
+     * link of that mail to unsubscribe would not work.
+     */
+    private function asksOrAnswers(object $user): bool
+    {
+        return $this->isMember($user)
+            || app(AuthorizationServiceInterface::class)->can($user, TransparencyPermissions::MANAGE)
+            || ($user instanceof UserModel && app(DocumentRequestServiceInterface::class)->hasAsked($user->id));
+    }
+
+    /**
+     * Whoever manages the portal answers proposals and members make them, while they are taken: on a
+     * site that takes none, members have nothing to be told of. Whoever ever proposed something keeps
+     * the switch whatever changes since, or the link of that mail to unsubscribe would not work.
      */
     private function proposesOrAnswers(object $user): bool
     {
-        return (app(PortalSettingsInterface::class)->takesAgendaProposals() || AgendaProposalModel::query()->exists())
-            && (app(AuthorizationServiceInterface::class)->can($user, TransparencyPermissions::MANAGE) || $this->isMember($user));
+        return app(AuthorizationServiceInterface::class)->can($user, TransparencyPermissions::MANAGE)
+            || (app(PortalSettingsInterface::class)->takesAgendaProposals() && $this->isMember($user))
+            || ($user instanceof UserModel && app(AgendaProposalServiceInterface::class)->hasProposed($user->id));
     }
 
     /**

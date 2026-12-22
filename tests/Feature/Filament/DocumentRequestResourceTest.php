@@ -24,6 +24,7 @@ use Modules\Transparency\Notifications\DocumentRequestClosedNotification;
 use Modules\Transparency\Policies\DocumentRequestPolicy;
 use Modules\Transparency\Tests\Support\BuildsMembers;
 use Modules\Transparency\TransparencyServiceProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Filament\AssertsGlobalSearchConvention;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
@@ -150,12 +151,12 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         $this->actingAs($manager);
 
         Livewire::test(ListDocumentRequests::class)
-            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => ''])
+            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => '', 'confirmation' => true])
             ->assertHasTableActionErrors(['response' => 'required']);
         $this->assertSame(RequestStatus::Pending, $record->refresh()->status);
 
         Livewire::test(ListDocumentRequests::class)
-            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => 'Publicada en el portal.'])
+            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => 'Publicada en el portal.', 'confirmation' => true])
             ->assertHasNoTableActionErrors();
 
         $record->refresh();
@@ -165,6 +166,50 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         Notification::assertSentTo($member, DocumentRequestClosedNotification::class);
     }
 
+    /**
+     * An answer is for good: the dialog says so and asks for a ticked box, checked on the server.
+     */
+    #[DataProvider('closingActions')]
+    public function test_closing_says_it_cannot_be_undone_and_asks_for_the_box(string $action): void
+    {
+        Notification::fake();
+        $record = $this->request($member = $this->member());
+        $this->actingAs($this->manager());
+
+        $list = Livewire::test(ListDocumentRequests::class)->mountTableAction($action, $record)->instance();
+        $this->assertInstanceOf(ListDocumentRequests::class, $list);
+        $description = $list->getMountedAction()?->getModalDescription();
+        $this->assertIsString($description);
+        $this->assertStringContainsString('no se puede cambiar', $description);
+
+        foreach ([[], ['confirmation' => false]] as $unticked) {
+            Livewire::test(ListDocumentRequests::class)
+                ->callTableAction($action, $record, ['response' => 'Hecho.', ...$unticked])
+                ->assertHasTableActionErrors(['confirmation' => 'accepted']);
+        }
+
+        $this->assertSame(RequestStatus::Pending, $record->refresh()->status);
+        Notification::assertNotSentTo($member, DocumentRequestClosedNotification::class);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function closingActions(): iterable
+    {
+        yield 'granting' => [DocumentRequestResource::GRANT_ACTION];
+        yield 'rejecting' => [DocumentRequestResource::REJECT_ACTION];
+    }
+
+    public function test_the_dialog_says_it_is_for_good_in_english_too(): void
+    {
+        foreach (['close_description', 'confirmation'] as $key) {
+            $text = (string) __('transparency::messages.requests.panel.actions.'.$key, [], 'en');
+
+            $this->assertStringContainsString('the answer cannot be changed nor the request opened again', $text);
+        }
+    }
+
     public function test_rejecting_closes_it_with_the_reason(): void
     {
         Notification::fake();
@@ -172,7 +217,7 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         $this->actingAs($this->manager());
 
         Livewire::test(ListDocumentRequests::class)
-            ->callTableAction(DocumentRequestResource::REJECT_ACTION, $record, ['response' => 'Contiene datos personales.'])
+            ->callTableAction(DocumentRequestResource::REJECT_ACTION, $record, ['response' => 'Contiene datos personales.', 'confirmation' => true])
             ->assertHasNoTableActionErrors();
 
         $this->assertSame(RequestStatus::Rejected, $record->refresh()->status);
@@ -232,7 +277,7 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         app(ImpersonationContext::class)->activate(UserModel::factory()->admin()->create(), $manager, ImpersonationMode::ReadOnly, 'log-id');
 
         Livewire::test(ListDocumentRequests::class)
-            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => 'Hecho.']);
+            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => 'Hecho.', 'confirmation' => true]);
 
         $this->assertSame(RequestStatus::Pending, $record->refresh()->status);
     }
@@ -243,7 +288,7 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         $this->actingAs($this->manager());
 
         Livewire::test(ListDocumentRequests::class)
-            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => "\u{202E}\u{0007}\u{200F}"])
+            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => "\u{202E}\u{0007}\u{200F}", 'confirmation' => true])
             ->assertHasTableActionErrors(['response']);
 
         $this->assertSame(RequestStatus::Pending, $record->refresh()->status);
@@ -279,7 +324,7 @@ final class DocumentRequestResourceTest extends ModuleTestCase
         $this->app->instance(DocumentRequestServiceInterface::class, $service);
 
         Livewire::test(ListDocumentRequests::class)
-            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => 'Hecho.'])
+            ->callTableAction(DocumentRequestResource::GRANT_ACTION, $record, ['response' => 'Hecho.', 'confirmation' => true])
             ->assertNotified(__('transparency::messages.requests.panel.actions.gone'));
     }
 }

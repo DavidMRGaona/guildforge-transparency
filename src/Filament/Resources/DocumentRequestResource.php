@@ -11,6 +11,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -218,8 +219,9 @@ final class DocumentRequestResource extends BaseResource
     }
 
     /**
-     * Closing needs the written answer. Only a pending request shows it; of two people closing the
-     * same one, the service lets the first win and the other is told.
+     * Closing needs the written answer and, since it is for good, a ticked box. Only a pending
+     * request shows it; of two people closing the same one, the service lets the first win and the
+     * other is told.
      */
     private static function closeAction(string $name, RequestStatus $outcome, string $icon, string $color): Action
     {
@@ -248,6 +250,10 @@ final class DocumentRequestResource extends BaseResource
                             }
                         },
                     ]),
+                Checkbox::make('confirmation')
+                    ->label(self::text('actions.confirmation'))
+                    ->accepted()
+                    ->required(),
             ])
             ->action(static function (DocumentRequestModel $record, array $data) use ($outcome): void {
                 abort_unless(Gate::allows('close', $record), 403);

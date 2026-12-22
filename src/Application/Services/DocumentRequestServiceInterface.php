@@ -36,5 +36,8 @@ interface DocumentRequestServiceInterface
      */
     public function ownRequests(string $userId): array;
 
+    /** Whether the account has ever asked for a document, answered or not, member now or not */
+    public function hasAsked(string $userId): bool;
+
     public function pendingCount(): int;
 }

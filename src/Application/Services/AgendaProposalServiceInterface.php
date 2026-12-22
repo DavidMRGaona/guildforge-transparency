@@ -44,5 +44,8 @@ interface AgendaProposalServiceInterface
      */
     public function ownProposals(string $userId): array;
 
+    /** Whether the account has ever proposed something, answered or not, member now or not */
+    public function hasProposed(string $userId): bool;
+
     public function pendingCount(): int;
 }
