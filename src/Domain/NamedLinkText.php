@@ -10,12 +10,14 @@ use App\Domain\Text\LinkedPlainText;
 /**
  * A plain text of the portal whose links may have a name, `[las bases](/ayuda/bases)`, cut into the
  * same lines of text and links as LinkedPlainText, which reads everything else. It is the only format
- * taken: never HTML. A link leads to an `https` address or a path of this site; anything else between
- * those brackets stays text, as it was written.
+ * taken: never HTML. A link leads to an `https` address or a path of this site. Anything else between
+ * those brackets is read as if there were no links with a name: the text as it was written, and each
+ * address in it linked to itself, which deceives nobody.
  *
  * A name that reads as an address never leads to another one (`[bank.example](https://evil.example)`
  * would pass for the bank). It is judged as the line shows it, with whatever is written next to it, so
- * a link cannot complete an address begun outside its name either.
+ * a link cannot complete an address begun outside its name either. A path stays in this site: there,
+ * only a scheme or a `www.` make an address, and a word next to a full stop is just that.
  */
 final class NamedLinkText
 {
@@ -28,10 +30,16 @@ final class NamedLinkText
     private const string HOST_PATTERN = '/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/iD';
 
     /**
-     * What reads as an address: anything after a scheme, or a domain, with letters and dots of any
-     * alphabet, since the ones that only look like the plain ones are the ones to catch.
+     * What reads as an address: anything after a scheme, a domain, or four numbers with dots. Letters
+     * of any alphabet, since the ones that only look like the plain ones are the ones to catch.
      */
-    private const string ADDRESS_PATTERN = '~(?:\p{L}[\p{L}\p{N}+.-]*:[/\\\\]{2,}(?<after>[^\s/?#\\\\,;()<>"\']*)|(?<![\p{L}\p{N}\p{M}_-])(?<domain>(?:[\p{L}\p{N}\p{M}_-]++[.\x{2024}\x{3002}\x{FE52}\x{FF0E}\x{FF61}])+\p{L}[\p{L}\p{N}\p{M}-]+(?::\d+)?))(?<rest>[/?#\\\\]\S*)?~u';
+    private const string ADDRESS_PATTERN = '~(?:\p{L}[\p{L}\p{N}+.-]*:[/\\\\]{2,}(?<after>[^\s/?#\\\\,;()<>"\']*)|(?<![\p{L}\p{N}\p{M}_-])(?<domain>(?:(?:[\p{L}\p{N}\p{M}_-]++\.)+\p{M}*\p{L}[\p{L}\p{N}\p{M}-]+|(?:\p{N}{1,3}\.){3}\p{N}{1,3}(?![\p{L}\p{N}]))(?::\p{N}+)?))(?<rest>[/?#\\\\]\S*)?~u';
+
+    /** Characters that look like a full stop, in other alphabets or as other signs */
+    private const string DOTS_PATTERN = '/[\x{0660}\x{06D4}\x{06F0}\x{0701}\x{0702}\x{2024}\x{2027}\x{3002}\x{A4F8}\x{A60E}\x{FE12}\x{FE52}\x{FF0E}\x{FF61}\x{10A50}\x{1D16D}]/u';
+
+    /** Blanks so narrow that the words at their sides read as one */
+    private const string NARROW_BLANKS_PATTERN = '/[\x{2005}\x{2006}\x{2008}-\x{200A}\x{202F}\x{205F}]+/u';
 
     /** Files are not domains: none of these is a top-level one */
     private const string FILE_PATTERN = '/\.(?:pdf|docx?|odt|ods|xlsx?|csv|txt|jpe?g|png)$/iD';
@@ -108,27 +116,34 @@ final class NamedLinkText
             $name = trim($match['name'][0]);
             $url = VisibleText::isIn($name) ? self::target(substr($match['target'][0], 1, -1)) : null;
 
-            $shown .= self::plain(substr($line, $offset, $position - $offset));
+            // What is no link is written, brackets and all, with the text around it
+            if ($url === null) {
+                continue;
+            }
+
+            $shown .= self::seen(substr($line, $offset, $position - $offset));
             $start = strlen($shown);
-            $shown .= self::plain($url === null ? $written : $name);
+            $shown .= self::seen($name);
             $offset = $position + strlen($written);
 
-            $links[] = ['written' => $written, 'position' => $position, 'name' => $name, 'url' => $url, 'start' => $start, 'end' => strlen($shown)];
+            $links[] = ['name' => $name, 'url' => $url, 'position' => $position, 'after' => $offset, 'start' => $start, 'end' => strlen($shown)];
         }
 
-        $shown .= self::plain(substr($line, $offset));
-        $addresses = self::addresses($shown);
+        $addresses = self::addresses($shown.self::seen(substr($line, $offset)));
         $segments = [];
         $offset = 0;
 
         foreach ($links as $link) {
-            $segments = [...$segments, ...self::loose(substr($line, $offset, $link['position'] - $offset), $maxLength)];
-            $offset = $link['position'] + strlen($link['written']);
-            $url = $link['url'];
+            if (self::passesForAnother($link['name'], $link['start'], $link['end'], $link['url'], $addresses)) {
+                continue;
+            }
 
-            $segments[] = $url === null || self::passesForAnother($link['name'], $link['start'], $link['end'], $url, $addresses)
-                ? ['text' => $link['written'], 'href' => null]
-                : ['text' => $link['name'], 'href' => $url];
+            $segments = [
+                ...$segments,
+                ...self::loose(substr($line, $offset, $link['position'] - $offset), $maxLength),
+                ['text' => $link['name'], 'href' => $link['url']],
+            ];
+            $offset = $link['after'];
         }
 
         return self::joined([...$segments, ...self::loose(substr($line, $offset), $maxLength)]);
@@ -149,14 +164,19 @@ final class NamedLinkText
     /**
      * Whether the name, as the line shows it, reads as an address other than the one it leads to.
      *
-     * @param  list<array{start: int, end: int, host: string, rest: string}>  $addresses
+     * @param  list<array{start: int, end: int, host: string, rest: string, explicit: bool}>|null  $addresses  null when the line could not be read
      */
-    private static function passesForAnother(string $name, int $start, int $end, string $url, array $addresses): bool
+    private static function passesForAnother(string $name, int $start, int $end, string $url, ?array $addresses): bool
     {
-        $target = $url[0] === '/' ? null : (self::addresses($url)[0] ?? null);
+        if ($addresses === null) {
+            return true;
+        }
+
+        $ownPath = $url[0] === '/';
+        $target = $ownPath ? null : (self::addresses($url)[0] ?? null);
 
         foreach ($addresses as $address) {
-            if ($address['start'] >= $end || $address['end'] <= $start) {
+            if ($address['start'] >= $end || $address['end'] <= $start || ($ownPath && ! $address['explicit'])) {
                 continue;
             }
 
@@ -166,7 +186,7 @@ final class NamedLinkText
             }
         }
 
-        $name = self::plain($name);
+        $name = self::seen($name);
 
         // A path of the site reads as an address too
         return preg_match('~^/\S*$~uD', $name) === 1 && self::withoutEnd($name) !== self::withoutEnd($url);
@@ -174,13 +194,16 @@ final class NamedLinkText
 
     /**
      * What reads as an address in a text, with its place in bytes. The site is compared without
-     * capitals, `www.` or the usual port, and the page without the punctuation it ends with.
+     * capitals, `www.` or the usual port, and the page without the punctuation it ends with. Null
+     * when the text is too much for the pattern: nothing may be taken for harmless then.
      *
-     * @return list<array{start: int, end: int, host: string, rest: string}>
+     * @return list<array{start: int, end: int, host: string, rest: string, explicit: bool}>|null
      */
-    private static function addresses(string $text): array
+    private static function addresses(string $text): ?array
     {
-        preg_match_all(self::ADDRESS_PATTERN, $text, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
+        if (preg_match_all(self::ADDRESS_PATTERN, $text, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL) === false) {
+            return null;
+        }
 
         $addresses = [];
 
@@ -193,11 +216,15 @@ final class NamedLinkText
                 continue;
             }
 
+            $host = mb_strtolower(self::withoutEnd($domain ?? $match['after'][0] ?? ''));
+
             $addresses[] = [
                 'start' => $start,
                 'end' => $start + strlen((string) $written),
-                'host' => (string) preg_replace('/^www\.|:443$/', '', mb_strtolower(self::withoutEnd($domain ?? $match['after'][0] ?? ''))),
+                'host' => (string) preg_replace('/^www\.|:443$/', '', $host),
                 'rest' => self::withoutEnd($rest),
+                // Written to be an address, not a word next to a full stop
+                'explicit' => $domain === null || str_starts_with($host, 'www.'),
             ];
         }
 
@@ -251,10 +278,10 @@ final class NamedLinkText
         return $text === '' ? $joined : [...$joined, ['text' => $text, 'href' => null]];
     }
 
-    /** Without the format characters nobody sees, which could hide an address in a name */
-    private static function plain(string $text): string
+    /** The text as it reads, to find addresses in it: without what is not drawn, and with every dot alike */
+    private static function seen(string $text): string
     {
-        return (string) preg_replace('/\p{Cf}+/u', '', $text);
+        return (string) preg_replace([self::NARROW_BLANKS_PATTERN, self::DOTS_PATTERN], ['', '.'], VisibleText::withoutUndrawn($text));
     }
 
     private static function withoutEnd(string $address): string

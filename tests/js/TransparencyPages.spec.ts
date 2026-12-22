@@ -41,6 +41,10 @@ describe('Transparency/Index', () => {
                         { text: 'uno', href: '//evil.example' },
                         { text: 'dos', href: '/\\evil.example' },
                         { text: 'tres', href: 'ayuda' },
+                        // The browser drops these, and is left with `//evil.example`
+                        { text: 'cuatro', href: '/\t/evil.example' },
+                        { text: 'cinco', href: '/\n/evil.example' },
+                        { text: 'seis', href: '/\r\\evil.example' },
                     ],
                 ],
                 documents: [],

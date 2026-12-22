@@ -103,16 +103,78 @@ final class NamedLinkTextTest extends TestCase
         yield 'another port' => ['[bank.example](https://bank.example:8443)'];
         yield 'another page of the same site' => ['[https://example.org/a](https://example.org/b)'];
         yield 'a mail address of another site' => ['[hola@example.org](https://evil.example)'];
-        yield 'an address leading to a path of the site' => ['[example.org](/ayuda)'];
+        yield 'a joiner after the dot' => ["[bank.\u{034F}example](https://evil.example)"];
+        yield 'a variation selector after the dot' => ["[bank.\u{FE0F}example](https://evil.example)"];
+        yield 'a reserved character after the dot' => ["[bank.\u{2065}example](https://evil.example)"];
+        yield 'another reserved character after the dot' => ["[bank.\u{FFF0}example](https://evil.example)"];
+        yield 'a reserved character before the dot' => ["[bank\u{2065}.example](https://evil.example)"];
+        yield 'a filler inside the address' => ["[bank\u{3164}.example](https://evil.example)"];
+        yield 'a blank nobody sees' => ["[bank.\u{200A}example](https://evil.example)"];
+        yield 'an accent on the dot' => ["[bank.\u{0323}example](https://evil.example)"];
+        yield 'a hyphenation point' => ["[bank\u{2027}example](https://evil.example)"];
+        yield 'a dot of another alphabet' => ["[bank\u{A4F8}example](https://evil.example)"];
+        yield 'an address in numbers' => ['[192.0.2.10/login](https://evil.example)'];
+        yield 'an address in numbers alone' => ['[entra en 192.0.2.10](https://evil.example)'];
+        yield 'a word next to a full stop, to another site' => ['[1.Estatutos](https://example.org/a)'];
+        yield 'an address leading to a path of the site' => ['[https://example.org](/ayuda)'];
+        yield 'an address with www leading to a path of the site' => ['[www.example.org](/ayuda)'];
         yield 'a path leading to another' => ['[/ayuda](/transparencia)'];
         yield 'a path leading to another site' => ['[/ayuda](https://evil.example/ayuda)'];
     }
 
+    /**
+     * As before there were links with a name: the text as written, and each address linked to itself.
+     */
     #[DataProvider('refusedLinks')]
-    public function test_what_is_not_a_valid_link_stays_as_written(string $written): void
+    public function test_what_is_not_a_valid_link_is_read_as_any_other_text(string $written): void
     {
-        $this->assertSame([[['text' => 'Aquí: '.$written.' fin', 'href' => null]]], NamedLinkText::lines('Aquí: '.$written.' fin', self::MAX));
-        $this->assertSame([[['text' => $written, 'href' => null]]], NamedLinkText::lines($written, self::MAX));
+        foreach ([$written, 'Aquí: '.$written.' fin'] as $text) {
+            $lines = NamedLinkText::lines($text, self::MAX);
+
+            $this->assertSame(LinkedPlainText::lines($text, self::MAX), $lines);
+            foreach ($lines[0] as $segment) {
+                $this->assertContains($segment['href'], [null, $segment['text']]);
+            }
+        }
+    }
+
+    public function test_the_addresses_of_what_is_no_link_with_a_name_still_lead_to_themselves(): void
+    {
+        $this->assertSame([[
+            ['text' => '[bases](', 'href' => null],
+            ['text' => 'http://example.org/a', 'href' => 'http://example.org/a'],
+            ['text' => ') y [www.otra.example](', 'href' => null],
+            ['text' => 'https://example.org', 'href' => 'https://example.org'],
+            ['text' => '), y ', 'href' => null],
+            ['text' => 'el portal', 'href' => '/transparencia'],
+        ]], NamedLinkText::lines('[bases](http://example.org/a) y [www.otra.example](https://example.org), y [el portal](/transparencia)', self::MAX));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function sentencesAboutTheSite(): iterable
+    {
+        yield 'a link right after a full stop' => ['normas.', 'Estatutos', '/transparencia/estatutos', ''];
+        yield 'a word right after the link' => ['', 'estatutos', '/a', '.Gracias'];
+        yield 'a number' => ['', '1.Estatutos', '/a', ''];
+        yield 'an initial' => ['', 'Guía de D.Juan', '/a', ''];
+        yield 'a sentence in the name' => ['', 'Normas de 2026.Texto completo', '/a', ''];
+        yield 'a file' => ['', 'bases.zip', '/a', ''];
+        yield 'four numbers' => ['', 'Punto 3.1.2.4', '/a', ''];
+    }
+
+    #[DataProvider('sentencesAboutTheSite')]
+    public function test_a_word_next_to_a_full_stop_may_lead_to_the_site(string $before, string $name, string $url, string $after): void
+    {
+        $this->assertSame(
+            [array_values(array_filter([
+                ['text' => $before, 'href' => null],
+                ['text' => $name, 'href' => $url],
+                ['text' => $after, 'href' => null],
+            ], static fn (array $segment): bool => $segment['text'] !== ''))],
+            NamedLinkText::lines("{$before}[{$name}]({$url}){$after}", self::MAX),
+        );
     }
 
     /**
@@ -158,20 +220,17 @@ final class NamedLinkTextTest extends TestCase
     {
         foreach ([
             'https://bank.example/[login](https://evil.example)',
+            // Two links that together read as an address
+            '[bank.](https://evil.example)[example](https://evil.example)',
+            'https://bank.example/[login](/a)',
             'bank.example/[login](https://evil.example)',
             'bank.[example](https://evil.example)',
             '[bank](https://evil.example).example',
         ] as $written) {
-            $hrefs = array_column(NamedLinkText::lines($written, self::MAX)[0], 'href');
-
-            $this->assertNotContains('https://evil.example', $hrefs, $written);
+            foreach (NamedLinkText::lines($written, self::MAX)[0] as $segment) {
+                $this->assertContains($segment['href'], [null, $segment['text']], $written);
+            }
         }
-
-        // Two links that together read as an address
-        $this->assertSame(
-            [[['text' => '[bank.](https://evil.example)[example](https://evil.example)', 'href' => null]]],
-            NamedLinkText::lines('[bank.](https://evil.example)[example](https://evil.example)', self::MAX),
-        );
     }
 
     public function test_direction_marks_are_dropped_before_reading_the_link(): void
@@ -234,5 +293,26 @@ final class NamedLinkTextTest extends TestCase
         }
 
         $this->assertLessThan(2.0, (hrtime(true) - $start) / 1e9);
+    }
+
+    public function test_a_long_text_never_lets_a_deceiving_name_through(): void
+    {
+        $deceiving = '[https://bank.example/](https://evil.example)';
+
+        foreach (['a.', 'a', '(', '[', '-', 'https://a.example/', "e\u{0301}", '1.', '[a](/b)', '[a.](https://a.example)'] as $piece) {
+            foreach ([
+                str_repeat($piece, intdiv(self::MAX - 100, mb_strlen($piece))).$deceiving,
+                $deceiving.str_repeat($piece, intdiv(self::MAX - 100, mb_strlen($piece))),
+                '['.str_repeat($piece, intdiv(self::MAX - 100, mb_strlen($piece))).' bank.example](https://evil.example)',
+            ] as $text) {
+                foreach (array_merge(...NamedLinkText::lines($text, self::MAX)) as $segment) {
+                    if (str_contains((string) $segment['href'], 'evil.example')) {
+                        $this->assertSame($segment['text'], $segment['href'], $piece);
+                    }
+                }
+            }
+        }
+
+        $this->addToAssertionCount(1);
     }
 }

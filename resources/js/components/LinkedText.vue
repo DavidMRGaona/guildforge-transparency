@@ -19,8 +19,11 @@ const props = withDefaults(
 );
 
 const WEB_ADDRESS = /^https?:\/\//i;
-/** A single bar first: the browser reads `//host` and `/\host` as another site */
-const SITE_PATH = /^\/(?![/\\])/;
+/**
+ * A single bar first: the browser reads `//host` and `/\host` as another site, and drops the control
+ * characters written between the bars
+ */
+const SITE_PATH = /^\/(?!\/)[^\\\p{Cc}]*$/u;
 
 /** Paragraphs split at the blank lines, each a list of lines */
 const paragraphs = computed<TextLines[]>(() => {
