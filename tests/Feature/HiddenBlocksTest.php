@@ -68,7 +68,6 @@ final class HiddenBlocksTest extends ModuleTestCase
         yield 'held assemblies' => [PortalBlock::HeldAssemblies, ['heldAssemblies']];
         yield 'association' => [PortalBlock::Association, ['association']];
         yield 'board' => [PortalBlock::Board, ['board']];
-        yield 'figures' => [PortalBlock::Figures, ['figures']];
         yield 'grants' => [PortalBlock::Grants, ['grants']];
         yield 'documents' => [PortalBlock::Documents, ['documents']];
         yield 'requests' => [PortalBlock::Requests, ['documentRequests', 'requestUrl', 'requestLimits']];

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Infrastructure\Services;
 
 use App\Domain\PrivateFiles\PrivateFileKind;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\DownloadableDocumentDTO;
 use Modules\Transparency\Application\DTOs\RuleBookDTO;
@@ -53,6 +54,37 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
         }, RuleKind::cases());
     }
 
+    public function publicSummaries(RuleKind ...$kinds): array
+    {
+        $versions = $this->inForce(...$kinds);
+
+        return array_values(array_map(static function (RuleKind $kind) use ($versions): RuleBookSummaryDTO {
+            $inForce = $versions->first(static fn (RuleVersionModel $version): bool => $version->kind === $kind);
+
+            return new RuleBookSummaryDTO(
+                kind: $kind,
+                url: route($kind->routeName(), [], false),
+                inForceName: $inForce?->name,
+                approvedOn: $inForce?->approved_on?->format('Y-m-d'),
+                registeredOn: $inForce?->registered_on?->format('Y-m-d'),
+                proposedForAssemblyOn: null,
+            );
+        }, array_filter(RuleKind::cases(), static fn (RuleKind $kind): bool => in_array($kind, $kinds, true))));
+    }
+
+    public function publicBook(RuleKind $kind): RuleBookDTO
+    {
+        $current = $this->inForce($kind)->first();
+
+        return new RuleBookDTO(
+            kind: $kind,
+            versions: [],
+            current: $current === null ? null : $this->summary($current),
+            isDefault: $current !== null,
+            articles: $this->articles($current),
+        );
+    }
+
     public function book(RuleKind $kind, ?string $versionId = null): RuleBookDTO
     {
         if ($versionId !== null && ! Str::isUuid($versionId)) {
@@ -74,8 +106,35 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
             ? $default
             : ($versions->first(static fn (RuleVersionModel $version): bool => $version->id === strtolower($versionId)) ?? throw new RuleVersionNotFoundException);
 
-        $articles = $current === null ? [] : array_values(RuleArticleModel::query()
-            ->where('version_id', $current->id)
+        return new RuleBookDTO(
+            kind: $kind,
+            versions: array_values($versions->map($this->summary(...))->all()),
+            current: $current === null ? null : $this->summary($current),
+            isDefault: $current !== null && $current->id === $default?->id,
+            articles: $this->articles($current),
+        );
+    }
+
+    /**
+     * What is public of the version in force of each kind: its copy is not read
+     *
+     * @return Collection<int, RuleVersionModel>
+     */
+    private function inForce(RuleKind ...$kinds): Collection
+    {
+        return RuleVersionModel::query()
+            ->where('status', RuleVersionStatus::InForce->value)
+            ->whereIn('kind', array_column($kinds, 'value'))
+            ->get(['id', 'kind', 'status', 'name', 'approved_on', 'registered_on']);
+    }
+
+    /**
+     * @return list<array{anchor: string, label: string, title: string|null, headings: list<string>, blocks: list<array<string, mixed>>}>
+     */
+    private function articles(?RuleVersionModel $version): array
+    {
+        return $version instanceof RuleVersionModel ? array_values(RuleArticleModel::query()
+            ->where('version_id', $version->id)
             ->orderBy('position')
             ->get(['anchor', 'label', 'title', 'headings', 'body'])
             ->map(static fn (RuleArticleModel $article): array => [
@@ -85,15 +144,7 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
                 'headings' => $article->headings,
                 'blocks' => ArticleBody::blocks($article->body),
             ])
-            ->all());
-
-        return new RuleBookDTO(
-            kind: $kind,
-            versions: array_values($versions->map($this->summary(...))->all()),
-            current: $current === null ? null : $this->summary($current),
-            isDefault: $current !== null && $current->id === $default?->id,
-            articles: $articles,
-        );
+            ->all()) : [];
     }
 
     private function summary(RuleVersionModel $version): RuleVersionSummaryDTO

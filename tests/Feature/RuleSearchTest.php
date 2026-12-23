@@ -6,6 +6,7 @@ namespace Modules\Transparency\Tests\Feature;
 
 use App\Application\Search\DTOs\SiteSearchQueryDTO;
 use App\Application\Search\DTOs\SiteSearchResultDTO;
+use App\Application\Search\Services\SearchIndexerInterface;
 use App\Application\Search\Services\SearchSourceRegistryInterface;
 use App\Application\Search\Services\SiteSearchInterface;
 use App\Application\Services\SettingsServiceInterface;
@@ -20,11 +21,16 @@ use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use Mockery\MockInterface;
+use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
+use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Infrastructure\Search\RuleArticleSearchSource;
-use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesRuleVersions;
+use Modules\Transparency\Tests\Support\LooksAsReaders;
+use Modules\Transparency\Tests\Support\RecordingSearchIndexer;
 use Modules\Transparency\TransparencyServiceProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
@@ -36,8 +42,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class RuleSearchTest extends ModuleTestCase
 {
-    use ActsWithTransparencyAccounts;
     use CreatesRuleVersions;
+    use LooksAsReaders;
 
     protected ?string $moduleName = 'transparency';
 
@@ -130,6 +136,85 @@ final class RuleSearchTest extends ModuleTestCase
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('tabs', static fn (Collection $tabs): bool => ! $tabs->contains('key', RuleArticleSearchSource::TYPE))
                 ->where('results', static fn (Collection $results): bool => ! $results->contains('type', RuleArticleSearchSource::TYPE)));
+    }
+
+    /**
+     * With the statutes public, everybody finds their articles in force and nothing of the proposal
+     * nor of the internal rules, in the portal's box and in the site's search alike.
+     */
+    #[DataProvider('outsiders')]
+    public function test_everybody_finds_the_articles_of_public_rules_and_no_other(string $who): void
+    {
+        $this->inForce(RuleKind::Statutes, '2026-05-01', self::STATUTES);
+        $this->proposed(RuleKind::Statutes, '2027-04-20', "Artículo 2. Cuotas.\nLas cuotas se pagan cada trimestre.");
+        $this->inForce(RuleKind::InternalRules, '2026-05-01', "Artículo 7. Cuotas.\nLas cuotas atrasadas.");
+        $this->publish(PortalBlock::Statutes);
+        $this->lookAs($who);
+
+        $response = $this->getJson(self::URL.'?q=cuotas')->assertOk();
+        $this->assertSame(['/transparencia/estatutos#articulo-2'], array_column((array) $response->json('hits'), 'url'));
+        $response->assertJsonPath('more', false);
+        $response->assertHeader('X-Robots-Tag', KeepOutOfSearchEngines::VALUE);
+
+        $this->get('/buscar?q=cuotas')->assertInertia(fn (Assert $page): Assert => $page
+            ->where('tabs', static fn (Collection $tabs): bool => $tabs->firstWhere('key', RuleArticleSearchSource::TYPE)['count'] === 1)
+            ->where('results', static fn (Collection $results): bool => $results->where('type', RuleArticleSearchSource::TYPE)->pluck('url')->all() === ['/transparencia/estatutos#articulo-2']));
+
+        // Back to the members: gone at once, and the box asks for a member again
+        $this->publish();
+        $this->assertNothingFound();
+        $refused = $this->getJson(self::URL.'?q=cuotas')->assertJsonMissingPath('hits');
+        $who === 'visitor' ? $refused->assertUnauthorized() : $refused->assertForbidden();
+    }
+
+    /**
+     * The settings are the members' again and the documents could not be stored again yet: they
+     * still say anybody finds them, and nobody but a member does.
+     */
+    public function test_an_index_that_lags_behind_shows_nothing_of_rules_no_longer_public(): void
+    {
+        $this->inForce(RuleKind::Statutes, '2026-05-01', self::STATUTES);
+        $this->inForce(RuleKind::InternalRules, '2026-05-01', "Artículo 7. Cuotas.\nLas cuotas atrasadas.");
+        $this->publish(PortalBlock::Statutes, PortalBlock::InternalRules);
+        $this->getJson(self::URL.'?q=cuotas')->assertJsonCount(2, 'hits');
+
+        $this->app->instance(SearchIndexerInterface::class, new RecordingSearchIndexer);
+        $this->publish(PortalBlock::Statutes);
+
+        $answer = $this->getJson(self::URL.'?q=cuotas')->assertOk();
+        $this->assertSame(['/transparencia/estatutos#articulo-2'], array_column((array) $answer->json('hits'), 'url'));
+
+        $this->publish();
+        $this->assertNothingFound();
+    }
+
+    public function test_a_shorter_page_never_says_there_is_more(): void
+    {
+        $many = implode("\n", array_map(static fn (int $number): string => "Artículo {$number}. Cuotas.\nLas cuotas.", range(1, 30)));
+        $this->inForce(RuleKind::Statutes, '2026-05-01', self::STATUTES);
+        $this->inForce(RuleKind::InternalRules, '2026-05-01', $many);
+        $this->publish(PortalBlock::Statutes, PortalBlock::InternalRules);
+        $this->getJson(self::URL.'?q=cuotas')->assertJsonPath('more', true);
+
+        $this->app->instance(SearchIndexerInterface::class, new RecordingSearchIndexer);
+        $this->publish(PortalBlock::Statutes);
+
+        $this->getJson(self::URL.'?q=cuotas')->assertOk()->assertJsonPath('more', false);
+    }
+
+    public function test_visitors_have_a_limit_of_their_own(): void
+    {
+        $this->publish(PortalBlock::Statutes);
+
+        for ($attempt = 0; $attempt < TransparencyServiceProvider::VISITOR_RULES_SEARCHES_PER_MINUTE; $attempt++) {
+            $this->getJson(self::URL.'?q=cuotas')->assertOk();
+        }
+
+        $this->getJson(self::URL.'?q=cuotas')->assertTooManyRequests()->assertHeader('X-Robots-Tag', KeepOutOfSearchEngines::VALUE);
+        // From another address, and signed in from the same one
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->getJson(self::URL.'?q=cuotas')->assertOk();
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $this->actingAs(UserModel::factory()->create())->getJson(self::URL.'?q=cuotas')->assertOk();
     }
 
     public function test_the_snippet_is_plain_text_whatever_the_article_holds(): void
@@ -241,5 +326,18 @@ final class RuleSearchTest extends ModuleTestCase
                     ->where('tabs', static fn (Collection $tabs): bool => ! $tabs->contains('key', RuleArticleSearchSource::TYPE))
                     ->where('results', static fn (Collection $results): bool => ! $results->contains('type', RuleArticleSearchSource::TYPE)));
         }
+    }
+
+    private function publish(PortalBlock ...$blocks): void
+    {
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: array_values($blocks)));
+    }
+
+    /** In the site's search, not even how many there are */
+    private function assertNothingFound(): void
+    {
+        $this->get('/buscar?q=cuotas')->assertOk()->assertInertia(fn (Assert $page): Assert => $page
+            ->where('tabs', static fn (Collection $tabs): bool => ! $tabs->contains('key', RuleArticleSearchSource::TYPE))
+            ->where('results', static fn (Collection $results): bool => ! $results->contains('type', RuleArticleSearchSource::TYPE)));
     }
 }

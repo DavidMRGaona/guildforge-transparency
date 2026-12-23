@@ -362,6 +362,32 @@ export interface MembershipFigures {
     fees: MembershipFee[];
 }
 
+/** The parts of the portal that can be for members only, by their name in the settings */
+export type MembersOnlyPart =
+    | 'statutes'
+    | 'internal_rules'
+    | 'assembly'
+    | 'held_assemblies'
+    | 'association'
+    | 'board'
+    | 'member_count'
+    | 'fees'
+    | 'grants'
+    | 'documents'
+    | 'requests'
+    | 'proposals';
+
+/**
+ * What whoever is not a member gets with the public blocks: the names of what members have besides,
+ * who they are to the portal and where they go to get in, when there is somewhere to go.
+ */
+export interface MembersOnly {
+    parts: MembersOnlyPart[];
+    /** Not signed in, signed in and not a member, or with the email still to verify */
+    reader: 'visitor' | 'account' | 'unverified';
+    url: string | null;
+}
+
 /** Blocks with a day of last update (`YYYY-MM-DD`): what changed is something this member sees */
 export type BlockUpdates = Partial<
     Record<

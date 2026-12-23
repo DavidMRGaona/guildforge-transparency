@@ -10,7 +10,8 @@ import type { RuleBookSummary } from '../types/transparency';
 /**
  * «Normas de la asociación», always the portal's first block after the introduction: the statutes
  * and the internal rules in force with their approval date, whether a new version is proposed, and
- * the way to their full text, with a search box over their articles.
+ * the way to their full text, with a search box over their articles. Whoever is not a member gets
+ * only the ones the board makes public.
  */
 const props = withDefaults(
     defineProps<{
@@ -18,8 +19,9 @@ const props = withDefaults(
         /** The search of the rules; without it, no search box */
         searchUrl?: string;
         updatedOn?: string;
+        forMembers?: boolean;
     }>(),
-    { searchUrl: undefined, updatedOn: undefined }
+    { searchUrl: undefined, updatedOn: undefined, forMembers: true }
 );
 
 const { t, locale } = useI18n();
@@ -38,15 +40,26 @@ function day(value: string | null): string {
     <PortalSection
         heading-id="transparency-rules-title"
         :title="t('transparency.rules.block.title')"
-        :intro="t('transparency.rules.block.subtitle')"
+        :intro="
+            t(
+                forMembers
+                    ? 'transparency.rules.block.subtitle'
+                    : 'transparency.rules.block.publicSubtitle'
+            )
+        "
         :updated-on="updatedOn"
         guide="transparency.site.rules"
         class="border-2 border-primary-500/40"
         data-testid="transparency-rules"
     >
-        <RulesSearch v-if="searchUrl && searchable" :url="searchUrl" class="mt-4" />
+        <RulesSearch
+            v-if="searchUrl && searchable"
+            :url="searchUrl"
+            :for-members="forMembers"
+            class="mt-4"
+        />
 
-        <ul class="mt-4 grid gap-4 md:grid-cols-2">
+        <ul :class="['mt-4 grid gap-4', { 'md:grid-cols-2': rules.length > 1 }]">
             <li
                 v-for="rule in rules"
                 :key="rule.kind"

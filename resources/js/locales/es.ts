@@ -3,6 +3,7 @@ export default {
         title: 'Transparencia',
         portal: {
             subtitle: 'Lo que la asociación pone a disposición de sus socios.',
+            publicSubtitle: 'La información de la asociación que puede consultar cualquiera.',
             introduction: 'Presentación',
             updatedOn: 'Actualizado el {date}',
             help: 'Ayuda sobre "{title}"',
@@ -185,6 +186,7 @@ export default {
             block: {
                 title: 'Normas de la asociación',
                 subtitle: 'Los estatutos y las normas de régimen interno que rigen la asociación.',
+                publicSubtitle: 'El texto vigente de las normas que rigen la asociación.',
                 approvedOn: {
                     statutes: 'Aprobados en asamblea el {date}.',
                     internal_rules: 'Aprobadas en asamblea el {date}.',
@@ -204,6 +206,7 @@ export default {
                 placeholder: 'Por ejemplo: cuotas, bajas, asamblea…',
                 submit: 'Buscar',
                 hint: 'Busca en los estatutos y las normas de régimen interno vigentes y en las propuestas, si las hay.',
+                publicHint: 'Busca en el texto vigente de las normas que puedes leer aquí.',
                 searching: 'Buscando…',
                 results: 'Artículos encontrados',
                 none: 'Ningún artículo habla de "{query}".',
@@ -233,8 +236,74 @@ export default {
         },
         membersOnly: {
             title: 'Esta sección es solo para socios',
-            body: 'El portal de transparencia está reservado a los socios de la asociación.',
+            body: 'Lo que buscas solo pueden verlo los socios de la asociación.',
             home: 'Volver a la portada',
+        },
+        membersOnlyParts: {
+            title: 'Solo para socios',
+            intro: 'Los socios tienen además estos apartados.',
+            how: {
+                visitor: 'Si eres socio, inicia sesión para verlos.',
+                account:
+                    'Tu cuenta no tiene acceso a estos apartados: son solo para los socios de la asociación.',
+                unverified:
+                    'Verifica tu correo. Después, si eres socio, podrás ver estos apartados.',
+            },
+            enter: {
+                visitor: 'Iniciar sesión',
+                account: '',
+                unverified: 'Verificar mi correo',
+            },
+            parts: {
+                statutes: {
+                    name: 'Estatutos',
+                    about: 'El texto completo, por artículos y con buscador.',
+                },
+                internal_rules: {
+                    name: 'Normas de régimen interno',
+                    about: 'Cómo se organiza la asociación en el día a día, por artículos.',
+                },
+                assembly: {
+                    name: 'Próxima asamblea',
+                    about: 'Cuándo y dónde es, y su orden del día.',
+                },
+                held_assemblies: {
+                    name: 'Asambleas celebradas',
+                    about: 'Las anteriores, con sus actas.',
+                },
+                association: {
+                    name: 'Datos de la asociación',
+                    about: 'Su denominación, su registro, su domicilio y sus fines.',
+                },
+                board: {
+                    name: 'Junta directiva',
+                    about: 'Quién ocupa cada cargo y desde cuándo.',
+                },
+                member_count: {
+                    name: 'Número de socios',
+                    about: 'Cuántas personas forman la asociación.',
+                },
+                fees: {
+                    name: 'Cuotas',
+                    about: 'Las que están vigentes y a quién se aplica cada una.',
+                },
+                grants: {
+                    name: 'Subvenciones y ayudas públicas',
+                    about: 'Las que recibe la asociación, por año.',
+                },
+                documents: {
+                    name: 'Documentos',
+                    about: 'Las actas, las cuentas, los presupuestos y lo demás que publica la junta.',
+                },
+                requests: {
+                    name: 'Preguntar a la junta',
+                    about: 'Para pedir un documento o información, con respuesta por escrito.',
+                },
+                proposals: {
+                    name: 'Proponer un punto para el orden del día',
+                    about: 'Para sugerir a la junta algo que tratar en una asamblea.',
+                },
+            },
         },
     },
 };

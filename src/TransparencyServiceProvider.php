@@ -33,6 +33,7 @@ use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\DocumentTypeServiceInterface;
 use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Application\Services\MembershipFiguresInterface;
+use Modules\Transparency\Application\Services\PortalAccessInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublicationNoticesInterface;
@@ -78,6 +79,7 @@ use Modules\Transparency\Infrastructure\Services\EloquentDocumentTypes;
 use Modules\Transparency\Infrastructure\Services\EloquentPortalAssemblies;
 use Modules\Transparency\Infrastructure\Services\EloquentRuleBookReader;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
+use Modules\Transparency\Infrastructure\Services\PortalAccess;
 use Modules\Transparency\Infrastructure\Services\RuleVersionService;
 use Modules\Transparency\Infrastructure\Services\SiteAssociationFacts;
 use Modules\Transparency\Policies\AgendaProposalPolicy;
@@ -92,8 +94,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Transparency («Transparencia»): the portal where the association's members read what the law
- * entitles them to know (LO 1/2002, art. 21.b and 14.2). `/transparencia` is for current members
- * only, asked on every request; the board manages it from the panel with `transparency.manage`.
+ * entitles them to know (LO 1/2002, art. 21.b and 14.2). `/transparencia` is for current members,
+ * asked on every request, but for the parts the board makes public; the board manages it from the panel with `transparency.manage`.
  */
 final class TransparencyServiceProvider extends ModuleServiceProvider
 {
@@ -145,6 +147,11 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
 
     public const int RULES_SEARCHES_PER_HOUR = 300;
 
+    /** The same for whoever is not signed in, per address: tighter, since anybody can ask */
+    public const int VISITOR_RULES_SEARCHES_PER_MINUTE = 10;
+
+    public const int VISITOR_RULES_SEARCHES_PER_HOUR = 100;
+
     /** Limiter of the page with every document: each search, filter and page is a request */
     public const string DOCUMENT_LISTS_LIMITER = 'transparency-document-lists';
 
@@ -162,6 +169,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         parent::register();
 
         $this->app->bind(PortalSettingsInterface::class, ModulePortalSettings::class);
+        $this->app->bind(PortalAccessInterface::class, PortalAccess::class);
         $this->app->bind(AssociationFactsInterface::class, SiteAssociationFacts::class);
         $this->app->bind(MembershipFiguresInterface::class, CoreMembershipFigures::class);
         $this->app->bind(DocumentServiceInterface::class, DocumentService::class);
@@ -199,10 +207,11 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
 
         RateLimiter::for(self::RULES_SEARCH_LIMITER, static function (Request $request): array {
             $key = self::accountKey($request);
+            $visitor = $request->user() === null;
 
             return [
-                Limit::perMinute(self::RULES_SEARCHES_PER_MINUTE)->by('transparency-rules-search:'.$key),
-                Limit::perHour(self::RULES_SEARCHES_PER_HOUR)->by('transparency-rules-search-hour:'.$key),
+                Limit::perMinute($visitor ? self::VISITOR_RULES_SEARCHES_PER_MINUTE : self::RULES_SEARCHES_PER_MINUTE)->by('transparency-rules-search:'.$key),
+                Limit::perHour($visitor ? self::VISITOR_RULES_SEARCHES_PER_HOUR : self::RULES_SEARCHES_PER_HOUR)->by('transparency-rules-search-hour:'.$key),
             ];
         });
 
@@ -306,7 +315,8 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * The articles of the statutes and the internal rules in force and proposed, for members
+     * The articles of the statutes and the internal rules: in force and proposed for members, and in
+     * force for anybody while they are public
      *
      * @return array<class-string<IndexedSearchSourceInterface>>
      */

@@ -9,18 +9,23 @@ use App\Application\Search\DTOs\SearchSyncResultDTO;
 use App\Application\Search\Services\SearchIndexerInterface;
 use App\Application\Search\Services\SearchSourceRegistryInterface;
 use App\Domain\Search\Enums\SearchAudience;
+use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Search\Index\NullSearchIndexWriter;
 use App\Infrastructure\Search\Index\SearchIndexWriterInterface;
 use App\Infrastructure\Search\Persistence\Eloquent\Models\SearchDocumentModel;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Log;
+use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\DTOs\RuleVersionChangesDTO;
+use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
+use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleArticleModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Infrastructure\Search\RuleArticleSearchKey;
 use Modules\Transparency\Infrastructure\Search\RuleArticleSearchSource;
+use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesRuleVersions;
 use Modules\Transparency\Tests\Support\RecordingSearchIndexer;
 use RuntimeException;
@@ -28,11 +33,12 @@ use Tests\Support\Modules\ModuleTestCase;
 
 /**
  * What the rules offer the site search: one document per article of the version in force and of
- * the proposal, for association members only, never drafts or repealed versions; every change of a
+ * the proposal, for association members (for everybody that of public rules in force), never drafts or repealed versions; every change of a
  * version refreshes them, and a hit is checked again when it is read.
  */
 final class RuleSearchIndexTest extends ModuleTestCase
 {
+    use ActsWithTransparencyAccounts;
     use CreatesRuleVersions;
 
     protected ?string $moduleName = 'transparency';
@@ -134,7 +140,7 @@ final class RuleSearchIndexTest extends ModuleTestCase
         $this->assertInstanceOf(SearchDocumentDTO::class, $document);
         $this->assertSame($key, $document->id);
         $this->assertStringEndsWith('#'.$anchor, $document->url);
-        $this->assertSame([$key], $this->source()->visibleSearchHits([$key], null));
+        $this->assertSame([$key], $this->source()->visibleSearchHits([$key], $this->member()));
     }
 
     public function test_the_check_takes_away_an_article_whose_version_was_just_repealed(): void
@@ -142,13 +148,13 @@ final class RuleSearchIndexTest extends ModuleTestCase
         $id = $this->inForce(RuleKind::Statutes, '2026-05-01', self::STATUTES);
         $hits = [RuleArticleSearchKey::of($id, 'articulo-1'), RuleArticleSearchKey::of($id, 'articulo-2'), 'not-a-key'];
 
-        $this->assertSame(array_slice($hits, 0, 2), $this->source()->visibleSearchHits($hits, null));
+        $this->assertSame(array_slice($hits, 0, 2), $this->source()->visibleSearchHits($hits, $this->member()));
 
         // Repealed straight in the table, as if the queued refresh had not run yet
         RuleVersionModel::query()->whereKey($id)
             ->toBase()->update(['status' => 'repealed', 'in_force_kind' => null, 'repealed_on' => '2027-03-01']);
 
-        $this->assertSame([], $this->source()->visibleSearchHits($hits, null));
+        $this->assertSame([], $this->source()->visibleSearchHits($hits, $this->member()));
     }
 
     public function test_the_check_takes_away_an_article_no_longer_in_its_version(): void
@@ -163,7 +169,7 @@ final class RuleSearchIndexTest extends ModuleTestCase
 
         $this->assertSame(
             [RuleArticleSearchKey::of($id, 'articulo-1')],
-            $this->source()->visibleSearchHits([RuleArticleSearchKey::of($id, 'articulo-1'), RuleArticleSearchKey::of($id, 'articulo-2')], null),
+            $this->source()->visibleSearchHits([RuleArticleSearchKey::of($id, 'articulo-1'), RuleArticleSearchKey::of($id, 'articulo-2')], $this->member()),
         );
     }
 
@@ -299,12 +305,98 @@ final class RuleSearchIndexTest extends ModuleTestCase
         $withdrawn = $this->proposed(RuleKind::Statutes, '2027-04-20', self::STATUTES);
         $deleted = $this->proposed(RuleKind::InternalRules, '2027-04-20', self::STATUTES);
         $hits = [RuleArticleSearchKey::of($withdrawn, 'articulo-1'), RuleArticleSearchKey::of($deleted, 'articulo-1')];
-        $this->assertSame($hits, $this->source()->visibleSearchHits($hits, null));
+        $this->assertSame($hits, $this->source()->visibleSearchHits($hits, $this->member()));
 
         $service->withdraw($withdrawn);
         $service->delete($deleted);
 
+        $this->assertSame([], $this->source()->visibleSearchHits($hits, $this->member()));
+    }
+
+    public function test_the_version_in_force_of_public_rules_is_a_document_for_everybody_and_its_proposal_is_not(): void
+    {
+        $inForce = $this->inForce(RuleKind::Statutes, '2026-05-01', self::STATUTES);
+        $proposal = $this->proposed(RuleKind::Statutes, '2027-04-20', self::STATUTES);
+        $other = $this->inForce(RuleKind::InternalRules, '2026-05-01', self::STATUTES);
+        $this->assertSame([SearchAudience::Members->value], $this->storedAudiences($inForce));
+
+        $this->publish(PortalBlock::Statutes);
+
+        // Stored again with the settings, without waiting for anything
+        $this->assertSame([SearchAudience::Public->value], $this->storedAudiences($inForce));
+        $this->assertSame([SearchAudience::Members->value], $this->storedAudiences($proposal));
+        $this->assertSame([SearchAudience::Members->value], $this->storedAudiences($other));
+
+        $this->publish();
+
+        $this->assertSame([SearchAudience::Members->value], $this->storedAudiences($inForce));
+    }
+
+    public function test_a_version_that_comes_into_force_in_public_rules_is_found_by_everybody(): void
+    {
+        $this->publish(PortalBlock::Statutes);
+        $id = $this->proposed(RuleKind::Statutes, '2027-02-20', self::STATUTES);
+        $this->assertSame([SearchAudience::Members->value], $this->storedAudiences($id));
+
+        app(RuleVersionServiceInterface::class)->bringIntoForce($id, new DateTimeImmutable('2027-02-20'));
+
+        $this->assertSame([SearchAudience::Public->value], $this->storedAudiences($id));
+    }
+
+    /**
+     * Whatever is stored, the check leaves to whoever is not a member only what they read now
+     */
+    public function test_the_check_asks_who_is_searching(): void
+    {
+        $inForce = $this->inForce(RuleKind::Statutes, '2026-05-01', self::STATUTES);
+        $proposal = $this->proposed(RuleKind::Statutes, '2027-04-20', self::STATUTES);
+        $other = $this->inForce(RuleKind::InternalRules, '2026-05-01', self::STATUTES);
+        $hits = array_map(static fn (string $id): string => $id.':articulo-1', [$inForce, $proposal, $other]);
+        $member = $this->member();
+        $account = UserModel::factory()->create();
+
+        $this->publish(PortalBlock::Statutes);
+        $this->assertSame([$hits[0]], $this->source()->visibleSearchHits($hits, null));
+        $this->assertSame([$hits[0]], $this->source()->visibleSearchHits($hits, $account));
+        $this->assertSame($hits, $this->source()->visibleSearchHits($hits, $member));
+
+        $this->publish();
         $this->assertSame([], $this->source()->visibleSearchHits($hits, null));
+        $this->assertSame([], $this->source()->visibleSearchHits($hits, $account));
+        $this->assertSame($hits, $this->source()->visibleSearchHits($hits, $member));
+    }
+
+    public function test_only_who_sees_the_rules_stores_the_documents_again(): void
+    {
+        $indexer = new RecordingSearchIndexer;
+        $this->app->instance(SearchIndexerInterface::class, $indexer);
+        $settings = app(PortalSettingsInterface::class);
+
+        $settings->save(new PortalSettingsDTO(introduction: 'Hola', public: [PortalBlock::Board]));
+        $this->assertSame([], $indexer->calls);
+
+        $settings->save(new PortalSettingsDTO(introduction: 'Hola', public: [PortalBlock::Board, PortalBlock::InternalRules]));
+        $this->assertSame([['sync', RuleArticleSearchSource::TYPE, '']], $indexer->calls);
+    }
+
+    private function publish(PortalBlock ...$blocks): void
+    {
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: array_values($blocks)));
+    }
+
+    /**
+     * @return list<string> the audiences of a version's documents
+     *
+     * @phpstan-impure
+     */
+    private function storedAudiences(string $versionId): array
+    {
+        return array_values(array_unique(SearchDocumentModel::query()
+            ->where('type', RuleArticleSearchSource::TYPE)
+            ->where('source_id', 'like', $versionId.':%')
+            ->get()
+            ->map(static fn (SearchDocumentModel $row): string => $row->audience)
+            ->all()));
     }
 
     private function nameOf(string $versionId): string

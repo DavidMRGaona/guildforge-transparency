@@ -57,7 +57,7 @@ return [
     'board' => [
         'label' => 'Cargos en la junta directiva',
         'category' => 'Los cargos en la junta, con el nombre publicado y sus fechas',
-        'purpose' => 'Informar a los socios de quién forma la junta y conservar su historial',
+        'purpose' => 'Informar de quién forma la junta, a los socios o a cualquiera si la asociación la hace pública, y conservar su historial',
         'record' => 'Cargo en la junta directiva',
         'fields' => [
             'position' => 'Cargo',

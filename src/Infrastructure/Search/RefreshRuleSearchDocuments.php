@@ -78,6 +78,24 @@ final class RefreshRuleSearchDocuments
         });
     }
 
+    /**
+     * Every document again, once the transaction commits and before the answer goes out: the
+     * settings changed who finds them. Not queued like the rest, or until the worker got to it the
+     * counts of the search would tell a visitor how many articles match in rules no longer public.
+     */
+    public static function all(): void
+    {
+        DB::afterCommit(static function (): void {
+            self::safely(static function (): void {
+                $result = resolve(SearchIndexerInterface::class)->sync(RuleArticleSearchSource::TYPE);
+
+                if ($result->error !== null) {
+                    Log::warning('The search documents of the rules could not be brought in line with who reads them');
+                }
+            });
+        });
+    }
+
     private static function isOrWasSearchable(RuleVersionModel $version): bool
     {
         $previous = $version->getPrevious()['status'] ?? null;

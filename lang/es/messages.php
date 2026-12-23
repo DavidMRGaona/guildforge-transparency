@@ -9,16 +9,17 @@ return [
 
     'permissions' => [
         'manage' => 'Gestionar el portal de transparencia',
-        'manage_description' => 'Gestionar desde el panel los documentos y sus tipos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de los socios, sus propuestas para el orden del día y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
+        'manage_description' => 'Gestionar desde el panel los documentos y sus tipos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de los socios, sus propuestas para el orden del día y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: lo leen los socios y, si la junta hace públicas algunas partes, esas las lee cualquiera.',
     ],
 
     'portal' => [
         'description' => 'Lo que la asociación pone a disposición de sus socios.',
+        'public_description' => 'La información de la asociación que puede consultar cualquiera.',
     ],
 
     'members_only' => [
         'title' => 'Esta sección es solo para socios',
-        'body' => 'El portal de transparencia está reservado a los socios de la asociación.',
+        'body' => 'Lo que buscas solo pueden verlo los socios de la asociación.',
     ],
 
     'settings' => [
@@ -33,22 +34,37 @@ return [
             'description' => 'Para no escribir encima de lo que ya hay, no se guarda nada. Inténtalo de nuevo en un momento.',
         ],
         'sections' => [
-            'blocks' => 'Bloques del portal',
-            'blocks_description' => 'Lo que ven los socios en /transparencia. Las normas de la asociación se muestran siempre. Ocultar un bloque solo lo quita de la página: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria, las actas o la resolución, desde su asamblea o su subvención. Para retirar un documento, despublícalo.',
+            'blocks' => 'Quién ve cada parte del portal',
+            'blocks_description' => 'Lo que marques como público lo lee cualquiera en /transparencia, sin iniciar sesión. Los estatutos y las normas no se pueden ocultar, y las asambleas, los documentos y las preguntas a la junta no se pueden hacer públicos. Ocultar una parte solo la quita de la página: los socios siguen abriendo los documentos publicados desde su enlace, y la convocatoria, las actas o la resolución, desde su asamblea o su subvención. Para retirar un documento, despublícalo.',
             'portal' => 'Presentación',
             'portal_description' => 'Lo primero que se lee en /transparencia.',
             'association' => 'Datos de la asociación',
-            'association_description' => 'Quién es la asociación, para los socios. Un dato vacío no se muestra.',
+            'association_description' => 'Quién es la asociación. Un dato vacío no se muestra.',
             'proposals' => 'Propuestas para el orden del día',
             'proposals_description' => 'Los socios sugieren puntos a la junta desde /transparencia y reciben una respuesta por escrito. Es una sugerencia: no sustituye al procedimiento ni a los plazos que marquen los estatutos.',
         ],
+        'audiences' => [
+            'hidden' => 'Oculto',
+            'members' => 'Solo socios',
+            'public' => 'Público',
+        ],
+        'menu' => [
+            'heading' => 'El enlace del menú solo lo ven los socios',
+            'description' => 'Hay partes del portal que ya puede leer cualquiera, pero el enlace Transparencia del menú de la web sigue siendo solo para los socios. Si quieres que lo vean todos, cambia su visibilidad a Público.',
+            'description_ask' => 'Hay partes del portal que ya puede leer cualquiera, pero el enlace Transparencia del menú de la web sigue siendo solo para los socios. Si quieres que lo vean todos, pide a quien lleve el menú que cambie su visibilidad a Público.',
+            'open' => 'Abrir el menú de la web',
+        ],
+        'board_names_required' => 'Marca la casilla para hacer pública la junta directiva.',
         'blocks' => [
             'introduction' => 'Presentación',
+            'statutes' => 'Estatutos',
+            'internal_rules' => 'Normas de régimen interno',
             'assembly' => 'Próxima asamblea',
             'held_assemblies' => 'Asambleas celebradas',
             'association' => 'Datos de la asociación',
             'board' => 'Junta directiva',
-            'figures' => 'Socios en cifras',
+            'member_count' => 'Número de socios',
+            'fees' => 'Cuotas',
             'grants' => 'Subvenciones y ayudas públicas',
             'documents' => 'Documentos',
             'requests' => 'Preguntar a la junta',
@@ -58,7 +74,7 @@ return [
             'where' => 'La web ya guarda estos datos para sus textos legales. Se cambian en Sitio web → Páginas legales → Datos de la asociación.',
             'open' => 'Abrir las páginas legales',
             'empty' => 'Sin rellenar: no se muestra',
-            'example' => 'Es el dato de ejemplo: no se muestra a los socios.',
+            'example' => 'Es el dato de ejemplo: no se muestra en el portal.',
             'facts' => [
                 'name' => 'Denominación',
                 'tax_id' => 'CIF',
@@ -78,10 +94,18 @@ return [
             'purposes' => 'Fines',
             'board_pay' => 'Cargos de la junta',
             'take_proposals' => 'Recibir propuestas de los socios',
+            'search_engines' => 'Dejar que las partes públicas salgan en Google y otros buscadores',
+            'board_names' => 'Entiendo que los nombres de la junta se publican en internet y que cualquiera puede leerlos y copiarlos.',
+        ],
+        'block_helpers' => [
+            'statutes' => 'En público, solo la versión vigente: sin las propuestas, las versiones anteriores ni la copia diligenciada.',
+            'internal_rules' => 'En público, solo la versión vigente, igual que los estatutos.',
+            'grants' => 'En público, sin el enlace a la resolución.',
+            'requests' => 'Si lo ocultas, la web tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.',
         ],
         'helpers' => [
+            'search_engines' => 'No hace público nada por sí solo. Si lo desactivas más adelante, los buscadores pueden tardar semanas en quitar lo que ya tenían.',
             'take_proposals' => 'Se reciben también sin ninguna asamblea convocada. Si las desactivas, la web no admite propuestas nuevas y cada socio sigue viendo las que ya hizo.',
-            'requests' => 'Si lo ocultas, la web tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo.',
             'scope' => 'Por ejemplo: local, provincial, autonómico o nacional.',
             'purposes' => 'Un resumen de los que dicen los estatutos. Texto sin formato. Las direcciones web se convierten en enlaces, y puedes ponerles nombre: [nuestros estatutos](/transparencia/estatutos).',
             'board_pay' => 'Si los estatutos prevén que se cobre por ejercerlos.',
@@ -727,7 +751,7 @@ return [
             ],
         ],
         'portal' => [
-            'description' => ':rules de la asociación, para sus socios.',
+            'description' => ':rules de la asociación.',
         ],
         'copy' => [
             'media' => [

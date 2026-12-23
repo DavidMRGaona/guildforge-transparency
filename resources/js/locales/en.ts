@@ -3,6 +3,7 @@ export default {
         title: 'Transparency',
         portal: {
             subtitle: 'What the association makes available to its members.',
+            publicSubtitle: 'The information about the association anybody can read.',
             introduction: 'Introduction',
             updatedOn: 'Updated on {date}',
             help: 'Help on "{title}"',
@@ -185,6 +186,7 @@ export default {
             block: {
                 title: 'Association rules',
                 subtitle: 'The statutes and the internal rules the association is governed by.',
+                publicSubtitle: 'The text in force of the rules the association goes by.',
                 approvedOn: {
                     statutes: 'Approved by the assembly on {date}.',
                     internal_rules: 'Approved by the assembly on {date}.',
@@ -204,6 +206,7 @@ export default {
                 placeholder: 'For example: fees, leaving, assembly…',
                 submit: 'Search',
                 hint: 'Searches the statutes and internal rules in force and the proposals, if any.',
+                publicHint: 'Search the text in force of the rules you can read here.',
                 searching: 'Searching…',
                 results: 'Articles found',
                 none: 'No article mentions "{query}".',
@@ -233,8 +236,74 @@ export default {
         },
         membersOnly: {
             title: 'This section is for members only',
-            body: 'The transparency portal is reserved for the members of the association.',
+            body: 'Only the members of the association can see what you are looking for.',
             home: 'Back to the home page',
+        },
+        membersOnlyParts: {
+            title: 'For members only',
+            intro: 'Members also have these sections.',
+            how: {
+                visitor: 'If you are a member, sign in to see them.',
+                account:
+                    'Your account has no access to these sections: they are only for the members of the association.',
+                unverified:
+                    'Verify your email. Then, if you are a member, you can see these sections.',
+            },
+            enter: {
+                visitor: 'Sign in',
+                account: '',
+                unverified: 'Verify my email',
+            },
+            parts: {
+                statutes: {
+                    name: 'Statutes',
+                    about: 'The whole text, by article and with a search box.',
+                },
+                internal_rules: {
+                    name: 'Internal rules',
+                    about: 'How the association runs from day to day, by article.',
+                },
+                assembly: {
+                    name: 'Next assembly',
+                    about: 'When and where it is, and its agenda.',
+                },
+                held_assemblies: {
+                    name: 'Past assemblies',
+                    about: 'The earlier ones, with their minutes.',
+                },
+                association: {
+                    name: 'About the association',
+                    about: 'Its name, its registration, its address and its purposes.',
+                },
+                board: {
+                    name: 'Board of directors',
+                    about: 'Who holds each position and since when.',
+                },
+                member_count: {
+                    name: 'Number of members',
+                    about: 'How many people make up the association.',
+                },
+                fees: {
+                    name: 'Fees',
+                    about: 'The ones in force and who each of them applies to.',
+                },
+                grants: {
+                    name: 'Grants and public aid',
+                    about: 'What the association receives, by year.',
+                },
+                documents: {
+                    name: 'Documents',
+                    about: 'The minutes, the accounts, the budgets and whatever else the board publishes.',
+                },
+                requests: {
+                    name: 'Ask the board',
+                    about: 'To ask for a document or for information, with a written answer.',
+                },
+                proposals: {
+                    name: 'Propose an item for the agenda',
+                    about: 'To suggest to the board something to deal with at an assembly.',
+                },
+            },
         },
     },
 };

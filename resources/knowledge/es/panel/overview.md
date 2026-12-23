@@ -1,7 +1,7 @@
 ---
 id: transparency.panel.overview
 title: 'Portal de transparencia: cómo funciona'
-summary: Qué ven los socios en el portal, a quién dar el permiso para llevarlo y por dónde empezar.
+summary: Qué ven los socios y quien no lo es, a quién dar el permiso para llevarlo y por dónde empezar.
 category: association
 audience: panel
 order: 110
@@ -12,7 +12,7 @@ conditions:
   permissions:
     all: ['transparency:transparency.manage']
 ---
-El portal de transparencia es la página de {{site_name}} donde los socios encuentran la documentación de la asociación. Está en `/transparencia` y solo pueden abrirla los socios.
+El portal de transparencia es la página de {{site_name}} donde los socios encuentran la documentación de la asociación. Está en `/transparencia`. Al principio solo pueden abrirla los socios, y en los ajustes puedes hacer públicas algunas partes, como los estatutos o las cuotas.
 
 Sirve de apoyo para lo que la Ley Orgánica 1/2002, reguladora del Derecho de Asociación, reconoce a los socios: estar informados de quién compone los órganos de gobierno, del estado de cuentas y de la actividad (artículo 21), y acceder a la documentación de la asociación a través de sus órganos de representación, dentro de lo que permite la protección de datos (artículo 14.2). Lo que haya que publicar o comunicar además, y cómo, lo dicen vuestros estatutos.
 
@@ -34,7 +34,7 @@ Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparenc
 | **Preguntar a la junta** | **Solicitudes** |
 | **Proponer un punto para el orden del día** | **Propuestas** |
 
-La mayoría de los bloques solo aparecen cuando tienen algo que mostrar. **Normas de la asociación**, **Documentos** y **Preguntar a la junta** salen siempre, aunque los dos últimos se pueden ocultar en los ajustes. **Proponer un punto para el orden del día** solo sale si lo activáis en los ajustes. Si más adelante desactivas las solicitudes o las propuestas, cada socio sigue viendo las suyas.
+La mayoría de los bloques solo aparecen cuando tienen algo que mostrar. **Normas de la asociación**, **Documentos** y **Preguntar a la junta** les salen siempre a los socios, aunque los dos últimos se pueden ocultar en los ajustes. **Proponer un punto para el orden del día** solo sale si lo activáis en los ajustes. Si más adelante desactivas las solicitudes o las propuestas, cada socio sigue viendo las suyas.
 
 Casi todos los bloques dicen cuándo se actualizaron por última vez. Cuenta lo que ven los socios: guardar un borrador no cambia esa fecha. **Socios en cifras** muestra siempre los datos de hoy.
 
@@ -51,11 +51,11 @@ Dalo solo a los cargos de la junta que vayan a llevar el portal. Lo hace la admi
 5. Guarda el rol.
 
 > [!IMPORTANT]
-> El permiso sirve para llevar el portal, no para leerlo. Para abrir `/transparencia`, la persona tiene que ser {{association_role}}, también si es de la administración.
+> El permiso sirve para llevar el portal, no para leerlo. Para leer lo que no es público, la persona tiene que ser {{association_role}}, también si es de la administración.
 
 ## Primeros pasos
 
-1. En los ajustes, escribe la presentación y los datos de la asociación, oculta los bloques que no vayáis a usar y decide si recibís propuestas para el orden del día.
+1. En los ajustes, escribe la presentación y los datos de la asociación, oculta lo que no vayáis a usar, elige si alguna parte es pública y decide si recibís propuestas para el orden del día.
 2. Pega el texto de los estatutos y de las normas de régimen interno, y márcalos como vigentes.
 3. Añade los cargos de la junta directiva.
 4. Apunta la próxima asamblea, si ya tiene fecha, y las anteriores que queráis enseñar, en **Celebrada**.
@@ -68,12 +68,12 @@ Dalo solo a los cargos de la junta que vayan a llevar el portal. Lo hace la admi
 
 ## El enlace del menú
 
-La primera vez que se activa el módulo se añade a la cabecera de la web el enlace **Transparencia**, que solo ven los socios. Desde ese momento pueden abrir el portal, aunque esté vacío. Puedes cambiar el enlace, moverlo o desactivarlo mientras preparas el portal en **Sitio web** → **Navegación**. La dirección sigue funcionando.
+La primera vez que se activa el módulo se añade a la cabecera de la web el enlace **Transparencia**, que solo ven los socios. Desde ese momento pueden abrir el portal, aunque esté vacío. Si haces pública alguna parte, el enlace sigue siendo solo para ellos hasta que cambies su visibilidad. Puedes cambiar el enlace, moverlo o desactivarlo mientras preparas el portal en **Sitio web** → **Navegación**. La dirección sigue funcionando.
 
 ## Si algo no sale bien
 
-- **La web dice "Esta sección es solo para socios"**: esa cuenta no es {{association_role}}.
-- **Un socio no ve algo que has subido**: comprueba que el documento está en **Publicado** y que su bloque no está oculto en los ajustes.
+- **La web dice "Esta sección es solo para socios"**: esa cuenta no es {{association_role}}, y lo que ha abierto no es público.
+- **Un socio no ve algo que has subido**: comprueba que el documento está en **Publicado** y que su bloque no está en **Oculto** en los ajustes.
 
 [[action:filament.admin.resources.documentos-de-transparencia.index|Ver los documentos]]
 [[action:filament.admin.configuracion.pages.transparencia|Abrir los ajustes]]

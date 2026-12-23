@@ -6,6 +6,7 @@ namespace Modules\Transparency\Application\Services;
 
 use DateTimeImmutable;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
+use Modules\Transparency\Domain\Enums\PortalAudience;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
 use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
@@ -19,7 +20,20 @@ use Modules\Transparency\Domain\ValueObjects\Introduction;
 interface PortalSettingsInterface
 {
     /**
-     * Whether the board shows a block in the portal. Shown unless the settings clearly say no: one
+     * Who a block is for. Members only unless the settings clearly say another audience the block
+     * admits: one that is missing or cannot be read is never public. Who reads what is asked to
+     * PortalAccessInterface, never worked out from here.
+     */
+    public function audienceOf(PortalBlock $block): PortalAudience;
+
+    /**
+     * Whether search engines may list the public pages. Only after a clear yes, and it makes
+     * nothing public by itself.
+     */
+    public function letsSearchEnginesIn(): bool;
+
+    /**
+     * Whether members see a block in the portal. Shown unless the settings clearly say no: one
      * that is missing or cannot be read counts as shown. Ask it before telling members about
      * something of a block, so nobody is sent to a block that is not there.
      */

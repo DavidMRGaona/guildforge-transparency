@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Http\Middleware\ThrottleWhereListed;
 use Illuminate\Support\Facades\Route;
+use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Http\Controllers\AgendaProposalController;
 use Modules\Transparency\Http\Controllers\AssemblyCalendarController;
@@ -16,8 +17,10 @@ use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController
 use Modules\Transparency\Http\Controllers\TransparencyDocumentsController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
 use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
+use Modules\Transparency\Http\Middleware\EnsurePortalPartIsOpen;
 use Modules\Transparency\Http\Middleware\EnsureProposalsAreTaken;
 use Modules\Transparency\Http\Middleware\EnsureRequestsAreTaken;
+use Modules\Transparency\Http\Middleware\LetSearchEnginesIn;
 use Modules\Transparency\TransparencyServiceProvider;
 
 /*
@@ -26,14 +29,22 @@ use Modules\Transparency\TransparencyServiceProvider;
 |--------------------------------------------------------------------------
 |
 | The module loader already applies the "web" middleware. With `auth`, the
-| core's email verification applies too. Every answer from a signed-in
-| account (the members-only 403 included) is kept out of search engines.
+| core's email verification applies too. The pages that may be public carry no
+| `auth`: EnsurePortalPartIsOpen lets through whoever reads something of them
+| and answers the rest as a page for members. Everything else asks for a
+| member, whatever is public. Every answer is kept out of search engines, but
+| a public page while the settings let them in (LetSearchEnginesIn).
 |
 */
 
 Route::get('transparencia', TransparencyPortalController::class)
-    ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
+    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for()])
     ->name('transparency.index');
+
+// The way in from the public page: `auth` asks to sign in and comes back here, and here to the portal
+Route::redirect('transparencia/entrar', '/transparencia')
+    ->middleware(['auth', KeepOutOfSearchEngines::class])
+    ->name('transparency.sign-in');
 
 // Every published document, searched, filtered and by pages. The limit is per account, where it is
 // listed (ThrottleWhereListed), and wide enough for somebody filtering and turning pages
@@ -87,12 +98,12 @@ Route::post('transparencia/propuestas', [AgendaProposalController::class, 'store
 // The statutes and the internal rules, each on its own page (`?version=` for another published one)
 Route::get('transparencia/estatutos', RuleBookController::class)
     ->defaults('kind', RuleKind::Statutes->value)
-    ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
+    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for(PortalBlock::Statutes)])
     ->name(RuleKind::Statutes->routeName());
 
 Route::get('transparencia/normas-de-regimen-interno', RuleBookController::class)
     ->defaults('kind', RuleKind::InternalRules->value)
-    ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
+    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for(PortalBlock::InternalRules)])
     ->name(RuleKind::InternalRules->routeName());
 
 // The PDF of a published version's certified copy: the same checks and limit as the documents
@@ -106,12 +117,12 @@ Route::get('transparencia/normas/{version}/copia', RuleVersionCopyController::cl
     ->name('transparency.rules.copy');
 
 // The search box of the portal and of the rules' pages: the site's search limited to the articles
-// of the rules, as JSON. Per account, where it is listed (ThrottleWhereListed)
+// of the rules the person reads, as JSON. Per account, and tighter per address for whoever is not
+// signed in, where it is listed (ThrottleWhereListed)
 Route::get('transparencia/normas/buscar', RuleSearchController::class)
     ->middleware([
-        'auth',
         KeepOutOfSearchEngines::class,
-        EnsureAssociationMember::class,
+        EnsurePortalPartIsOpen::for(PortalBlock::Statutes, PortalBlock::InternalRules),
         ThrottleWhereListed::class.':'.TransparencyServiceProvider::RULES_SEARCH_LIMITER,
     ])
     ->name('transparency.rules.search');

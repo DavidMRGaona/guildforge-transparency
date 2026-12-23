@@ -9,16 +9,17 @@ return [
 
     'permissions' => [
         'manage' => 'Manage the transparency portal',
-        'manage_description' => 'Manage the documents and their types, the association rules (statutes and internal rules), the board of directors, the assemblies, the requests from members, the proposals for the agenda and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
+        'manage_description' => 'Manage the documents and their types, the association rules (statutes and internal rules), the board of directors, the assemblies, the requests from members, the proposals for the agenda and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: members read it and, if the board makes some parts public, anybody reads those.',
     ],
 
     'portal' => [
         'description' => 'What the association makes available to its members.',
+        'public_description' => 'The information about the association anybody can read.',
     ],
 
     'members_only' => [
         'title' => 'This section is for members only',
-        'body' => 'The transparency portal is reserved for the members of the association.',
+        'body' => 'Only the members of the association can see what you are looking for.',
     ],
 
     'settings' => [
@@ -33,22 +34,37 @@ return [
             'description' => 'So as not to overwrite what is there, nothing is saved. Try again in a moment.',
         ],
         'sections' => [
-            'blocks' => 'Portal blocks',
-            'blocks_description' => 'What members see at /transparencia. The rules of the association are always shown. Hiding a block only takes it off the page: published documents still open from their link, and a notice, minutes or a resolution from its assembly or its grant. To withdraw a document, unpublish it.',
+            'blocks' => 'Who sees each part of the portal',
+            'blocks_description' => 'Anybody reads at /transparencia what you make public, without signing in. The statutes and the internal rules cannot be hidden, and the assemblies, the documents and the questions to the board cannot be made public. Hiding a part only takes it off the page: members still open published documents from their link, and a notice, minutes or a resolution from its assembly or its grant. To withdraw a document, unpublish it.',
             'portal' => 'Introduction',
             'portal_description' => 'The first thing people read at /transparencia.',
             'association' => 'About the association',
-            'association_description' => 'Who the association is, for its members. An empty fact is not shown.',
+            'association_description' => 'Who the association is. An empty fact is not shown.',
             'proposals' => 'Proposals for the agenda',
             'proposals_description' => 'Members suggest items to the board from /transparencia and get a written answer. It is a suggestion: it does not replace the procedure or the deadlines set by the statutes.',
         ],
+        'audiences' => [
+            'hidden' => 'Hidden',
+            'members' => 'Members only',
+            'public' => 'Public',
+        ],
+        'menu' => [
+            'heading' => 'Only members see the menu link',
+            'description' => 'Anybody can already read some parts of the portal, but the Transparency link in the site menu is still for members only. If you want everybody to see it, change its visibility to Public.',
+            'description_ask' => 'Anybody can already read some parts of the portal, but the Transparency link in the site menu is still for members only. If you want everybody to see it, ask whoever looks after the menu to change its visibility to Public.',
+            'open' => 'Open the site menu',
+        ],
+        'board_names_required' => 'Tick the box to make the board of directors public.',
         'blocks' => [
             'introduction' => 'Introduction',
+            'statutes' => 'Statutes',
+            'internal_rules' => 'Internal rules',
             'assembly' => 'Next assembly',
             'held_assemblies' => 'Past assemblies',
             'association' => 'About the association',
             'board' => 'Board of directors',
-            'figures' => 'Membership in figures',
+            'member_count' => 'Number of members',
+            'fees' => 'Fees',
             'grants' => 'Grants and public aid',
             'documents' => 'Documents',
             'requests' => 'Ask the board',
@@ -58,7 +74,7 @@ return [
             'where' => 'The site already keeps these facts for its legal texts. Change them in Website → Legal pages → Association data.',
             'open' => 'Open the legal pages',
             'empty' => 'Not filled in: not shown',
-            'example' => 'This is the example value: members do not see it.',
+            'example' => 'This is the example value: the portal does not show it.',
             'facts' => [
                 'name' => 'Name',
                 'tax_id' => 'Tax ID',
@@ -78,10 +94,18 @@ return [
             'purposes' => 'Purposes',
             'board_pay' => 'Board positions',
             'take_proposals' => 'Take proposals from members',
+            'search_engines' => 'Let the public parts show up in Google and other search engines',
+            'board_names' => 'I understand that the names of the board are published on the internet and that anybody can read and copy them.',
+        ],
+        'block_helpers' => [
+            'statutes' => 'In public, only the version in force: without the proposals, the earlier versions or the certified copy.',
+            'internal_rules' => 'In public, only the version in force, like the statutes.',
+            'grants' => 'In public, without the link to the resolution.',
+            'requests' => 'When hidden, the site takes no new requests either. Members still see the ones they made.',
         ],
         'helpers' => [
+            'search_engines' => 'It makes nothing public by itself. If you turn it off later, search engines may take weeks to drop what they already had.',
             'take_proposals' => 'They are also taken with no assembly called. When turned off, the site takes no new proposals and members still see the ones they made.',
-            'requests' => 'When hidden, the site takes no new requests either. Members still see the ones they made.',
             'scope' => 'For instance: local, provincial, regional or national.',
             'purposes' => 'A summary of those in the statutes. Plain text. Web addresses become links, and you can give them a name: [our statutes](/transparencia/estatutos).',
             'board_pay' => 'Whether the statutes let them be paid for.',
@@ -727,7 +751,7 @@ return [
             ],
         ],
         'portal' => [
-            'description' => ':rules of the association, for its members.',
+            'description' => ':rules of the association.',
         ],
         'copy' => [
             'media' => [

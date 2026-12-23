@@ -21,12 +21,12 @@ final readonly class CoreMembershipFigures implements MembershipFiguresInterface
         private TimezoneServiceInterface $timezone,
     ) {}
 
-    public function today(): ?MembershipFiguresDTO
+    public function today(bool $memberCount, bool $fees): ?MembershipFiguresDTO
     {
-        $count = $this->count();
-        $fees = $this->fees();
+        $count = $memberCount ? $this->count() : null;
+        $inForce = $fees ? $this->fees() : [];
 
-        if (! $count instanceof AssociationMemberCountDTO && $fees === []) {
+        if (! $count instanceof AssociationMemberCountDTO && $inForce === []) {
             return null;
         }
 
@@ -34,7 +34,7 @@ final readonly class CoreMembershipFigures implements MembershipFiguresInterface
             asOf: $this->timezone->today()->format('Y-m-d'),
             members: $count?->count,
             source: $count?->source,
-            fees: $fees,
+            fees: $inForce,
         );
     }
 

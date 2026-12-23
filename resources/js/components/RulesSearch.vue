@@ -8,7 +8,7 @@ import type { RuleSearchAnswer, RuleSearchHit } from '../types/transparency';
 
 /**
  * The search box of the portal's rules block and of the rules' pages: asks the server (the site's
- * search limited to the articles of the statutes and the internal rules, members only) and lists
+ * search limited to the articles of the statutes and the internal rules the person reads) and lists
  * the articles found. Each one opens its page at the article with the words searched for marked.
  * The snippet is drawn as plain pieces, never HTML. A new search cancels the one still on its way.
  */
@@ -21,8 +21,10 @@ const props = withDefaults(
          * one and the articles found, too wide for it, the whole row below
          */
         inHeader?: boolean;
+        /** Members also find the proposals */
+        forMembers?: boolean;
     }>(),
-    { inHeader: false }
+    { inHeader: false, forMembers: true }
 );
 
 const MIN_LENGTH = 2;
@@ -136,7 +138,7 @@ onBeforeUnmount(() => controller?.abort());
                 </BaseButton>
             </form>
             <p :id="`${uid}-hint`" class="mt-1 text-sm text-base-muted">
-                {{ t('transparency.rules.search.hint') }}
+                {{ t(`transparency.rules.search.${forMembers ? 'hint' : 'publicHint'}`) }}
             </p>
 
             <p

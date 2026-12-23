@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Persistence\Eloquent\Queries;
 
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Transparency\Application\DTOs\PortalGrantDTO;
 use Modules\Transparency\Application\DTOs\PortalGrantYearDTO;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
@@ -17,8 +19,29 @@ final readonly class EloquentPublishedGrants implements PublishedGrantsInterface
 
     public function years(): array
     {
-        $grants = GrantModel::query()
-            ->with('resolution')
+        return $this->byYear(GrantModel::query()->with('resolution'), $this->toPortal(...));
+    }
+
+    public function publicYears(): array
+    {
+        return $this->byYear(GrantModel::query(), static fn (GrantModel $grant): PortalGrantDTO => new PortalGrantDTO(
+            id: $grant->id,
+            grantor: $grant->grantor,
+            purpose: $grant->purpose,
+            awardedCents: $grant->awarded_cents,
+            receivedCents: $grant->received_cents,
+            resolutionUrl: null,
+        ));
+    }
+
+    /**
+     * @param  Builder<GrantModel>  $query
+     * @param  Closure(GrantModel): PortalGrantDTO  $toPortal
+     * @return list<PortalGrantYearDTO>
+     */
+    private function byYear(Builder $query, Closure $toPortal): array
+    {
+        $grants = $query
             ->orderByDesc('year')
             ->orderByDesc('awarded_cents')
             ->orderBy('grantor')
@@ -34,7 +57,7 @@ final readonly class EloquentPublishedGrants implements PublishedGrantsInterface
                 year: (int) $year,
                 awardedCents: (int) $ofYear->sum('awarded_cents'),
                 receivedCents: $received->isEmpty() ? null : (int) $received->sum('received_cents'),
-                grants: array_values($ofYear->map($this->toPortal(...))->all()),
+                grants: array_values($ofYear->map($toPortal)->all()),
             );
         }
 
