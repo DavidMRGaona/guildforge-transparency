@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
+import { buttonClasses } from '@/utils/buttonClasses';
 import HeldAssemblies from '../../resources/js/components/HeldAssemblies.vue';
 import type {
     AssemblyMinutes,
@@ -15,6 +16,8 @@ const minutes: AssemblyMinutes = {
     url: '/transparencia/documentos/m1',
     approval: { status: 'approved', approvedOn: '2027-02-10' },
 };
+
+const notice = { title: 'Convocatoria de enero', url: '/transparencia/documentos/n1' };
 
 function assembly(id: string, over: Partial<HeldAssembly> = {}): HeldAssembly {
     return {
@@ -43,7 +46,7 @@ describe('HeldAssemblies', () => {
     it('shows the latest one in full: when, where, its agenda, its notice and its minutes', () => {
         const wrapper = mountWith(
             assembly('a', {
-                notice: { title: 'Convocatoria de enero', url: '/transparencia/documentos/n1' },
+                notice,
                 minutes: [minutes],
             }),
             [],
@@ -53,22 +56,26 @@ describe('HeldAssemblies', () => {
         expect(wrapper.get('h2').text()).toBe('Asambleas celebradas');
         expect(wrapper.text()).toContain('Actualizado el 10 de febrero de 2027');
         expect(wrapper.get('h3').text()).toBe('Asamblea general ordinaria');
-        const when = wrapper.get('[data-testid="transparency-held-when"]');
+        const when = wrapper.get('[data-testid="transparency-assembly-when"]');
         expect(when.attributes('datetime')).toBe('2027-01-20T19:00:00+01:00');
         expect(when.text()).toContain('20 de enero de 2027');
         expect(when.text()).toContain('19:00');
-        expect(wrapper.get('[data-testid="transparency-held-place"]').text()).toBe('Local social');
+        expect(wrapper.get('[data-testid="transparency-assembly-place"]').text()).toBe(
+            'Local social'
+        );
         expect(
-            wrapper.findAll('[data-testid="transparency-held-agenda"] li').map((li) => li.text())
+            wrapper
+                .findAll('[data-testid="transparency-assembly-agenda"] li')
+                .map((li) => li.text())
         ).toEqual(['Lectura del acta anterior', '<b>Cuentas</b> del ejercicio']);
         expect(wrapper.find('b').exists()).toBe(false);
-        const notice = wrapper.get('[data-testid="transparency-held-notice"]');
-        expect(notice.attributes('href')).toBe('/transparencia/documentos/n1');
+        const link = wrapper.get('[data-testid="transparency-assembly-notice"]');
+        expect(link.attributes('href')).toBe('/transparencia/documentos/n1');
         // Without the document's title, and told apart from the ones of other assemblies
-        expect(notice.text()).toBe(
+        expect(link.text()).toBe(
             'Leer la convocatoria (Asamblea general ordinaria, 20 de enero de 2027)'
         );
-        expect(notice.get('.sr-only').text()).toBe(
+        expect(link.get('.sr-only').text()).toBe(
             '(Asamblea general ordinaria, 20 de enero de 2027)'
         );
         const row = wrapper.get('[data-testid="transparency-held-minutes"]');
@@ -131,7 +138,7 @@ describe('HeldAssemblies', () => {
         expect(
             years.map((year) => year.findAll('[data-testid="transparency-held-assembly"]').length)
         ).toEqual([2, 1]);
-        expect(years[1]?.find('[data-testid="transparency-held-place"]').exists()).toBe(false);
+        expect(years[1]?.find('[data-testid="transparency-assembly-place"]').exists()).toBe(false);
     });
 
     it('skips no heading level inside the folded years', () => {
@@ -140,5 +147,97 @@ describe('HeldAssemblies', () => {
         expect(wrapper.findAll('h2, h3, h4, h5').map((heading) => heading.element.tagName)).toEqual(
             ['H2', 'H3', 'H4', 'H4', 'H3', 'H4', 'H5', 'H5']
         );
+    });
+
+    it('gathers when, where, the minutes and the notice in a box ahead of the agenda', () => {
+        const wrapper = mountWith(assembly('a', { notice, minutes: [minutes] }));
+
+        const box = wrapper.get('[data-testid="transparency-assembly-box"]');
+        expect(box.find('[data-testid="transparency-assembly-agenda"]').exists()).toBe(false);
+
+        // The order of the page is the one it is read in and the one the focus follows
+        const html = wrapper.html();
+        const places = [
+            '<h3',
+            'transparency-assembly-box',
+            'transparency-assembly-when',
+            'transparency-assembly-place',
+            'transparency-held-minutes',
+            'transparency-assembly-notice',
+            'transparency-assembly-agenda',
+        ].map((mark) => html.indexOf(mark));
+        expect(places).not.toContain(-1);
+        expect(places).toEqual([...places].sort((a, b) => a - b));
+        for (const part of ['assembly-when', 'assembly-place', 'held-minutes', 'assembly-notice']) {
+            expect(box.find(`[data-testid="transparency-${part}"]`).exists()).toBe(true);
+        }
+    });
+
+    it('says in the box that the minutes are not available yet', () => {
+        const wrapper = mountWith(assembly('a'));
+
+        expect(
+            wrapper
+                .get('[data-testid="transparency-assembly-box"]')
+                .find('[data-testid="transparency-held-no-minutes"]')
+                .exists()
+        ).toBe(true);
+    });
+
+    it('draws the notice as a button that is still a plain link to its file', () => {
+        const link = mountWith(assembly('a', { notice })).get(
+            '[data-testid="transparency-assembly-notice"]'
+        );
+
+        expect(link.element.tagName).toBe('A');
+        expect(link.classes()).toEqual(
+            buttonClasses({ variant: 'outline', block: true }).split(' ')
+        );
+    });
+
+    it('names each assembly by its own title, so they are told apart', () => {
+        const wrapper = mountWith(assembly('a'), [
+            { year: 2026, assemblies: [assembly('b'), assembly('c')] },
+        ]);
+
+        const articles = wrapper.findAll('article');
+        const ids = articles.map((article) => article.attributes('aria-labelledby'));
+        expect(new Set(ids).size).toBe(3);
+        expect(articles.map((article) => article.get('h3, h4').attributes('id'))).toEqual(ids);
+    });
+
+    it('gives the earlier ones the same box, with a line between those of a year', () => {
+        const wrapper = mountWith(assembly('a'), [
+            { year: 2026, assemblies: [assembly('b'), assembly('c')] },
+        ]);
+
+        const articles = wrapper.get('details').findAll('article');
+        expect(
+            articles.map((one) => one.findAll('[data-testid="transparency-assembly-box"]').length)
+        ).toEqual([1, 1]);
+        expect(articles.map((one) => one.classes('border-t'))).toEqual([false, true]);
+    });
+
+    it('leaves no box alone on the right without an agenda', () => {
+        const withAgenda = mountWith(assembly('a'));
+        const without = mountWith(assembly('a', { agenda: [] }));
+        const box = '[data-testid="transparency-assembly-box"]';
+
+        expect(withAgenda.get(box).classes()).toContain('lg:col-start-2');
+        expect(without.get(box).classes()).not.toContain('lg:col-start-2');
+        expect(without.text()).not.toContain('Orden del día');
+        expect(without.find('ol').exists()).toBe(false);
+    });
+
+    it('never shows a second call nor an online link, whatever arrives', () => {
+        const extra = {
+            ...assembly('a'),
+            secondCallAt: '2027-01-20T19:30:00+01:00',
+            onlineUrl: 'https://meet.example.org/asamblea',
+        };
+        const wrapper = mountWith(extra);
+
+        expect(wrapper.findAll('dt').map((term) => term.text())).toEqual(['Fecha y hora', 'Lugar']);
+        expect(wrapper.html()).not.toContain('meet.example.org');
     });
 });

@@ -75,7 +75,7 @@ const { t } = useI18n();
                             :key="assembly.id"
                             :assembly="assembly"
                             :level="4"
-                            :class="{ 'mt-6 border-t border-default pt-6': index > 0 }"
+                            :class="{ 'mt-8 border-t border-default pt-8': index > 0 }"
                         />
                     </div>
                 </details>
