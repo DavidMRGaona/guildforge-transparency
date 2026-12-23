@@ -75,10 +75,10 @@ En los ajustes, cada parte del portal es para nadie, solo para los socios o para
 - **Siempre exigen ser socio**, sea cual sea el ajuste: la página de documentos, las descargas, la copia de las normas, el fichero de calendario, las solicitudes y las propuestas.
 - **Sin nada público**, el portal responde como una página para socios.
 - **Buscadores de internet**: las páginas llevan `noindex` hasta que se activa su casilla en los ajustes. Con ella, solo dejan de llevarlo las páginas públicas tal como las ve quien no ha iniciado sesión.
-- **Enlace del menú**: el módulo no lo cambia. Mientras haya algo público y el enlace siga siendo solo para los socios, los ajustes lo avisan y llevan al menú.
+- **Enlace del menú**: el módulo no lo cambia. Mientras haya algo público y ningún enlace al portal lo vea un visitante, los ajustes lo avisan y, a quien puede abrirlo, le llevan al menú.
 - Cambiar quién ve una parte no avisa a nadie.
 
-En el código, `PortalAccessInterface` es el único sitio que decide quién lee cada parte, y lo usan el portal, las páginas de normas y la búsqueda. `EnsurePortalPartIsOpen` protege las rutas que pueden ser públicas, sin `auth`, y `EnsureAssociationMember`, las demás. `KeepOutOfBrowserHistory` hace que el navegador no guarde las páginas que lee un socio, para que en un ordenador compartido el botón Atrás no las enseñe después de cerrar sesión.
+En el código, `PortalAccessInterface` es el único sitio que decide quién lee cada parte, y lo usan el portal, las páginas de normas y la búsqueda. `EnsurePortalPartIsOpen` protege las rutas que pueden ser públicas, sin `auth`, y `EnsureAssociationMember`, las demás. `EnsureMemberHasPublicName` pide a un socio sin nombre público que elija uno, como el core en las rutas con `auth`. `KeepOutOfBrowserHistory` hace que el navegador no guarde las páginas que lee un socio, para que en un ordenador compartido el botón Atrás no las enseñe después de cerrar sesión.
 
 ### Ajustes
 
@@ -147,7 +147,7 @@ En *Asociación → Transparencia → Normas de la asociación* se guardan las v
 - **Registrar como derogada** guarda una versión antigua con sus fechas sin tocar la vigente. **Derogar** deja sin vigencia la actual sin poner otra en su lugar.
 - El texto se puede cambiar en los borradores y en las propuestas. El de una versión vigente o derogada, no. Solo se borran los borradores y las propuestas.
 - Cada versión puede llevar su copia diligenciada o inscrita, un PDF de hasta 10 MB en el almacén privado, salvo las propuestas.
-- Los socios, y cualquiera si son públicas, las leen en `/transparencia/estatutos` y `/transparencia/normas-de-regimen-interno`, con índice, un enlace por artículo y, si hay más de una, las versiones publicadas. La vigente lo dice con una etiqueta junto al título. Una propuesta o una derogada lo avisan con una franja de color, con un enlace a la vigente si la hay.
+- Los socios, y cualquiera si son públicas, las leen en `/transparencia/estatutos` y `/transparencia/normas-de-regimen-interno`, con índice y un enlace por artículo. Los socios tienen además las otras versiones publicadas, si las hay. Quien no lo es lee solo la vigente. La vigente lo dice con una etiqueta junto al título. Una propuesta o una derogada lo avisan con una franja de color, con un enlace a la vigente si la hay.
 
 ## Búsqueda en las normas
 
@@ -224,7 +224,7 @@ Los avisos llegan a la campana y por correo, cada tipo con su interruptor en los
 - **Solicitudes a la junta**: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio hace una solicitud, y a quien la hizo cuando la junta responde. Quien gestiona el portal no recibe aviso de las suyas. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
 - **Propuestas para el orden del día**: la campana y el correo, activos por defecto (ver su apartado).
 
-El aviso de que la junta ha respondido a una solicitud o a una propuesta enlaza al portal y no lleva la respuesta. El portal sigue cerrado a quien no es socio, así que a quien ha dejado de serlo le llega de otra forma:
+El aviso de que la junta ha respondido a una solicitud o a una propuesta enlaza al portal y no lleva la respuesta. Lo que se manda a la junta solo lo leen los socios en el portal, así que a quien ha dejado de serlo le llega de otra forma:
 
 - El correo trae la respuesta entera, como texto sin formato, y no enlaza al portal. Se lee de la base de datos al entregarlo: nunca espera en la cola.
 - La campana le lleva a sus avisos y le dice que la respuesta va en el correo o, si tiene ese correo desactivado, que se la pida a la junta.

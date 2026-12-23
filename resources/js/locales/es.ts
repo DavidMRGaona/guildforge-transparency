@@ -244,6 +244,7 @@ export default {
             intro: 'Los socios tienen además estos apartados.',
             how: {
                 visitor: 'Si eres socio, inicia sesión para verlos.',
+                noSignIn: 'Estos apartados son solo para los socios de la asociación.',
                 account:
                     'Tu cuenta no tiene acceso a estos apartados: son solo para los socios de la asociación.',
                 unverified:

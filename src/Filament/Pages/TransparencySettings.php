@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Pages;
 
+use App\Application\Navigation\Services\MenuItemHrefResolverInterface;
+use App\Application\Navigation\Services\MenuServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Navigation\Entities\MenuItem;
 use App\Domain\Navigation\Enums\MenuVisibility;
 use App\Domain\Navigation\Repositories\MenuItemRepositoryInterface;
+use App\Domain\Navigation\ValueObjects\MenuItemId;
 use App\Filament\Clusters\SettingsCluster;
 use App\Filament\Concerns\ChecksPermissions;
 use App\Filament\Concerns\HasKnowledgeGuideAction;
@@ -136,8 +139,8 @@ final class TransparencySettings extends Page implements HasForms
                 Callout::make(__('transparency::messages.settings.menu.heading'))
                     ->description(fn (): string => $this->menuAdvice())
                     ->warning()
-                    ->actions([$this->openTheMenu()])
-                    ->visible(fn (): bool => $this->hasPublicPart($this->loaded) && $this->onlyMembersSeeTheLink()),
+                    ->actions($this->menuActions())
+                    ->visible(fn (): bool => $this->hasPublicPart($this->loaded) && $this->noVisitorSeesTheLink()),
 
                 Section::make(__('transparency::messages.settings.sections.blocks'))
                     ->visible(fn (): bool => ! $this->unreadable)
@@ -269,13 +272,13 @@ final class TransparencySettings extends Page implements HasForms
             : $notification->title(__('transparency::messages.settings.nothing_to_save'))->info();
         $notification->send();
 
-        if ($firstPublicPart && $this->hasPublicPart($this->loaded) && $this->onlyMembersSeeTheLink()) {
+        if ($firstPublicPart && $this->hasPublicPart($this->loaded) && $this->noVisitorSeesTheLink()) {
             Notification::make()
                 ->title(__('transparency::messages.settings.menu.heading'))
                 ->body($this->menuAdvice())
                 ->warning()
                 ->persistent()
-                ->actions([$this->openTheMenu()])
+                ->actions($this->menuActions())
                 ->send();
         }
     }
@@ -356,21 +359,53 @@ final class TransparencySettings extends Page implements HasForms
     }
 
     /**
-     * Whether the site's menu still has the link the module added for members alone. It is only
-     * advice: a menu that cannot be read gives none.
+     * Whether the site's menus lead to the portal and a visitor sees none of those links. It is only
+     * advice: a menu that cannot be read, or without a link to the portal, gives none.
      */
-    private function onlyMembersSeeTheLink(): bool
+    private function noVisitorSeesTheLink(): bool
     {
         try {
-            return array_any(
-                app(MenuItemRepositoryInterface::class)->allActive(),
-                static fn (MenuItem $item): bool => $item->route() === self::PORTAL_ROUTE && $item->visibility() === MenuVisibility::Members,
-            );
+            $items = [];
+
+            foreach (app(MenuItemRepositoryInterface::class)->allActive() as $item) {
+                $items[$item->id()->value] = $item;
+            }
+
+            $links = array_filter($items, $this->leadsToThePortal(...));
+
+            return $links !== [] && ! array_any($links, fn (MenuItem $link): bool => $this->isSeenByAVisitor($link, $items));
         } catch (Throwable $exception) {
             Log::warning('Transparency settings: the menu could not be read', ['exception' => $exception::class]);
 
             return false;
         }
+    }
+
+    private function leadsToThePortal(MenuItem $item): bool
+    {
+        $address = rtrim((string) app(MenuItemHrefResolverInterface::class)->resolve($item), '/');
+
+        return in_array($address, [route(self::PORTAL_ROUTE), route(self::PORTAL_ROUTE, absolute: false)], true);
+    }
+
+    /**
+     * A link inside another is seen only with it.
+     *
+     * @param  array<string, MenuItem>  $active  by id
+     */
+    private function isSeenByAVisitor(MenuItem $link, array $active): bool
+    {
+        $visibility = $link->visibility();
+
+        if (! $visibility instanceof MenuVisibility || ! app(MenuServiceInterface::class)->userCanSeeItem(null, $visibility->value, $link->permissions())) {
+            return false;
+        }
+
+        $parentId = $link->parentId();
+
+        // Menus have two levels: a parent has none of its own
+        return ! $parentId instanceof MenuItemId
+            || (isset($active[$parentId->value]) && $this->isSeenByAVisitor($active[$parentId->value], []));
     }
 
     private function menuAdvice(): string
@@ -380,12 +415,17 @@ final class TransparencySettings extends Page implements HasForms
             : 'transparency::messages.settings.menu.description_ask');
     }
 
-    private function openTheMenu(): Action
+    /**
+     * The way to the menu, only for whoever can open it. Decided here and not with `visible()`: a
+     * notification travels through the session, which does not keep it.
+     *
+     * @return list<Action>
+     */
+    private function menuActions(): array
     {
-        return Action::make('openTheMenu')
-            ->label(__('transparency::messages.settings.menu.open'))
-            ->url(static fn (): string => MenuItemResource::getUrl())
-            ->visible(static fn (): bool => MenuItemResource::canAccess());
+        return MenuItemResource::canAccess()
+            ? [Action::make('openTheMenu')->label(__('transparency::messages.settings.menu.open'))->url(MenuItemResource::getUrl())]
+            : [];
     }
 
     private function notifyUnreadable(): void

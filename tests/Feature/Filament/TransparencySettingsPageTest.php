@@ -16,8 +16,13 @@ use App\Infrastructure\Navigation\Persistence\Eloquent\Models\MenuItemModel;
 use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Filament\Actions\Action;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
@@ -30,6 +35,7 @@ use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\TransparencyServiceProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
@@ -486,6 +492,77 @@ final class TransparencySettingsPageTest extends ModuleTestCase
             ->assertDontSee(MenuItemResource::getUrl());
     }
 
+    /**
+     * What is sent travels through the session, where an action keeps its address and not who may
+     * press it: the notification of whoever cannot open the menu carries none.
+     */
+    public function test_the_notification_leads_to_the_menu_only_for_who_can_open_it(): void
+    {
+        app(TransparencyMenuLinkSeeder::class)->run();
+        $settings = app(PortalSettingsInterface::class);
+
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        Livewire::test(TransparencySettings::class)->fillForm(['show_fees' => 'public'])->call('save')->assertHasNoFormErrors();
+        $asked = $this->sentAboutTheMenu();
+        $this->assertSame([], $asked['urls']);
+        $this->assertSame(__('transparency::messages.settings.menu.description_ask'), $asked['body']);
+
+        $settings->save(new PortalSettingsDTO);
+        $this->actingAsPanelAdmin();
+        Livewire::test(TransparencySettings::class)->fillForm(['show_fees' => 'public'])->call('save')->assertHasNoFormErrors();
+        $offered = $this->sentAboutTheMenu();
+        $this->assertSame([MenuItemResource::getUrl()], $offered['urls']);
+        $this->assertSame(__('transparency::messages.settings.menu.description'), $offered['body']);
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>, bool}> the links to the portal, and whether a visitor is left without one
+     */
+    public static function menuLinks(): iterable
+    {
+        $link = static fn (string $visibility, array $more = []): array => ['visibility' => $visibility, 'route' => 'transparency.index', ...$more];
+
+        yield 'for members' => [[$link('members')], true];
+        yield 'for whoever signed in' => [[$link('authenticated')], true];
+        yield 'for a permission' => [[$link('permission', ['permissions' => ['events.view_any']])], true];
+        yield 'for everybody' => [[$link('public')], false];
+        yield 'one for members and another for everybody' => [[$link('members'), $link('public', ['location' => 'footer'])], false];
+        yield 'the one for everybody turned off' => [[$link('members'), $link('public', ['is_active' => false])], true];
+        yield 'for everybody by its address' => [[$link('members'), $link('public', ['route' => null, 'url' => '/transparencia'])], false];
+        yield 'no link at all' => [[], false];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $links
+     */
+    #[DataProvider('menuLinks')]
+    public function test_the_page_says_when_no_link_of_the_menu_is_seen_by_a_visitor(array $links, bool $says): void
+    {
+        $this->actingAsPanelAdmin();
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: [PortalBlock::Fees]));
+
+        MenuItemModel::query()->delete();
+        foreach ($links as $link) {
+            $this->menuLink($link);
+        }
+
+        $page = Livewire::test(TransparencySettings::class);
+        $heading = __('transparency::messages.settings.menu.heading');
+        $says ? $page->assertSee($heading) : $page->assertDontSee($heading);
+    }
+
+    /** A link inside another is seen only with it */
+    public function test_a_link_for_everybody_under_one_for_members_is_not_seen_by_a_visitor(): void
+    {
+        $this->actingAsPanelAdmin();
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: [PortalBlock::Fees]));
+        MenuItemModel::query()->delete();
+        $parent = $this->menuLink(['visibility' => 'members', 'url' => '/otra']);
+        $this->menuLink(['visibility' => 'public', 'route' => 'transparency.index', 'parent_id' => $parent->id]);
+
+        Livewire::test(TransparencySettings::class)->assertSee(__('transparency::messages.settings.menu.heading'));
+    }
+
     public function test_the_facts_of_the_legal_texts_are_shown_read_only_with_what_is_missing(): void
     {
         $this->actingAsPanelAdmin();
@@ -554,5 +631,38 @@ final class TransparencySettingsPageTest extends ModuleTestCase
         app(AuthorizationServiceInterface::class)->assignRole($account, $role->name);
 
         return $account;
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function menuLink(array $attributes): MenuItemModel
+    {
+        return MenuItemModel::query()->create([
+            'id' => (string) Str::uuid7(), 'location' => 'header', 'label' => 'Enlace', 'target' => '_self',
+            'permissions' => [], 'sort_order' => 1, 'is_active' => true, ...$attributes,
+        ]);
+    }
+
+    /**
+     * @return array{body: mixed, urls: list<?string>} the notification as it reaches the browser
+     */
+    private function sentAboutTheMenu(): array
+    {
+        app(NotificationMailbox::class)->flush();
+        $page = new Notifications;
+        $page->mount();
+        $page->pullNotifications();
+        $sent = $page->notifications->first(fn (Notification $notification): bool => $notification->getTitle() === __('transparency::messages.settings.menu.heading'));
+        $this->assertInstanceOf(Notification::class, $sent);
+
+        $urls = [];
+
+        foreach ($sent->getActions() as $action) {
+            $this->assertInstanceOf(Action::class, $action);
+            $urls[] = $action->getUrl();
+        }
+
+        return ['body' => $sent->getBody(), 'urls' => $urls];
     }
 }

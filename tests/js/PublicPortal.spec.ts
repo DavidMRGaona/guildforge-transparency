@@ -66,6 +66,10 @@ describe('the portal for whoever is not a member', () => {
         expect(wrapper.find('[data-testid="transparency-members-only-parts"] a').exists()).toBe(
             false
         );
+        // Nor asks for what cannot be done
+        expect(wrapper.get('[data-testid="transparency-members-only-how"]').text()).toBe(
+            'Estos apartados son solo para los socios de la asociación.'
+        );
     });
 
     it('tells an account why it does not see them, and one to verify what to do', () => {

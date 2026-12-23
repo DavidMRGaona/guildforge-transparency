@@ -19,12 +19,12 @@ const props = defineProps<{
 const { t } = useI18n();
 const { authSettings } = useAuth();
 
-/** Signing in can be turned off for the whole site: then there is no button that leads nowhere */
-const wayIn = computed<string | null>(() =>
-    props.membersOnly.reader === 'visitor' && !authSettings.value.loginEnabled
-        ? null
-        : props.membersOnly.url
+/** Signing in can be turned off for the whole site: then nobody is asked to, nor given a button */
+const cannotSignIn = computed<boolean>(
+    () => props.membersOnly.reader === 'visitor' && !authSettings.value.loginEnabled
 );
+const wayIn = computed<string | null>(() => (cannotSignIn.value ? null : props.membersOnly.url));
+const how = computed<string>(() => (cannotSignIn.value ? 'noSignIn' : props.membersOnly.reader));
 </script>
 
 <template>
@@ -49,7 +49,7 @@ const wayIn = computed<string | null>(() =>
             class="mt-6 flex flex-col items-start gap-3 rounded-md bg-muted p-4 sm:flex-row sm:items-center sm:justify-between"
         >
             <p class="text-base-primary" data-testid="transparency-members-only-how">
-                {{ t(`transparency.membersOnlyParts.how.${membersOnly.reader}`) }}
+                {{ t(`transparency.membersOnlyParts.how.${how}`) }}
             </p>
             <Link v-if="wayIn" :href="wayIn" :class="['shrink-0', buttonClasses()]">
                 {{ t(`transparency.membersOnlyParts.enter.${membersOnly.reader}`) }}

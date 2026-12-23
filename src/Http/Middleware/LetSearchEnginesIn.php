@@ -13,7 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Keeps every answer out of search engines (KeepOutOfSearchEngines) but the one they would list: a
  * public page as a visitor gets it, and only while the settings let them in. Listed ahead of
- * EnsurePortalPartIsOpen, so refusals, redirects and errors are kept out too.
+ * EnsurePortalPartIsOpen, so refusals, redirects and errors are kept out too. What the site answers
+ * before the route's own middleware, such as the maintenance page, does not go through here.
  */
 final readonly class LetSearchEnginesIn
 {

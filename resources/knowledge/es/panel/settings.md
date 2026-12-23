@@ -36,7 +36,7 @@ Cambiar quién ve una parte no avisa a los socios.
 1. En la parte que quieras abrir, elige **Público**.
 2. Si es la **Junta directiva**, marca la casilla que dice que los nombres se publican en internet. Antes, cuéntaselo a quienes tienen los cargos.
 3. Pulsa **Guardar**.
-4. Si sale **El enlace del menú solo lo ven los socios**, pulsa **Abrir el menú de la web**, edita el enlace **Transparencia** y pon su visibilidad en **Público**. Si no lo cambias, a las partes públicas solo se llega con su dirección.
+4. Si sale **El enlace del menú no lo ven los visitantes**, pulsa **Abrir el menú de la web**, edita el enlace **Transparencia** y pon su visibilidad en **Público**. Si no lo cambias, a las partes públicas solo se llega con su dirección.
 
 Quien no es socio lee las partes públicas en `/transparencia`. Debajo ve **Solo para socios**, con los nombres de las demás y para qué sirve cada una, nunca lo que hay dentro.
 

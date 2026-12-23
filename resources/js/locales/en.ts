@@ -244,6 +244,7 @@ export default {
             intro: 'Members also have these sections.',
             how: {
                 visitor: 'If you are a member, sign in to see them.',
+                noSignIn: 'These sections are only for the members of the association.',
                 account:
                     'Your account has no access to these sections: they are only for the members of the association.',
                 unverified:

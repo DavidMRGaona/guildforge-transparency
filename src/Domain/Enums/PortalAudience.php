@@ -6,8 +6,9 @@ namespace Modules\Transparency\Domain\Enums;
 
 /**
  * Who a block of the portal is for (transparency#62). Stored as a yes (members), a no (hidden) or
- * `public`, so what was saved while blocks were only shown or hidden still says the same, and an
- * earlier version of the module still reads what is hidden as hidden.
+ * `public`, so what was saved while blocks were only shown or hidden still says the same. An earlier
+ * version of the module still reads what is hidden as hidden, but for the number of members and the
+ * fees: it asks for the setting both shared, which is no longer written.
  */
 enum PortalAudience: string
 {
