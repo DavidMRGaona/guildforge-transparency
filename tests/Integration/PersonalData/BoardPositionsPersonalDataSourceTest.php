@@ -52,26 +52,6 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
         return ['transparency_board_members' => ['display_name']];
     }
 
-    /**
-     * Overrides the contract's test, which wants the same kind of answer twice. The first erasure
-     * drops the link and never writes down whose name it was, so the second one finds nothing of
-     * the account: answering RetainedByLaw again would need to remember exactly what was erased.
-     * What matters is that it changes nothing.
-     */
-    public function test_personal_data_erasure_can_run_twice(): void
-    {
-        $person = PersonalDataPerson::make();
-        $subject = $this->personalDataAccountSubject($person);
-        $this->seedPersonalData($subject, $person);
-
-        $this->assertSame(PersonalDataErasureOutcome::RetainedByLaw, $this->erase($subject)->outcome);
-        $after = DB::table('transparency_board_members')->get()->all();
-        $this->travel(5)->minutes();
-
-        $this->assertSame(PersonalDataErasureOutcome::Erased, $this->erase($subject)->outcome);
-        $this->assertEquals($after, DB::table('transparency_board_members')->get()->all());
-    }
-
     public function test_the_export_holds_the_position_the_written_name_and_its_dates(): void
     {
         $account = UserModel::factory()->create();
@@ -106,6 +86,19 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
             'Es la fecha más temprana posible, la que tocaría si dejara hoy el cargo. La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y 6 años después de dejarlo.',
             $erasure->retentionReason,
         );
+        $this->assertKept($entry, 'Ana Escrita');
+    }
+
+    /**
+     * The link is gone and nothing says whose name was kept, so there is nothing left to answer for
+     */
+    public function test_a_second_erasure_finds_nothing_of_the_account(): void
+    {
+        $account = UserModel::factory()->create();
+        $entry = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
+        $this->eraseAccount($account);
+
+        $this->assertSame(PersonalDataErasureOutcome::Erased, $this->eraseAccount($account)->outcome);
         $this->assertKept($entry, 'Ana Escrita');
     }
 
