@@ -40,6 +40,8 @@ Se admiten ficheros PDF, XLSX, ODS y CSV de hasta 10 MB. No se admiten hojas de 
 
 En el portal, los documentos salen agrupados por tipo, en el orden que tengan en **Tipos de documento**, y los más recientes primero. Los tipos que van por ejercicio se agrupan además por años.
 
+Cuando hay más de diez publicados, el portal enseña solo los cinco más recientes, por la fecha del documento, y cuántos hay de cada tipo. Los demás están en una página aparte, donde los socios los buscan por título y descripción y los filtran por tipo y por año. Un título claro y una buena descripción ayudan a encontrarlos.
+
 ## Retirarlo sin borrarlo
 
 Edita el documento, vuelve a ponerlo en **Borrador** y guarda. Los socios dejan de verlo y su enlace deja de funcionar, pero tú lo conservas en el panel. También desaparecen de la campana los avisos que lo anunciaban.

@@ -91,6 +91,10 @@ return [
 
     'documents' => [
         'navigation' => 'Transparencia',
+        'page' => [
+            'title' => 'Documentos de la asociación',
+            'description' => 'Los documentos que la asociación pone a disposición de sus socios.',
+        ],
         'model' => [
             'singular' => 'documento de transparencia',
             'plural' => 'documentos de transparencia',

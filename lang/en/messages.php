@@ -91,6 +91,10 @@ return [
 
     'documents' => [
         'navigation' => 'Transparency',
+        'page' => [
+            'title' => 'Documents of the association',
+            'description' => 'The documents the association makes available to its members.',
+        ],
         'model' => [
             'singular' => 'transparency document',
             'plural' => 'transparency documents',

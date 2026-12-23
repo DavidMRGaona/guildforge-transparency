@@ -77,7 +77,7 @@ En el panel, *Asociación → Transparencia*, quien tiene el permiso **Gestionar
 - Ficheros PDF, `.xlsx`, `.ods` o `.csv` de hasta 10 MB, sin macros. El tipo se comprueba por el contenido, nunca por el nombre, y el nombre original no se guarda.
 - Se guardan en el almacén privado del core (Cloudinary con entrega privada), en la carpeta `transparency/documents/`, que la biblioteca de medios lista como **Documentos de transparencia** sin vista previa.
 - Sustituir el fichero de un documento borra el anterior, y borrar un documento borra también su fichero (con confirmación). Para que los socios dejen de verlo sin borrarlo, basta con despublicarlo.
-- En `/transparencia` los socios ven los documentos publicados agrupados por tipo, en el orden elegido por la asociación, y del más reciente al más antiguo. Los de los tipos que van por ejercicio, separados además por ejercicio.
+- En `/transparencia`, con diez documentos publicados o menos, los socios los ven todos agrupados por tipo, en el orden elegido por la asociación, y del más reciente al más antiguo. Los de los tipos que van por ejercicio, separados además por ejercicio. Con más de diez ven un resumen, y el resto está en su propia página (ver el apartado Muchos documentos).
 - La descarga (`/transparencia/documentos/{id}`) comprueba en cada petición que el documento está publicado y que quien lo pide es socio, y la web entrega el fichero ella misma: el navegador nunca recibe una dirección del almacén. Límite de 30 descargas por minuto y 300 por hora por cuenta.
 
 ### Tipos de documento
@@ -93,6 +93,18 @@ En *Asociación → Transparencia → Tipos de documento*, con el mismo permiso,
 - Cambiar los tipos no avisa a los socios ni mueve la fecha **Actualizado el** del bloque.
 
 Cada documento guarda la clave de su tipo, que no cambia nunca. Lo que hace un tipo depende de esa clave y no del nombre. La tabla `transparency_document_types` guarda los tipos propios y, de los de la plataforma, solo lo que se ha cambiado: sin filas, todo es como viene. En el código, los tipos se leen con `DocumentTypesInterface` y se cambian con `DocumentTypeServiceInterface`. Un documento con una clave que no existe se muestra entre los otros documentos y queda en el registro de la aplicación. Al volver a una versión anterior a los tipos propios (deshaciendo la migración), sus documentos pasan a **Otro documento** y pierden el ejercicio, porque esa versión no sabría leerlos.
+
+### Muchos documentos
+
+Con más de diez documentos publicados, el bloque **Documentos** del portal ocupa siempre más o menos lo mismo: los cinco con la fecha más reciente, cuántos hay de cada tipo y un botón que lleva a `/transparencia/documentos`. Se ven los ocho primeros tipos, y un botón enseña los demás.
+
+- **La página** (`/transparencia/documentos`) es solo para socios, con la misma regla que el portal, y no existe mientras el bloque **Documentos** esté oculto en los ajustes. Las descargas siguen funcionando. Cada cuenta puede hacer 60 peticiones por minuto y 600 por hora.
+- **Buscador**: mira el título y la descripción, sin distinguir mayúsculas ni tildes. Los emojis y las letras de otros alfabetos se buscan tal cual. Tienen que estar todas las palabras, enteras o en parte y en cualquier orden. Cuentan los 100 primeros caracteres.
+- **Filtros**: por tipo y por año, que se combinan con el buscador. Solo ofrecen los tipos y los años que tienen documentos publicados. El año es el ejercicio en los tipos que van por ejercicio y el de la fecha del documento en los demás.
+- **Páginas**: de veinte en veinte, del más reciente al más antiguo y separados por año.
+- **La dirección** lleva la búsqueda, los filtros y la página (`buscar`, `tipo`, `anio` y `pagina`), así que se conservan al recargar o al volver atrás y se puede compartir. Un tipo o un año sin documentos publicados se ignora, y una página que no existe lleva a la última.
+- El servidor busca, cuenta y corta las páginas: el navegador nunca recibe más documentos de los que enseña. La búsqueda compara los textos en el servidor web y no en la base de datos, para que funcione igual en PostgreSQL y en SQLite.
+- La fecha **Actualizado el** del bloque cuenta todos los documentos publicados, se vean o no en el resumen.
 
 ### Actas y su aprobación
 

@@ -12,10 +12,12 @@ use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Forms\Components\Select;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Http\UploadedFile;
@@ -23,6 +25,7 @@ use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\Services\DocumentTypeServiceInterface;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\DocumentRules;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
@@ -213,6 +216,25 @@ final class DocumentResourceTest extends ModuleTestCase
             ->assertHasNoFormErrors();
         $this->assertSame('Póliza corregida', $document->refresh()->title);
         $this->assertSame($retired, $document->type);
+    }
+
+    public function test_with_many_types_the_lists_they_are_chosen_from_can_be_searched(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+
+        foreach ([8 => false, 9 => true] as $howMany => $searchable) {
+            while (count(app(DocumentTypesInterface::class)->all()) < $howMany) {
+                $this->ownType('Tipo '.uniqid(), 'Tipos '.uniqid());
+            }
+
+            Livewire::test(CreateTransparencyDocument::class)
+                ->assertFormFieldExists('type', static fn (Select $field): bool => $field->isSearchable() === $searchable);
+            $list = Livewire::test(ListTransparencyDocuments::class)->instance();
+            $this->assertInstanceOf(ListTransparencyDocuments::class, $list);
+            $filter = $list->getTable()->getFilter('type');
+            $this->assertInstanceOf(SelectFilter::class, $filter);
+            $this->assertSame($searchable, $filter->getSearchable());
+        }
     }
 
     public function test_the_form_opens_only_with_a_type_in_use(): void

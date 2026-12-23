@@ -2,8 +2,9 @@
 import { nextTick, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import { buttonClasses } from '@/utils/buttonClasses';
 import AnsweredItem from './AnsweredItem.vue';
+import PagesNav from './PagesNav.vue';
+import { useListRequest } from '../composables/useListRequest';
 import type { SentItem } from '../types/transparency';
 
 /**
@@ -31,56 +32,27 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const nav = ref<HTMLElement | null>(null);
-const turning = ref(false);
-/** Why the page did not come: worth another try, or nothing will do but reloading the whole page */
-const failure = ref<'retry' | 'reload' | null>(null);
-/** Gives up the page on its way */
-let cancel: (() => void) | null = null;
-
-const turnClasses = buttonClasses({ variant: 'outline', size: 'sm' });
+const nav = ref<InstanceType<typeof PagesNav> | null>(null);
+// A form being written would be lost with a reload: it is only said that one is needed
+const { asking: turning, failure, start, giveUp } = useListRequest();
 
 function turn(to: number): void {
     if (turning.value || props.sending || to < 1 || to > props.pages) {
         return;
     }
 
-    let answered = false;
-    // Told here: with `false` Inertia shows nothing over the page
-    const fail = (kind: 'retry' | 'reload'): false => {
-        answered = true;
-        failure.value = kind;
-
-        return false;
-    };
-
-    turning.value = true;
-    failure.value = null;
     router.reload({
         only: [props.prop],
         data: { [props.parameter]: to },
         replace: true,
-        onCancelToken: (token) => {
-            cancel = token.cancel;
-        },
-        onSuccess: () => {
-            answered = true;
-        },
-        // No longer a member, or no portal: another try would get the same
-        onHttpException: ({ status }) => fail(status === 429 || status >= 500 ? 'retry' : 'reload'),
-        onNetworkError: () => fail('retry'),
-        onFinish: ({ cancelled, interrupted }) => {
-            turning.value = false;
-            cancel = null;
-
-            // The site has another version since the page was opened. Inertia drops the answer of a
-            // reload like this one and calls nothing else. It is not reloaded from here: a form
-            // being written would be lost
-            if (!answered && !cancelled && !interrupted) {
-                failure.value = 'reload';
-            }
-        },
+        ...start(),
     });
+}
+
+function top(): number | undefined {
+    const element: unknown = nav.value?.$el;
+
+    return element instanceof HTMLElement ? element.getBoundingClientRect().top : undefined;
 }
 
 // Something is being sent, and the list will come with it: a page still on its way would cover it
@@ -88,7 +60,7 @@ watch(
     () => props.sending,
     (sending) => {
         if (sending) {
-            cancel?.();
+            giveUp();
         }
     }
 );
@@ -104,9 +76,9 @@ watch(
 watch(
     () => props.page,
     async () => {
-        const before = turning.value ? nav.value?.getBoundingClientRect().top : undefined;
+        const before = turning.value ? top() : undefined;
         await nextTick();
-        const after = nav.value?.getBoundingClientRect().top;
+        const after = top();
 
         if (before !== undefined && after !== undefined && after !== before) {
             window.scrollBy({ top: after - before, behavior: 'instant' });
@@ -136,34 +108,14 @@ watch(
         </ul>
 
         <template v-if="pages > 1">
-            <nav
+            <PagesNav
                 ref="nav"
-                :aria-label="pagesLabel"
-                class="mt-3 flex items-center justify-between gap-2"
-            >
-                <!-- Never `disabled`: the browser would take the focus away from the one pressed -->
-                <button
-                    type="button"
-                    :class="[turnClasses, { 'cursor-not-allowed opacity-50': page <= 1 }]"
-                    :aria-disabled="page <= 1"
-                    :data-testid="`${testid}-previous`"
-                    @click="turn(page - 1)"
-                >
-                    {{ t('transparency.lists.previous') }}
-                </button>
-                <p role="status" class="text-center text-sm text-base-secondary">
-                    {{ t('transparency.lists.current', { page, pages }) }}
-                </p>
-                <button
-                    type="button"
-                    :class="[turnClasses, { 'cursor-not-allowed opacity-50': page >= pages }]"
-                    :aria-disabled="page >= pages"
-                    :data-testid="`${testid}-next`"
-                    @click="turn(page + 1)"
-                >
-                    {{ t('transparency.lists.next') }}
-                </button>
-            </nav>
+                :page="page"
+                :pages="pages"
+                :label="pagesLabel"
+                :testid="testid"
+                @turn="turn"
+            />
             <p
                 role="alert"
                 :class="failure ? 'mt-2 text-sm text-error' : 'sr-only'"

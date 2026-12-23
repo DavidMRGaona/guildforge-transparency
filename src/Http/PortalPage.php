@@ -16,6 +16,7 @@ use Modules\Transparency\Application\DTOs\OwnAgendaProposalDTO;
 use Modules\Transparency\Application\DTOs\OwnDocumentRequestDTO;
 use Modules\Transparency\Application\DTOs\OwnListPageDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
+use Modules\Transparency\Application\DTOs\PortalDocumentsSummaryDTO;
 use Modules\Transparency\Application\DTOs\PortalGrantYearDTO;
 use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
 use Modules\Transparency\Application\DTOs\UpcomingAssemblyDTO;
@@ -243,15 +244,19 @@ final readonly class PortalPage
     }
 
     /**
+     * «Documentos»: every one while they are few, or the latest ones and how many there are of each type
+     *
      * @return array{array<string, mixed>, string|null}
      */
     private function documents(): array
     {
-        $groups = $this->documents->groups();
+        $documents = $this->documents->overview();
 
         return [
-            ['documents' => array_map(static fn (PortalDocumentGroupDTO $group): array => $group->toArray(), $groups)],
-            LatestDay::of(...array_map(static fn (PortalDocumentGroupDTO $group): ?string => $group->updatedOn(), $groups)),
+            $documents->summary instanceof PortalDocumentsSummaryDTO
+                ? ['documentsSummary' => $documents->summary->toArray(), 'documentsUrl' => route('transparency.documents.index', absolute: false)]
+                : ['documents' => array_map(static fn (PortalDocumentGroupDTO $group): array => $group->toArray(), $documents->groups)],
+            $documents->updatedOn,
         ];
     }
 
