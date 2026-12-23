@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Support\SecondCallText;
 use Modules\Transparency\Domain\AssemblyRules;
@@ -367,7 +368,8 @@ final class AssemblyResource extends BaseResource
 
     /**
      * «Añadir acta»: the form of a new document with the kind and this assembly chosen. Only for one
-     * held, or already started and not marked yet, and for whoever may add documents.
+     * held, or already started and not marked yet, and for whoever may add documents. Not while the
+     * type of the minutes is not used: the form would not offer it.
      */
     public static function addMinutesAction(): Action
     {
@@ -379,7 +381,7 @@ final class AssemblyResource extends BaseResource
                 AssemblyStatus::Held => true,
                 AssemblyStatus::Called => ! $record->held_at->isFuture(),
                 AssemblyStatus::Cancelled => false,
-            })
+            } && app(DocumentTypesInterface::class)->find(DocumentType::Minutes->value)?->inUse === true)
             ->authorize(static fn (): bool => TransparencyDocumentResource::canCreate())
             ->url(static fn (AssemblyModel $record): string => CreateTransparencyDocument::urlForMinutesOf($record));
     }

@@ -6,14 +6,16 @@ category: association
 audience: panel
 order: 130
 keywords: [acta, actas, acta de asamblea, añadir acta, subir acta, aprobar, aprobación, aprobada, pendiente de aprobación, pendiente, quitar aprobación, corregir acta, acta corregida, asamblea, secretaría, secretario, lectura del acta]
-related: [transparency.panel.documents, transparency.panel.assemblies, transparency.panel.member-notices]
+related: [transparency.panel.documents, transparency.panel.document-types, transparency.panel.assemblies, transparency.panel.member-notices]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
 ---
-Un acta se sube como cualquier otro documento, con el tipo **Acta de asamblea**. Empieza siempre como **Pendiente de aprobación** y se queda así hasta que anotas que se ha aprobado.
+Un acta de una asamblea se sube como cualquier otro documento, con el tipo **Acta de asamblea**. Empieza siempre como **Pendiente de aprobación** y se queda así hasta que anotas que se ha aprobado.
 
 Los socios pueden leer un acta publicada aunque esté pendiente. En el portal lleva la marca **Pendiente de aprobación** y, después, **Aprobada el** con la fecha. Quién aprueba las actas y cuándo lo dicen vuestros estatutos.
+
+Esta guía es solo para las actas de las asambleas. Las de otras reuniones no se vinculan a una asamblea ni se aprueban aquí: súbelas con un tipo vuestro, que se crea en **Tipos de documento**.
 
 ## Subir un acta
 
@@ -24,7 +26,7 @@ Lo más cómodo es hacerlo desde la asamblea, si está apuntada en el panel:
 3. En **Fecha del documento**, pon el día de la asamblea.
 4. Rellena lo demás como en cualquier documento y pulsa **Crear**.
 
-**Añadir acta** sale en las asambleas celebradas y en las que ya han empezado.
+**Añadir acta** sale en las asambleas celebradas y en las que ya han empezado, mientras el tipo **Acta de asamblea** esté en uso.
 
 También puedes subirla desde **Transparencia** y elegir tú la **Asamblea del acta**. Es opcional, pero sirve para que los socios encuentren el acta junto a su asamblea.
 

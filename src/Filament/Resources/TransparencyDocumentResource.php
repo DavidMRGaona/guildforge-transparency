@@ -38,7 +38,9 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
+use Modules\Transparency\Application\DTOs\DocumentTypeDTO;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\DocumentRules;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
@@ -122,7 +124,8 @@ final class TransparencyDocumentResource extends BaseResource
 
                     Select::make('type')
                         ->label(self::text('fields.type'))
-                        ->options(DocumentType::options())
+                        // The ones in use, and the one the document already has
+                        ->options(static fn (?TransparencyDocumentModel $record): array => self::typeOptions($record))
                         ->required()
                         ->native(false)
                         // Approved minutes stay minutes: the service refuses it too
@@ -239,7 +242,8 @@ final class TransparencyDocumentResource extends BaseResource
 
                 TextColumn::make('type')
                     ->label(self::text('fields.type'))
-                    ->formatStateUsing(static fn (DocumentType $state): string => $state->label())
+                    ->formatStateUsing(static fn (string $state): string => app(DocumentTypesInterface::class)->of($state)->name)
+                    ->wrap()
                     ->visibleFrom('md'),
 
                 TextColumn::make('fiscal_year')
@@ -260,7 +264,8 @@ final class TransparencyDocumentResource extends BaseResource
             ->filters([
                 SelectFilter::make('type')
                     ->label(self::text('fields.type'))
-                    ->options(DocumentType::options()),
+                    ->options(static fn (): array => self::namesOf(app(DocumentTypesInterface::class)->all()))
+                    ->query(self::filterByType(...)),
 
                 SelectFilter::make('fiscal_year')
                     ->label(self::text('fields.fiscal_year'))
@@ -353,6 +358,28 @@ final class TransparencyDocumentResource extends BaseResource
 
                 return true;
             });
+    }
+
+    /**
+     * The other documents include any of an unknown type, as the portal does
+     *
+     * @param  Builder<TransparencyDocumentModel>  $query
+     * @param  array<string, mixed>  $data
+     * @return Builder<TransparencyDocumentModel>
+     */
+    public static function filterByType(Builder $query, array $data): Builder
+    {
+        $key = $data['value'] ?? null;
+
+        if (! is_string($key) || $key === '') {
+            return $query;
+        }
+
+        if ($key !== DocumentType::Other->value) {
+            return $query->where('type', $key);
+        }
+
+        return $query->whereNotIn('type', array_values(array_diff(array_column(app(DocumentTypesInterface::class)->all(), 'key'), [$key])));
     }
 
     /**
@@ -539,7 +566,7 @@ final class TransparencyDocumentResource extends BaseResource
 
     private static function isMinutes(mixed $type): bool
     {
-        return $type === DocumentType::Minutes || $type === DocumentType::Minutes->value;
+        return $type === DocumentType::Minutes->value;
     }
 
     /** «Pendiente de aprobación», «Aprobada el 01/04/2027»; null for other documents */
@@ -580,9 +607,24 @@ final class TransparencyDocumentResource extends BaseResource
 
     private static function needsFiscalYear(mixed $type): bool
     {
-        $type = is_string($type) ? DocumentType::tryFrom($type) : ($type instanceof DocumentType ? $type : null);
+        return is_string($type) && app(DocumentTypesInterface::class)->find($type)?->byFiscalYear === true;
+    }
 
-        return $type?->requiresFiscalYear() ?? false;
+    /**
+     * @return array<string, string>
+     */
+    private static function typeOptions(?TransparencyDocumentModel $record): array
+    {
+        return self::namesOf(app(DocumentTypesInterface::class)->offered($record?->type));
+    }
+
+    /**
+     * @param  list<DocumentTypeDTO>  $types
+     * @return array<string, string>
+     */
+    private static function namesOf(array $types): array
+    {
+        return array_column($types, 'name', 'key');
     }
 
     /** The same limit the service checks again (DocumentDataDTO) */

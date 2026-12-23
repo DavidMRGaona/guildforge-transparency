@@ -8,7 +8,7 @@ use Modules\Transparency\Domain\Notices\Publication;
 
 /**
  * A publication as members can read it now, for a notice: its kind («Cuentas anuales», «Propuesta
- * de los estatutos») and its title, which people wrote.
+ * de los estatutos») and its title. People wrote both: a type of document may be the association's.
  */
 final readonly class PublishedItemDTO
 {

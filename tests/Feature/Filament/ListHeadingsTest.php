@@ -9,6 +9,7 @@ use Modules\Transparency\Filament\Resources\AssemblyResource;
 use Modules\Transparency\Filament\Resources\BoardMemberResource;
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\ListBoardMembers;
 use Modules\Transparency\Filament\Resources\DocumentRequestResource;
+use Modules\Transparency\Filament\Resources\DocumentTypeResource;
 use Modules\Transparency\Filament\Resources\GrantResource;
 use Modules\Transparency\Filament\Resources\RuleVersionResource;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
@@ -36,6 +37,7 @@ final class ListHeadingsTest extends ModuleTestCase
     public static function resources(): iterable
     {
         yield 'documents' => [TransparencyDocumentResource::class, 'Documentos de transparencia'];
+        yield 'types' => [DocumentTypeResource::class, 'Tipos de documento'];
         yield 'rules' => [RuleVersionResource::class, 'Versiones de las normas'];
         yield 'board' => [BoardMemberResource::class, 'Cargos de la junta'];
         yield 'assemblies' => [AssemblyResource::class, 'Asambleas'];

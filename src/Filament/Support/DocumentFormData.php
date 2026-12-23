@@ -11,9 +11,10 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
+use Modules\Transparency\Application\DTOs\DocumentTypeDTO;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\Enums\DocumentRefusal;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
-use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 
 /**
@@ -29,10 +30,10 @@ final class DocumentFormData
      */
     public static function toDto(array $data): DocumentDataDTO
     {
-        $type = DocumentType::tryFrom(self::text($data, 'type'));
+        $type = app(DocumentTypesInterface::class)->find(self::text($data, 'type'));
         $status = DocumentStatus::tryFrom(self::text($data, 'status'));
 
-        if (! $type instanceof DocumentType) {
+        if (! $type instanceof DocumentTypeDTO) {
             throw ValidationException::withMessages(['data.type' => __('validation.in', ['attribute' => __('transparency::messages.documents.fields.type')])]);
         }
 
@@ -95,7 +96,7 @@ final class DocumentFormData
     {
         $field = match ($exception->reason) {
             DocumentRefusal::ApprovedFileLocked => 'data.file',
-            DocumentRefusal::ApprovedTypeLocked => 'data.type',
+            DocumentRefusal::ApprovedTypeLocked, DocumentRefusal::TypeGone, DocumentRefusal::TypeNotInUse, DocumentRefusal::TypeChangedMeanwhile => 'data.type',
             DocumentRefusal::AssemblyNotFound => 'data.assembly_id',
             default => 'data.title',
         };

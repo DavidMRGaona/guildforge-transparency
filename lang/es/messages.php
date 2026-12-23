@@ -9,7 +9,7 @@ return [
 
     'permissions' => [
         'manage' => 'Gestionar el portal de transparencia',
-        'manage_description' => 'Gestionar desde el panel los documentos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de los socios, sus propuestas para el orden del día y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
+        'manage_description' => 'Gestionar desde el panel los documentos y sus tipos, las normas de la asociación (estatutos y normas de régimen interno), la junta directiva, las asambleas, las solicitudes de los socios, sus propuestas para el orden del día y los ajustes del portal de transparencia, borradores incluidos. Leer el portal no necesita ningún permiso: solo pueden hacerlo los socios.',
     ],
 
     'portal' => [
@@ -134,7 +134,7 @@ return [
         ],
         'helpers' => [
             'document_date' => 'La del propio documento: la de la asamblea, la convocatoria o la aprobación.',
-            'fiscal_year' => 'El año al que corresponden las cuentas, el presupuesto o la memoria.',
+            'fiscal_year' => 'El año al que corresponde el documento.',
             'description' => 'Opcional. Una frase de texto sin formato que se muestra bajo el título.',
             'status' => 'Un borrador solo se ve en el panel. Puedes despublicar un documento sin borrarlo.',
             'file' => ':kinds, hasta :size. Las hojas de cálculo con macros no se admiten. El nombre del fichero no se guarda: los socios lo descargan con el título del documento.',
@@ -213,10 +213,90 @@ return [
             'file_replaced_meanwhile' => 'Alguien sustituyó el fichero del acta mientras la aprobabas. Revísalo y vuelve a aprobarla.',
             'approved_file_locked' => 'El acta está aprobada: su fichero ya no se puede cambiar.',
             'approved_type_locked' => 'Un acta aprobada sigue siendo un acta.',
+            'type_gone' => 'Ese tipo ya no existe. Elige otro.',
+            'type_not_in_use' => 'Ese tipo ya no se usa. Elige otro.',
+            'type_changed_meanwhile' => 'El tipo ha cambiado mientras rellenabas el documento. Vuelve a elegirlo.',
         ],
         'media' => [
             'source' => 'Documentos de transparencia',
             'role' => 'Fichero',
+        ],
+    ],
+
+    'document_types' => [
+        'navigation' => 'Tipos de documento',
+        'subheading' => 'El orden de la lista es el del portal, el del formulario y el de los filtros. A los tipos de la plataforma se les puede cambiar el nombre, pero siguen haciendo lo mismo.',
+        'model' => [
+            'singular' => 'tipo de documento',
+            'plural' => 'tipos de documento',
+        ],
+        'create' => 'Crear tipo de documento',
+        'behaviours' => [
+            'minutes' => 'Se vincula a una asamblea y se aprueba.',
+            'notices' => 'Se enlaza desde su asamblea.',
+            'annual_accounts' => 'Va por ejercicio.',
+            'budget' => 'Va por ejercicio.',
+            'activity_report' => 'Va por ejercicio.',
+            'other' => 'Para lo que no encaja en ningún otro. Siempre está en uso.',
+        ],
+        'of_the_platform' => 'Es un tipo de la plataforma, y lo que hace no cambia con el nombre: :behaviour',
+        'full' => 'Ya hay :max tipos, que es el máximo.',
+        'columns' => [
+            'documents' => 'Documentos',
+            'sorting' => 'Orden',
+            'in_use' => 'Estado',
+        ],
+        'in_use' => [
+            'yes' => 'En uso',
+            'no' => 'Sin usar',
+        ],
+        'fields' => [
+            'name' => 'Nombre',
+            'group_name' => 'Nombre del grupo',
+            'sorting' => 'Ordenar sus documentos',
+        ],
+        'sorting' => [
+            'date' => 'Por fecha',
+            'fiscal_year' => 'Por ejercicio',
+        ],
+        'helpers' => [
+            'name' => 'En singular, para el panel y los avisos. Por ejemplo: Acta de reunión.',
+            'group_name' => 'En plural, para el portal. Por ejemplo: Actas de reuniones.',
+            'sorting' => 'Por ejercicio, cada documento pide el año al que corresponde y el portal los separa por años. Con documentos ya no se puede cambiar.',
+            'sorting_locked' => 'No se puede cambiar porque ya tiene documentos.',
+            'sorting_of_the_platform' => 'En los tipos de la plataforma no se puede cambiar.',
+        ],
+        'restore' => [
+            'label' => 'Volver al nombre original',
+            'submit' => 'Cambiar el nombre',
+            'description' => 'Volverá a llamarse ":name" y, en el portal, ":group".',
+            'done' => 'El tipo ha vuelto a su nombre original',
+        ],
+        'stop_using' => [
+            'label' => 'Dejar de usar',
+            'heading' => 'Dejar de usar ":name"',
+            'description' => 'Ya no se ofrecerá al subir documentos. Los que ya lo tienen lo conservan y se siguen viendo en el portal. Puedes volver a usarlo cuando quieras.',
+            'done' => 'El tipo ya no se ofrece',
+        ],
+        'use_again' => [
+            'label' => 'Volver a usar',
+            'done' => 'El tipo se ofrece otra vez',
+        ],
+        'delete' => [
+            'description' => '{0} El tipo desaparece de la lista. No tiene ningún documento.|{1} Tiene un documento, contando los borradores, y no se puede borrar. Puedes dejar de usarlo: no se ofrecerá al subir documentos y el que ya lo tiene lo conserva.|[2,*] Tiene :count documentos, contando los borradores, y no se puede borrar. Puedes dejar de usarlo: no se ofrecerá al subir documentos y los que ya lo tienen lo conservan.',
+            'description_not_used' => '{0} El tipo desaparece de la lista. No tiene ningún documento.|{1} Tiene un documento, contando los borradores, y no se puede borrar. Ya no se ofrece al subir documentos.|[2,*] Tiene :count documentos, contando los borradores, y no se puede borrar. Ya no se ofrece al subir documentos.',
+            'confirmation' => 'Entiendo que el tipo se borra para siempre',
+        ],
+        'refusals' => [
+            'name_taken' => 'Ya hay un tipo con ese nombre.',
+            'group_name_taken' => 'Ya hay un tipo con ese nombre de grupo.',
+            'too_many' => 'Ya hay :max tipos, que es el máximo.',
+            'gone' => 'Este tipo ya no existe.',
+            'of_the_platform' => 'Los tipos de la plataforma no se pueden borrar ni ordenar de otra forma.',
+            'has_documents' => '{1} Tiene un documento, contando los borradores, y no se puede borrar.|[2,*] Tiene :count documentos, contando los borradores, y no se puede borrar.',
+            'sorting_locked' => 'Su orden no se puede cambiar porque ya tiene documentos.',
+            'always_in_use' => 'Este tipo está siempre en uso.',
+            'list_changed' => 'Los tipos han cambiado mientras los ordenabas. Vuelve a ordenarlos.',
         ],
     ],
 

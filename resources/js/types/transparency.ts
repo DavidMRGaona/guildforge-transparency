@@ -35,11 +35,13 @@ export interface PortalDocument {
     approval: MinutesApproval | null;
 }
 
-/** The published documents of one kind, newest first (`PortalDocumentGroupDTO`) */
+/** The published documents of one type, newest first (`PortalDocumentGroupDTO`) */
 export interface PortalDocumentGroup {
+    /** The key of the type, the platform's or one of the association's */
     type: string;
+    /** As the association calls it: always drawn as text */
     label: string;
-    /** Accounts, budgets and activity reports: listed by fiscal year */
+    /** The types that go by fiscal year are listed by it */
     byFiscalYear: boolean;
     documents: PortalDocument[];
 }

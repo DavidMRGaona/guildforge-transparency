@@ -72,16 +72,31 @@ En el código, `PortalSettingsInterface::shows(PortalBlock $block)` dice si un b
 
 ## Documentos
 
-En el panel, *Asociación → Transparencia*, quien tiene el permiso **Gestionar el portal de transparencia** sube los documentos de la asociación: actas de asamblea, convocatorias, cuentas anuales, presupuestos, memorias de actividades y otros. Cada documento tiene título, tipo, fecha, ejercicio (solo cuentas, presupuestos y memorias), una descripción corta opcional y un fichero, y está en borrador o publicado. Un borrador solo se ve en el panel.
+En el panel, *Asociación → Transparencia*, quien tiene el permiso **Gestionar el portal de transparencia** sube los documentos de la asociación: actas de asamblea, convocatorias, cuentas anuales, presupuestos, memorias de actividades y los de los tipos que cree cada asociación. Cada documento tiene título, tipo, fecha, ejercicio (solo en los tipos que van por ejercicio), una descripción corta opcional y un fichero, y está en borrador o publicado. Un borrador solo se ve en el panel.
 
 - Ficheros PDF, `.xlsx`, `.ods` o `.csv` de hasta 10 MB, sin macros. El tipo se comprueba por el contenido, nunca por el nombre, y el nombre original no se guarda.
 - Se guardan en el almacén privado del core (Cloudinary con entrega privada), en la carpeta `transparency/documents/`, que la biblioteca de medios lista como **Documentos de transparencia** sin vista previa.
 - Sustituir el fichero de un documento borra el anterior, y borrar un documento borra también su fichero (con confirmación). Para que los socios dejen de verlo sin borrarlo, basta con despublicarlo.
-- En `/transparencia` los socios ven los documentos publicados agrupados por tipo, del más reciente al más antiguo. Las cuentas, los presupuestos y las memorias, por ejercicio.
+- En `/transparencia` los socios ven los documentos publicados agrupados por tipo, en el orden elegido por la asociación, y del más reciente al más antiguo. Los de los tipos que van por ejercicio, separados además por ejercicio.
 - La descarga (`/transparencia/documentos/{id}`) comprueba en cada petición que el documento está publicado y que quien lo pide es socio, y la web entrega el fichero ella misma: el navegador nunca recibe una dirección del almacén. Límite de 30 descargas por minuto y 300 por hora por cuenta.
+
+### Tipos de documento
+
+En *Asociación → Transparencia → Tipos de documento*, con el mismo permiso, cada asociación crea sus propios tipos: convenios, seguros, protocolos, actas de otras reuniones.
+
+- **Tipos propios**: un nombre en singular, para el panel y los avisos, el nombre de su grupo en el portal y cómo se ordenan sus documentos, por fecha o por ejercicio. Lo último solo se puede cambiar mientras no tengan ninguno.
+- **Tipos de la plataforma**: los seis de siempre. Se les puede cambiar el nombre y volver al original, y siguen haciendo lo mismo: el acta de asamblea se vincula a una asamblea y se aprueba, la convocatoria se enlaza desde la suya, y las cuentas, los presupuestos y las memorias van por ejercicio. No se borran.
+- No puede haber dos con el mismo nombre, sin distinguir mayúsculas, ni más de 30 en total, contando los de la plataforma y los que ya no se usan. Los nombres se escriben en un solo idioma. Los de la plataforma, mientras no se cambien, siguen traducidos.
+- El orden se cambia arrastrando, y es el del portal, el del formulario y el de los filtros.
+- **Dejar de usar** un tipo lo quita del formulario. Los documentos que ya lo tienen lo conservan, se siguen viendo en el portal y se editan sin cambiarles el tipo. **Otro documento** está siempre en uso. Mientras no se use el acta de asamblea, no sale **Añadir acta** en las asambleas.
+- **Borrar** un tipo propio pide una casilla y solo se puede sin documentos, contando los borradores. Con documentos, la ventana dice cuántos y ofrece dejar de usarlo.
+- Cambiar los tipos no avisa a los socios ni mueve la fecha **Actualizado el** del bloque.
+
+Cada documento guarda la clave de su tipo, que no cambia nunca. Lo que hace un tipo depende de esa clave y no del nombre. La tabla `transparency_document_types` guarda los tipos propios y, de los de la plataforma, solo lo que se ha cambiado: sin filas, todo es como viene. En el código, los tipos se leen con `DocumentTypesInterface` y se cambian con `DocumentTypeServiceInterface`. Un documento con una clave que no existe se muestra entre los otros documentos y queda en el registro de la aplicación.
 
 ### Actas y su aprobación
 
+- Vale para el tipo **Acta de asamblea**, se llame como se llame. Los tipos propios no se vinculan a una asamblea ni se aprueban.
 - Las actas de asamblea están pendientes de aprobación hasta que se aprueban, y los socios ya las pueden leer así marcadas. Cada acta puede indicar la asamblea cuya sesión recoge, y una asamblea puede tener varias.
 - **Aprobar** (en la tabla o en la ficha del acta) pide la fecha de aprobación, hoy o antes, y, si se quiere, la asamblea que la aprobó (nunca una desconvocada). El portal muestra entonces "Aprobada el …".
 - Un acta pendiente se puede sustituir por una versión corregida: el fichero anterior se borra y no se guarda ninguna versión. Una vez aprobada, el fichero ya no se puede cambiar y el acta sigue siendo un acta.

@@ -22,6 +22,7 @@ use Modules\Transparency\Infrastructure\Notices\Jobs\SendPublicationNoticeJob;
 use Modules\Transparency\Infrastructure\Notices\MemberNoticeDelivery;
 use Modules\Transparency\Notifications\PublicationsNotification;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
+use Modules\Transparency\Tests\Support\BuildsDocumentTypes;
 use Modules\Transparency\Tests\Support\CreatesRuleVersions;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\RunsMemberNotices;
@@ -36,6 +37,7 @@ use Tests\Support\PrivateFiles\PrivateFileFixtures;
 final class PublicationNoticesTest extends ModuleTestCase
 {
     use ActsWithTransparencyAccounts;
+    use BuildsDocumentTypes;
     use CreatesRuleVersions;
     use CreatesTransparencyDocuments;
     use PrivateFileFixtures;
@@ -405,7 +407,7 @@ final class PublicationNoticesTest extends ModuleTestCase
     {
         return DocumentDataDTO::fromInput(
             title: $title,
-            type: DocumentType::Other,
+            type: self::platformType(DocumentType::Other),
             documentDate: '2026-12-15',
             fiscalYear: null,
             description: '',

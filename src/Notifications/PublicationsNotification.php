@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Application\SiteNotifications\DTOs\SiteNotificationGroupDTO;
 use App\Notifications\Support\LiteralMailLine;
+use Closure;
 use Illuminate\Notifications\Messages\MailMessage;
 use Modules\Transparency\Application\DTOs\PublishedItemDTO;
 use Modules\Transparency\Application\Services\PublishedItemsInterface;
@@ -96,7 +97,8 @@ final class PublicationsNotification extends MemberNotification implements HasMa
             ->line(trans_choice('transparency::messages.notices.publications.mail.intro', count($items)));
 
         foreach (array_slice($items, 0, self::MAX_LINES) as $item) {
-            $mail->line(LiteralMailLine::labelled($item->kind, $item->title));
+            // The kind too: the association may have written the name of the type
+            $mail->line(LiteralMailLine::of(static fn (Closure $literal): string => '**'.$literal($item->kind).':** '.$literal($item->title)));
         }
 
         if (count($items) > self::MAX_LINES) {

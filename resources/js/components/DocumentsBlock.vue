@@ -7,9 +7,9 @@ import { formatFileSize } from '../utils/fileSize';
 import type { PortalDocument, PortalDocumentGroup } from '../types/transparency';
 
 /**
- * The association's documents in the portal, grouped by kind as the server sends them, newest
- * first. Accounts, budgets and activity reports (`byFiscalYear`) are split once more under a heading
- * per fiscal year. Kinds without documents never arrive, and with none at all the block says so.
+ * The association's documents in the portal, grouped by type as the server sends them, newest
+ * first. The types that go by fiscal year (`byFiscalYear`) are split once more under a heading per
+ * year. Types without documents never arrive, and with none at all the block says so.
  * Each title is a plain link to the site's own download route: never an Inertia visit, since the
  * answer is a file. Minutes say whether they are still pending or when they were approved.
  */
@@ -21,7 +21,7 @@ defineProps<{
 const { t, locale } = useI18n();
 
 interface DocumentSection {
-    /** Null for kinds not listed by fiscal year: one section without a heading */
+    /** Null for types not listed by fiscal year: one section without a heading */
     year: number | null;
     documents: PortalDocument[];
 }

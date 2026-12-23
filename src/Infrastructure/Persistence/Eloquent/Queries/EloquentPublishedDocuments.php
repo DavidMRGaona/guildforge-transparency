@@ -8,15 +8,18 @@ use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\DownloadableDocumentDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
-use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Infrastructure\Services\UpdateDay;
 
 final readonly class EloquentPublishedDocuments implements PublishedDocumentsInterface
 {
-    public function __construct(private UpdateDay $updateDay) {}
+    public function __construct(
+        private UpdateDay $updateDay,
+        private DocumentTypesInterface $types,
+    ) {}
 
     public function groups(): array
     {
@@ -29,14 +32,17 @@ final readonly class EloquentPublishedDocuments implements PublishedDocumentsInt
 
         $groups = [];
 
-        foreach (DocumentType::cases() as $type) {
-            $ofType = $documents->filter(static fn (TransparencyDocumentModel $document): bool => $document->type === $type);
+        // One of an unknown type is among the other documents
+        $byType = $documents->groupBy(fn (TransparencyDocumentModel $document): string => $this->types->of($document->type)->key);
 
-            if ($ofType->isEmpty()) {
+        foreach ($this->types->all() as $type) {
+            $ofType = $byType->get($type->key);
+
+            if ($ofType === null) {
                 continue;
             }
 
-            if ($type->requiresFiscalYear()) {
+            if ($type->byFiscalYear) {
                 // Stable: within a year, the date order above is kept
                 $ofType = $ofType->sortByDesc(static fn (TransparencyDocumentModel $document): int => $document->fiscal_year ?? 0);
             }

@@ -178,7 +178,7 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
         // Still a notice and published: a document changed to another kind since is not offered as one
         if (! $document instanceof TransparencyDocumentModel
             || $document->status !== DocumentStatus::Published
-            || $document->type !== DocumentType::Notices) {
+            || $document->type !== DocumentType::Notices->value) {
             return null;
         }
 

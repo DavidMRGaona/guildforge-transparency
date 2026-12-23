@@ -6,9 +6,13 @@ namespace Modules\Transparency\Tests\Feature;
 
 use App\Domain\PrivateFiles\PrivateFileKind;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Transparency\Application\DTOs\DocumentTypeDataDTO;
+use Modules\Transparency\Application\Services\DocumentTypeServiceInterface;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
+use Modules\Transparency\Tests\Support\BuildsDocumentTypes;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -20,6 +24,7 @@ use Tests\Support\Modules\ModuleTestCase;
 final class PortalDocumentsTest extends ModuleTestCase
 {
     use ActsWithTransparencyAccounts;
+    use BuildsDocumentTypes;
     use CreatesTransparencyDocuments;
 
     protected ?string $moduleName = 'transparency';
@@ -87,5 +92,47 @@ final class PortalDocumentsTest extends ModuleTestCase
 
         $this->actingAs($this->member())->get('/transparencia')
             ->assertInertia(fn (Assert $page): Assert => $page->where('documents', []));
+    }
+
+    public function test_the_types_of_the_association_are_groups_in_its_order(): void
+    {
+        $agreements = $this->ownType('Convenio', 'Convenios', byFiscalYear: true);
+        $insurance = $this->ownType('Póliza', 'Seguros <b>del local</b>');
+        $this->ownType('Protocolo', 'Protocolos');
+        $this->document(['title' => 'Convenio de 2024', 'type' => $agreements, 'fiscal_year' => 2024, 'document_date' => '2026-02-01']);
+        $this->document(['title' => 'Convenio de 2025', 'type' => $agreements, 'fiscal_year' => 2025, 'document_date' => '2025-02-01']);
+        $this->document(['title' => 'Póliza', 'type' => $insurance]);
+        $this->document(['title' => 'Acta de marzo']);
+        $types = app(DocumentTypeServiceInterface::class);
+        $types->reorder([$insurance, ...array_values(array_diff(array_column(app(DocumentTypesInterface::class)->all(), 'key'), [$insurance]))]);
+        $types->update('minutes', DocumentTypeDataDTO::fromInput('Acta general', 'Libro de actas', false));
+        // No longer used, its documents are still there
+        $types->stopUsing($agreements);
+
+        $this->actingAs($this->member())->get('/transparencia')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->has('documents', 3)
+                ->where('documents.0.type', $insurance)
+                ->where('documents.0.label', 'Seguros <b>del local</b>')
+                ->where('documents.1.type', 'minutes')
+                ->where('documents.1.label', 'Libro de actas')
+                ->where('documents.1.documents.0.approval.status', 'pending')
+                ->where('documents.2.type', $agreements)
+                ->where('documents.2.byFiscalYear', true)
+                ->where('documents.2.documents.0.title', 'Convenio de 2025')
+                ->where('documents.2.documents.1.title', 'Convenio de 2024'));
+    }
+
+    public function test_a_document_of_an_unknown_type_is_among_the_other_ones(): void
+    {
+        $this->document(['title' => 'Otro', 'type' => DocumentType::Other->value, 'document_date' => '2026-01-01']);
+        $this->document(['title' => 'Sin tipo', 'type' => 'own_lost', 'document_date' => '2026-02-01']);
+
+        $this->actingAs($this->member())->get('/transparencia')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->has('documents', 1)
+                ->where('documents.0.label', 'Otros documentos')
+                ->where('documents.0.documents.0.title', 'Sin tipo')
+                ->where('documents.0.documents.1.title', 'Otro'));
     }
 }

@@ -7,7 +7,7 @@ audience: panel
 order: 110
 featured: true
 keywords: [transparencia, portal, portal de transparencia, junta directiva, socios, documentación, derecho de información, ley de asociaciones, ley orgánica 1/2002, artículo 21, artículo 14, permiso, permisos, quién puede, primeros pasos, empezar, introducción, cómo funciona, configurar]
-related: [transparency.panel.documents, transparency.panel.minutes, transparency.panel.rules, transparency.panel.board, transparency.panel.assemblies, transparency.panel.grants, transparency.panel.requests, transparency.panel.proposals, transparency.panel.settings, transparency.panel.member-notices, core.panel.roles-and-permissions, core.panel.menu]
+related: [transparency.panel.documents, transparency.panel.document-types, transparency.panel.minutes, transparency.panel.rules, transparency.panel.board, transparency.panel.assemblies, transparency.panel.grants, transparency.panel.requests, transparency.panel.proposals, transparency.panel.settings, transparency.panel.member-notices, core.panel.roles-and-permissions, core.panel.menu]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
@@ -30,7 +30,7 @@ Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparenc
 | **Junta directiva** | **Junta directiva** |
 | **Socios en cifras** | Se calcula solo |
 | **Subvenciones y ayudas públicas** | **Subvenciones** |
-| **Documentos** | **Transparencia** |
+| **Documentos** | **Transparencia**, y sus grupos en **Tipos de documento** |
 | **Preguntar a la junta** | **Solicitudes** |
 | **Proponer un punto para el orden del día** | **Propuestas** |
 
@@ -40,7 +40,7 @@ Casi todos los bloques dicen cuándo se actualizaron por última vez. Cuenta lo 
 
 ## A quién dar el permiso
 
-Un solo permiso, **Gestionar el portal de transparencia**, abre todo: los documentos, borradores incluidos, las normas, la junta, las asambleas, las subvenciones, las solicitudes y las propuestas de los socios y los ajustes. No viene dado a ningún rol. La administración ya lo tiene.
+Un solo permiso, **Gestionar el portal de transparencia**, abre todo: los documentos, borradores incluidos, y sus tipos, las normas, la junta, las asambleas, las subvenciones, las solicitudes y las propuestas de los socios y los ajustes. No viene dado a ningún rol. La administración ya lo tiene.
 
 Dalo solo a los cargos de la junta que vayan a llevar el portal. Lo hace la administración o quien pueda editar roles:
 
@@ -60,7 +60,8 @@ Dalo solo a los cargos de la junta que vayan a llevar el portal. Lo hace la admi
 3. Añade los cargos de la junta directiva.
 4. Apunta la próxima asamblea, si ya tiene fecha, y las anteriores que queráis enseñar, en **Celebrada**.
 5. Sube cada acta desde su asamblea, con **Añadir acta**, publícala y anota la aprobación de las que ya se aprobaron. Hasta entonces, los socios las ven como **Pendiente de aprobación**.
-6. Sube las cuentas y los demás documentos, y publícalos.
+6. Si guardáis documentos de otras clases, como convenios o seguros, crea antes sus tipos en **Tipos de documento**.
+7. Sube las cuentas y los demás documentos, y publícalos.
 
 > [!TIP]
 > Mientras cargas lo que ya teníais, marca **Publicar sin avisar a los socios** al publicar cada documento y al marcar las normas como vigentes. Así no les llegan avisos de cosas que no son nuevas.

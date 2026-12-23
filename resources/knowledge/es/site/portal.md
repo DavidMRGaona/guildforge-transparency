@@ -22,7 +22,7 @@ El portal de transparencia reúne la información de la asociación que la junta
 - **Junta directiva**: quién ocupa cada cargo y desde cuándo.
 - **Socios en cifras**: cuántos socios sois y las cuotas vigentes.
 - **Subvenciones y ayudas públicas**: las que ha recibido la asociación, por año.
-- **Documentos**: las actas, las convocatorias, las cuentas, los presupuestos, las memorias y otros.
+- **Documentos**: las actas, las convocatorias, las cuentas, los presupuestos, las memorias y lo demás que publique la junta, agrupado por tipos.
 - **Preguntar a la junta**: para pedirle un documento que no está publicado o información sobre la asociación.
 - **Proponer un punto para el orden del día**: para sugerir a la junta algo que tratar en una asamblea.
 

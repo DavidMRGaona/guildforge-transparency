@@ -22,6 +22,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Application\Services\DocumentTypeServiceInterface;
 use Modules\Transparency\Domain\DocumentRules;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
@@ -32,6 +33,7 @@ use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\L
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
+use Modules\Transparency\Tests\Support\BuildsDocumentTypes;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Support\Filament\AdminPanel;
@@ -48,6 +50,7 @@ final class DocumentResourceTest extends ModuleTestCase
 {
     use ActsWithTransparencyAccounts;
     use AssertsGlobalSearchConvention;
+    use BuildsDocumentTypes;
     use CreatesTransparencyDocuments;
     use InteractsWithModulePanel;
 
@@ -184,6 +187,62 @@ final class DocumentResourceTest extends ModuleTestCase
 
         $this->assertSame(0, TransparencyDocumentModel::query()->count());
         $this->assertSame([], $this->privateStore()->files);
+    }
+
+    public function test_the_form_offers_the_types_in_use_and_the_one_the_document_has(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        $used = $this->ownType('Convenio', 'Convenios', byFiscalYear: true);
+        $retired = $this->ownType('Póliza', 'Seguros');
+        $document = $this->document(['title' => 'Póliza del local', 'type' => $retired]);
+        app(DocumentTypeServiceInterface::class)->stopUsing($retired);
+
+        Livewire::test(CreateTransparencyDocument::class)
+            ->fillForm($this->minutes(['type' => $used, 'fiscal_year' => null]))
+            ->call('create')
+            ->assertHasFormErrors(['fiscal_year' => 'required']);
+        Livewire::test(CreateTransparencyDocument::class)
+            ->fillForm($this->minutes(['type' => $retired]))
+            ->call('create')
+            ->assertHasFormErrors(['type']);
+
+        Livewire::test(EditTransparencyDocument::class, ['record' => $document->getKey()])
+            ->assertSchemaStateSet(['type' => $retired])
+            ->fillForm(['title' => 'Póliza corregida'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame('Póliza corregida', $document->refresh()->title);
+        $this->assertSame($retired, $document->type);
+    }
+
+    public function test_the_form_opens_only_with_a_type_in_use(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        $retired = $this->ownType();
+        app(DocumentTypeServiceInterface::class)->stopUsing($retired);
+
+        Livewire::withQueryParams(['tipo' => 'budget'])->test(CreateTransparencyDocument::class)->assertSet('data.type', 'budget');
+        Livewire::withQueryParams(['tipo' => $retired])->test(CreateTransparencyDocument::class)->assertSet('data.type', null);
+        Livewire::withQueryParams(['tipo' => 'own_lost'])->test(CreateTransparencyDocument::class)->assertSet('data.type', null);
+    }
+
+    public function test_a_document_of_an_unknown_type_is_edited_among_the_other_ones(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        $lost = $this->document(['title' => 'Sin tipo', 'type' => 'own_lost']);
+        $minutes = $this->document();
+
+        Livewire::test(ListTransparencyDocuments::class)
+            ->assertSee('Otro documento')
+            ->filterTable('type', DocumentType::Other->value)
+            ->assertCanSeeTableRecords([$lost])
+            ->assertCanNotSeeTableRecords([$minutes]);
+
+        Livewire::test(EditTransparencyDocument::class, ['record' => $lost->getKey()])
+            ->assertSchemaStateSet(['type' => DocumentType::Other->value])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame(DocumentType::Other->value, $lost->refresh()->type);
     }
 
     public function test_accounts_need_a_fiscal_year_that_minutes_never_get(): void

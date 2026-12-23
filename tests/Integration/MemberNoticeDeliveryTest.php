@@ -45,6 +45,7 @@ use Modules\Transparency\Notifications\AssemblyNotification;
 use Modules\Transparency\Notifications\MemberNotification;
 use Modules\Transparency\Notifications\PublicationsNotification;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
+use Modules\Transparency\Tests\Support\BuildsDocumentTypes;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesRuleVersions;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
@@ -63,6 +64,7 @@ use Tests\Support\PrivateFiles\PrivateFileFixtures;
 final class MemberNoticeDeliveryTest extends ModuleTestCase
 {
     use ActsWithTransparencyAccounts;
+    use BuildsDocumentTypes;
     use CreatesAssemblies;
     use CreatesRuleVersions;
     use CreatesTransparencyDocuments;
@@ -131,6 +133,21 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $this->assertStringNotContainsString($document->id, $html.$text);
         $this->assertStringNotContainsString($document->file_path, $html.$text);
         $this->assertSame([], $mail->getAttachments());
+    }
+
+    public function test_a_type_of_the_association_is_named_as_written_too(): void
+    {
+        $this->wantsMail(true);
+        $this->publishDocument(['title' => 'Marzo', 'type' => $this->ownType('Acta [pincha](https://malo.example) *ya*', 'Actas')]);
+        $this->publishDocument(['title' => 'Abril', 'type' => 'budget', 'fiscal_year' => 2027]);
+        $this->after(10);
+
+        [$mail] = $this->mails();
+        $html = (string) $mail->getHtmlBody();
+        $this->assertStringContainsString('Acta [pincha](https://malo.example) *ya*: Marzo', str_replace('**', '', (string) $mail->getTextBody()));
+        $this->assertStringNotContainsString('href="https://malo.example', $html);
+        $this->assertStringNotContainsString('<em>ya</em>', $html);
+        $this->assertStringContainsString('Presupuesto', $html);
     }
 
     public function test_it_waits_for_the_daily_digest_of_whoever_chose_it(): void
@@ -709,7 +726,7 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
 
     private function documentData(DocumentStatus $status): DocumentDataDTO
     {
-        return DocumentDataDTO::fromInput('Presupuesto', DocumentType::Other, '2026-12-15', null, '', $status, 2027);
+        return DocumentDataDTO::fromInput('Presupuesto', self::platformType(DocumentType::Other), '2026-12-15', null, '', $status, 2027);
     }
 
     private function publicationNotice(TransparencyDocumentModel $document): PublicationsNotification
