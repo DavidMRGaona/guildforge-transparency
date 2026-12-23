@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Filament\Resources;
 
 use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\Profiles\PublicName;
 use App\Filament\Actions\RowDetailsAction;
 use App\Filament\Resources\BaseResource;
 use App\Filament\Support\PanelNavigationGroup;
@@ -307,7 +308,7 @@ final class AgendaProposalResource extends BaseResource
     {
         $name = $user?->display_name;
 
-        return is_string($name) && $name !== '' ? $name : self::text('unknown_member');
+        return PublicName::isMissing($name) ? self::text('unknown_member') : (string) $name;
     }
 
     /**

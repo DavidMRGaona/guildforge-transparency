@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Support;
 
+use App\Domain\Profiles\PublicName;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -64,7 +65,7 @@ final class BoardAccountOptions
     {
         return UserModel::query()
             ->whereNull('anonymized_at')
-            ->whereNotNull('display_name')
-            ->where('display_name', '!=', '');
+            // PublicName::isMissing(), null included
+            ->whereRaw('trim(display_name, ?) <> ?', [PublicName::BLANK_CHARACTERS, '']);
     }
 }

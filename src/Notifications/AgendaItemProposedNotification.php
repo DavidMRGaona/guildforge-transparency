@@ -11,6 +11,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Domain\Profiles\PublicName;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
@@ -56,7 +57,7 @@ final class AgendaItemProposedNotification extends Notification implements HasMa
         return new self(
             $proposal->id,
             $proposal->user_id,
-            is_string($name) && $name !== '' ? $name : (string) __('transparency::messages.proposals.notices.a_member'),
+            PublicName::isMissing($name) ? (string) __('transparency::messages.proposals.notices.a_member') : (string) $name,
             $proposal->point,
         );
     }
