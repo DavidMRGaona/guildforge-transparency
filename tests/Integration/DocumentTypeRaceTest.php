@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Integration;
 
+use App\Domain\Modules\Repositories\ModuleRepositoryInterface;
+use App\Domain\Modules\ValueObjects\ModuleName;
+use App\Modules\ModuleLoader;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -63,9 +66,17 @@ final class DocumentTypeRaceTest extends ModuleTestCase
         // With no connection to wrap, nothing migrates the database either
         if (! self::$databaseReady) {
             $this->assertSame(0, Artisan::call('migrate:fresh'));
+            self::$databaseReady = true;
+        }
+
+        // Enabled by the first test for the rest, whose application may have started without it
+        $module = app(ModuleRepositoryInterface::class)->findByName(new ModuleName('transparency'));
+
+        if ($module?->isEnabled() === true) {
+            app(ModuleLoader::class)->bootModule($module);
+        } else {
             $this->discoverModules();
             $this->enableModule('transparency');
-            self::$databaseReady = true;
         }
 
         config(['database.connections.'.self::SECOND => config('database.connections.'.config('database.default'))]);
