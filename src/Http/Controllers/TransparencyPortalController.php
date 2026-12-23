@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Transparency\Http\OwnList;
 use Modules\Transparency\Http\PortalPage;
 
 /**
@@ -21,8 +22,15 @@ final class TransparencyPortalController extends Controller
 {
     public function __invoke(Request $request, PortalPage $page, SeoMetadataFactoryInterface $seo): Response
     {
-        return Inertia::render('Transparency/Index', [
-            ...$page->props($request->user()),
+        $list = OwnList::askedAlone($request);
+
+        // Turning a page of one of the member's lists: nothing else is worked out nor sent
+        if ($list instanceof OwnList) {
+            return Inertia::render(OwnList::COMPONENT, $page->listProps($request, $list));
+        }
+
+        return Inertia::render(OwnList::COMPONENT, [
+            ...$page->props($request),
             'seo' => $seo->forPage(new SeoPageDTO(
                 title: __('transparency::messages.title'),
                 description: __('transparency::messages.portal.description'),

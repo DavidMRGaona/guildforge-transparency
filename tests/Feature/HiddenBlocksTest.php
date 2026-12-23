@@ -201,8 +201,8 @@ final class HiddenBlocksTest extends ModuleTestCase
         $this->hide(PortalBlock::Requests);
 
         $this->actingAs($asked)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
-            ->has('documentRequests', 1)
-            ->where('documentRequests.0.document', 'Acta de 2024')
+            ->has('documentRequests.items', 1)
+            ->where('documentRequests.items.0.document', 'Acta de 2024')
             ->missing('requestUrl')
             ->missing('requestLimits'));
         $this->actingAs($this->member())->get('/transparencia')

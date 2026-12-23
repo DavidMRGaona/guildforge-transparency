@@ -101,7 +101,7 @@ final class AgendaProposalsTest extends ModuleTestCase
         $this->takeProposals(false);
 
         $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
-            ->has('agendaProposals', 1)
+            ->has('agendaProposals.items', 1)
             ->missingAll(['proposalUrl', 'proposalLimits', 'proposalAssembly', 'statutesUrl']));
         $this->actingAs($this->member())->get('/transparencia')
             ->assertInertia(fn (Assert $page): Assert => $page->missing('agendaProposals'));
@@ -124,8 +124,8 @@ final class AgendaProposalsTest extends ModuleTestCase
 
         $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
             ->component('Transparency/Index', false)
-            ->has('agendaProposals', 1)
-            ->where('agendaProposals.0', [
+            ->has('agendaProposals.items', 1)
+            ->where('agendaProposals.items.0', [
                 'id' => $stored->id,
                 'point' => 'Comprar mesas nuevas',
                 'reason' => 'Las de ahora cojean.',
@@ -134,6 +134,7 @@ final class AgendaProposalsTest extends ModuleTestCase
                 'assembly' => null,
                 'forComing' => true,
                 'createdOn' => '2027-02-15',
+                'answeredOn' => null,
             ])
             ->where('proposalUrl', self::URL)
             ->where('proposalLimits', ['point' => 300, 'reason' => 1000])
@@ -159,8 +160,8 @@ final class AgendaProposalsTest extends ModuleTestCase
         $this->assertSame(AssemblyKind::Ordinary, $stored->assembly_kind);
         $this->assertEquals($assembly->held_at, $stored->assembly_held_at);
         $this->actingAs($member)->get('/transparencia')
-            ->assertInertia(fn (Assert $page): Assert => $page->where('agendaProposals.0.assembly', ['name' => 'asamblea general ordinaria', 'day' => '2027-03-01', 'calledOff' => false])
-                ->where('agendaProposals.0.forComing', false));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('agendaProposals.items.0.assembly', ['name' => 'asamblea general ordinaria', 'day' => '2027-03-01', 'calledOff' => false])
+                ->where('agendaProposals.items.0.forComing', false));
 
         // A minute later it is still taken, for another assembly
         $this->travelTo(Carbon::parse('2027-02-21 00:01:00', 'Europe/Madrid'));
@@ -231,16 +232,16 @@ final class AgendaProposalsTest extends ModuleTestCase
         // Moved: the day it is now
         $assembly->update(['held_at' => '2027-03-08 18:00:00']);
         $moved = ['name' => 'asamblea general ordinaria', 'day' => '2027-03-08', 'calledOff' => false];
-        $this->assertSame($moved, $service->ownProposals($member->id)[0]->toArray()['assembly']);
+        $this->assertSame($moved, $service->ownProposals($member->id)->items[0]->toArray()['assembly']);
 
         // Told alike whether it was cancelled or deleted
         $assembly->update(['status' => AssemblyStatus::Cancelled]);
-        $this->assertSame([...$moved, 'calledOff' => true], $service->ownProposals($member->id)[0]->toArray()['assembly']);
+        $this->assertSame([...$moved, 'calledOff' => true], $service->ownProposals($member->id)->items[0]->toArray()['assembly']);
 
         $assembly->update(['status' => AssemblyStatus::Called]);
         $assembly->delete();
         $this->assertNull($proposal->refresh()->assembly_id);
-        $this->assertSame([...$moved, 'calledOff' => true], $service->ownProposals($member->id)[0]->toArray()['assembly']);
+        $this->assertSame([...$moved, 'calledOff' => true], $service->ownProposals($member->id)->items[0]->toArray()['assembly']);
     }
 
     /**
@@ -255,7 +256,7 @@ final class AgendaProposalsTest extends ModuleTestCase
         $assembly->update(['status' => AssemblyStatus::Held]);
         $assembly->delete();
 
-        $this->assertFalse(app(AgendaProposalServiceInterface::class)->ownProposals($member->id)[0]->assembly?->calledOff);
+        $this->assertFalse(app(AgendaProposalServiceInterface::class)->ownProposals($member->id)->items[0]->assembly?->calledOff);
     }
 
     /**
@@ -274,11 +275,11 @@ final class AgendaProposalsTest extends ModuleTestCase
         $response = $this->actingAs($member)->get('/transparencia');
 
         $response->assertInertia(fn (Assert $page): Assert => $page
-            ->has('agendaProposals', 2)
-            ->where('agendaProposals.0.assembly', null)
-            ->where('agendaProposals.0.forComing', false)
-            ->where('agendaProposals.1.assembly', null)
-            ->where('agendaProposals.1.forComing', false));
+            ->has('agendaProposals.items', 2)
+            ->where('agendaProposals.items.0.assembly', null)
+            ->where('agendaProposals.items.0.forComing', false)
+            ->where('agendaProposals.items.1.assembly', null)
+            ->where('agendaProposals.items.1.forComing', false));
     }
 
     /**
@@ -419,25 +420,15 @@ final class AgendaProposalsTest extends ModuleTestCase
         $response = $this->actingAs($mine)->get('/transparencia');
 
         $response->assertInertia(fn (Assert $page): Assert => $page
-            ->has('agendaProposals', 1)
-            ->where('agendaProposals.0.status', 'accepted')
-            ->where('agendaProposals.0.response', 'La llevaremos.'));
+            ->has('agendaProposals.items', 1)
+            ->where('agendaProposals.items.0.status', 'accepted')
+            ->where('agendaProposals.items.0.response', 'La llevaremos.'));
         $response->assertDontSee('Punto de otra persona');
         $response->assertDontSee($manager->id);
         $response->assertDontSee('Presidenta');
         // Managing the portal shows nobody else's in the page either: they are in the panel
         $this->actingAs($manager)->get('/transparencia')
-            ->assertInertia(fn (Assert $page): Assert => $page->where('agendaProposals', []));
-    }
-
-    public function test_the_portal_lists_at_most_the_fifty_latest_of_the_member(): void
-    {
-        $member = $this->member();
-        for ($i = 0; $i < 52; $i++) {
-            $this->proposal($member, 'Punto '.$i);
-        }
-
-        $this->assertCount(50, app(AgendaProposalServiceInterface::class)->ownProposals($member->id));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('agendaProposals', ['items' => [], 'page' => 1, 'pages' => 1]));
     }
 
     public function test_it_is_closed_once_for_good_and_the_agenda_stays_as_it_was(): void

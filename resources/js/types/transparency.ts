@@ -74,6 +74,30 @@ export interface PortalGrantYear {
     grants: PortalGrant[];
 }
 
+/** A page of what the member sent to the board (`OwnListPageDTO`), the pending ones first */
+export interface OwnListPage<T> {
+    items: T[];
+    /** From 1 */
+    page: number;
+    /** At least 1 */
+    pages: number;
+}
+
+/** Something sent to the board as its row shows it, every text already written */
+export interface SentItem {
+    id: string;
+    title: string;
+    /** Null when there is nothing more than the title */
+    text: string | null;
+    /** The day it was sent, in words, and whatever goes with it */
+    sent: string;
+    /** The day the board answered, in words; null while it is pending */
+    answered: string | null;
+    status: string;
+    tone: 'waiting' | 'yes' | 'no';
+    response: string | null;
+}
+
 export type DocumentRequestStatus = 'pending' | 'granted' | 'rejected';
 
 /** One of the member's own requests to the board: never anybody else's */
@@ -86,10 +110,10 @@ export interface DocumentRequest {
     status: DocumentRequestStatus;
     /** The board's written answer, plain text */
     response: string | null;
-    createdAt: string;
-    /** Day it was asked, as the server writes it in the site's display zone */
+    /** Day it was sent, `YYYY-MM-DD` */
     createdOn: string;
-    closedAt: string | null;
+    /** Day the board answered, `YYYY-MM-DD`; null while it is pending */
+    answeredOn: string | null;
 }
 
 export interface DocumentRequestLimits {
@@ -113,6 +137,8 @@ export interface AgendaProposal {
     forComing: boolean;
     /** Day it was sent, `YYYY-MM-DD` */
     createdOn: string;
+    /** Day the board answered, `YYYY-MM-DD`; null while it is pending */
+    answeredOn: string | null;
 }
 
 export interface AgendaProposalLimits {

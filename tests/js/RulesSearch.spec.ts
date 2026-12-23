@@ -87,6 +87,12 @@ describe('RulesSearch', () => {
         expect((await searchFor('cuotas')).text()).toContain('Hay más artículos');
     });
 
+    it('draws one border in the active field, its own and not the one of the browser too', () => {
+        const wrapper = mount(RulesSearch, { props: { url: '/transparencia/normas/buscar' } });
+
+        expect(wrapper.get('input[type="search"]').classes()).toContain('focus:outline-hidden');
+    });
+
     it('asks for two characters at least, without asking the server', async () => {
         const fetchMock = respond(200, answer());
 

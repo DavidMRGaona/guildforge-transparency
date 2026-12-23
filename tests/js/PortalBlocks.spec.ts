@@ -177,7 +177,7 @@ describe('Transparency/Index blocks', () => {
             },
         ],
         documents: [],
-        documentRequests: [],
+        documentRequests: { items: [], page: 1, pages: 1 },
         requestLimits: { document: 200, purpose: 1000 },
         requestUrl: '/s',
     };
@@ -248,18 +248,21 @@ describe('Transparency/Index blocks', () => {
         const wrapper = mount(Index, {
             props: {
                 rules,
-                documentRequests: [
-                    {
-                        id: 'a',
-                        document: 'Acta de 2024',
-                        purpose: 'Leerla',
-                        status: 'granted',
-                        response: 'Publicada.',
-                        createdAt: '2026-12-01T10:00:00+00:00',
-                        createdOn: '01/12/2026',
-                        closedAt: null,
-                    },
-                ],
+                documentRequests: {
+                    page: 1,
+                    pages: 1,
+                    items: [
+                        {
+                            id: 'a',
+                            document: 'Acta de 2024',
+                            purpose: 'Leerla',
+                            status: 'granted',
+                            response: 'Publicada.',
+                            createdOn: '2026-12-01',
+                            answeredOn: null,
+                        },
+                    ],
+                },
             },
         });
 

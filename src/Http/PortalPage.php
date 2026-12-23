@@ -7,12 +7,14 @@ namespace Modules\Transparency\Http;
 use App\Application\Services\TimezoneServiceInterface;
 use DateTimeImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Request;
 use Modules\Transparency\Application\DTOs\AssociationFactsDTO;
 use Modules\Transparency\Application\DTOs\BoardEntryDTO;
 use Modules\Transparency\Application\DTOs\HeldAssembliesDTO;
 use Modules\Transparency\Application\DTOs\MembershipFiguresDTO;
 use Modules\Transparency\Application\DTOs\OwnAgendaProposalDTO;
 use Modules\Transparency\Application\DTOs\OwnDocumentRequestDTO;
+use Modules\Transparency\Application\DTOs\OwnListPageDTO;
 use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
 use Modules\Transparency\Application\DTOs\PortalGrantYearDTO;
 use Modules\Transparency\Application\DTOs\RuleBookSummaryDTO;
@@ -62,16 +64,17 @@ final readonly class PortalPage
     /**
      * @return array<string, mixed>
      */
-    public function props(?Authenticatable $member): array
+    public function props(Request $request): array
     {
+        $member = $request->user();
         $props = [];
         $updates = [];
 
         $summaries = $this->rules->summaries();
         $blocks = [
             self::RULES => $this->rules($summaries),
-            ...$this->shownBlocks($member),
-            self::PROPOSALS => $this->proposals($member, $summaries),
+            ...$this->shownBlocks($request, $member),
+            self::PROPOSALS => $this->proposals($request, $summaries),
         ];
 
         foreach ($blocks as $name => [$ofBlock, $updatedOn]) {
@@ -86,15 +89,40 @@ final readonly class PortalPage
     }
 
     /**
+     * A page of one list alone, without working out anything else of the portal.
+     *
+     * @return array<string, array{items: list<array<string, mixed>>, page: int, pages: int}>
+     */
+    public function listProps(Request $request, OwnList $list): array
+    {
+        return [$list->value => $this->own($request, $list)->toArray()];
+    }
+
+    /**
+     * What the signed-in member sent, never anybody else's: the account never comes from the request
+     *
+     * @return ($list is OwnList::Requests ? OwnListPageDTO<OwnDocumentRequestDTO> : OwnListPageDTO<OwnAgendaProposalDTO>)
+     */
+    private function own(Request $request, OwnList $list): OwnListPageDTO
+    {
+        $member = (string) $request->user()?->getAuthIdentifier();
+
+        return match ($list) {
+            OwnList::Requests => $this->requests->ownRequests($member, $list->page($request)),
+            OwnList::Proposals => $this->proposals->ownProposals($member, $list->page($request)),
+        };
+    }
+
+    /**
      * @return array<string, array{array<string, mixed>, string|null}> props and day of the last change, by block
      */
-    private function shownBlocks(?Authenticatable $member): array
+    private function shownBlocks(Request $request, ?Authenticatable $member): array
     {
         $blocks = [];
 
         foreach (PortalBlock::cases() as $block) {
             $blocks[$block->value] = match (true) {
-                $block === PortalBlock::Requests => $this->requests($member, $this->settings->shows($block)),
+                $block === PortalBlock::Requests => $this->requests($request, $this->settings->shows($block)),
                 ! $this->settings->shows($block) => [[], null],
                 $block === PortalBlock::Introduction => $this->introduction(),
                 $block === PortalBlock::Assembly => $this->assemblies(),
@@ -233,17 +261,17 @@ final readonly class PortalPage
      *
      * @return array{array<string, mixed>, string|null}
      */
-    private function requests(?Authenticatable $member, bool $taken): array
+    private function requests(Request $request, bool $taken): array
     {
-        $own = $this->requests->ownRequests((string) $member?->getAuthIdentifier());
+        $own = $this->own($request, OwnList::Requests);
 
-        if (! $taken && $own === []) {
+        if (! $taken && $own->isEmpty()) {
             return [[], null];
         }
 
         return [
             [
-                'documentRequests' => array_map(static fn (OwnDocumentRequestDTO $request): array => $request->toArray(), $own),
+                OwnList::Requests->value => $own->toArray(),
                 ...($taken ? [
                     'requestUrl' => route('transparency.requests.store', absolute: false),
                     'requestLimits' => [
@@ -252,7 +280,7 @@ final readonly class PortalPage
                     ],
                 ] : []),
             ],
-            LatestDay::of(...array_map(static fn (OwnDocumentRequestDTO $request): ?string => $request->updatedOn, $own)),
+            $own->updatedOn,
         ];
     }
 
@@ -264,18 +292,18 @@ final readonly class PortalPage
      * @param  list<RuleBookSummaryDTO>  $summaries
      * @return array{array<string, mixed>, string|null}
      */
-    private function proposals(?Authenticatable $member, array $summaries): array
+    private function proposals(Request $request, array $summaries): array
     {
         $taken = $this->settings->takesAgendaProposals();
-        $own = $this->proposals->ownProposals((string) $member?->getAuthIdentifier());
+        $own = $this->own($request, OwnList::Proposals);
 
-        if (! $taken && $own === []) {
+        if (! $taken && $own->isEmpty()) {
             return [[], null];
         }
 
         return [
             [
-                'agendaProposals' => array_map(static fn (OwnAgendaProposalDTO $proposal): array => $proposal->toArray(), $own),
+                OwnList::Proposals->value => $own->toArray(),
                 ...($taken ? [
                     'proposalUrl' => route('transparency.proposals.store', absolute: false),
                     'proposalLimits' => [
@@ -286,7 +314,7 @@ final readonly class PortalPage
                     'statutesUrl' => $this->statutesInForce($summaries),
                 ] : []),
             ],
-            LatestDay::of(...array_map(static fn (OwnAgendaProposalDTO $proposal): ?string => $proposal->updatedOn, $own)),
+            $own->updatedOn,
         ];
     }
 

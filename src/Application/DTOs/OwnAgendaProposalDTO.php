@@ -22,12 +22,12 @@ final readonly class OwnAgendaProposalDTO
         public bool $forComing,
         /** Display-zone day, `Y-m-d` */
         public string $createdOn,
-        /** Display-zone day of the last change to it (sent or closed), `Y-m-d`; never sent with it */
-        public ?string $updatedOn = null,
+        /** Display-zone day the board answered, `Y-m-d`; null while it is pending */
+        public ?string $answeredOn,
     ) {}
 
     /**
-     * @return array{id: string, point: string, reason: string, status: string, response: string|null, assembly: array{name: string, day: string, calledOff: bool}|null, forComing: bool, createdOn: string}
+     * @return array{id: string, point: string, reason: string, status: string, response: string|null, assembly: array{name: string, day: string, calledOff: bool}|null, forComing: bool, createdOn: string, answeredOn: string|null}
      */
     public function toArray(): array
     {
@@ -40,6 +40,7 @@ final readonly class OwnAgendaProposalDTO
             'assembly' => $this->assembly?->toArray(),
             'forComing' => $this->forComing,
             'createdOn' => $this->createdOn,
+            'answeredOn' => $this->answeredOn,
         ];
     }
 }

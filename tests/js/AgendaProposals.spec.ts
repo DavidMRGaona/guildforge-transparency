@@ -3,7 +3,11 @@ import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import * as inertia from '@inertiajs/vue3';
 import AgendaProposals from '../../resources/js/components/AgendaProposals.vue';
-import type { AgendaProposal, AgendaProposalAssembly } from '../../resources/js/types/transparency';
+import type {
+    AgendaProposal,
+    AgendaProposalAssembly,
+    OwnListPage,
+} from '../../resources/js/types/transparency';
 
 // What the Inertia stand-in records (tests/js/setup.ts)
 const recorded = inertia as unknown as {
@@ -22,7 +26,12 @@ const proposal: AgendaProposal = {
     assembly: null,
     forComing: true,
     createdOn: '2027-02-15',
+    answeredOn: null,
 };
+
+function page(items: AgendaProposal[]): OwnListPage<AgendaProposal> {
+    return { items, page: 1, pages: 1 };
+}
 
 function next(overrides: Partial<AgendaProposalAssembly> = {}): AgendaProposalAssembly {
     return {
@@ -56,13 +65,13 @@ describe('AgendaProposals', () => {
             'El plazo para proponer puntos para la asamblea general ordinaria del 1 de marzo de 2027 terminó el 20 de febrero de 2027. Tu propuesta será para una próxima asamblea.',
         ],
     ])('says which assembly a proposal sent now is for', (assembly, text) => {
-        const wrapper = mount(AgendaProposals, { props: { proposals: [], ...taken, assembly } });
+        const wrapper = mount(AgendaProposals, { props: { ...taken, assembly } });
 
         expect(wrapper.get('[data-testid="transparency-proposal-for"]').text()).toBe(text);
     });
 
     it('says it is only a suggestion and leads to the statutes when there are some in force', async () => {
-        const wrapper = mount(AgendaProposals, { props: { proposals: [], ...taken } });
+        const wrapper = mount(AgendaProposals, { props: { ...taken } });
 
         expect(wrapper.text()).toContain('no sustituye al procedimiento ni a los plazos');
         expect(wrapper.find('[data-testid="transparency-proposal-statutes"]').exists()).toBe(false);
@@ -77,13 +86,14 @@ describe('AgendaProposals', () => {
         const wrapper = mount(AgendaProposals, {
             props: {
                 ...taken,
-                proposals: [
+                proposals: page([
                     proposal,
                     {
                         ...proposal,
                         id: 'b',
                         status: 'accepted',
                         response: 'La <i>llevaremos</i>.',
+                        answeredOn: '2027-02-20',
                         assembly: {
                             name: 'asamblea general ordinaria',
                             day: '2027-03-01',
@@ -91,7 +101,7 @@ describe('AgendaProposals', () => {
                         },
                         forComing: false,
                     },
-                ],
+                ]),
             },
         });
 
@@ -111,6 +121,10 @@ describe('AgendaProposals', () => {
         expect(items[1]?.text()).toContain(
             'Enviada el 15 de febrero de 2027 para la asamblea general ordinaria del 1 de marzo de 2027'
         );
+        // Which assembly it was for stays with the day it was sent, not with the one of the answer
+        expect(items[1]?.get('[data-testid="transparency-proposal-answered"]').text()).toBe(
+            'Respondida el 20 de febrero de 2027'
+        );
         expect(items[1]?.get('[data-testid="transparency-proposal-status"]').text()).toBe(
             'Aceptada'
         );
@@ -122,9 +136,12 @@ describe('AgendaProposals', () => {
     it('says that the assembly was cancelled and, with the next one hidden, only the day it was sent', () => {
         const details = (overrides: Partial<AgendaProposal>): string =>
             mount(AgendaProposals, {
-                props: { ...taken, proposals: [{ ...proposal, forComing: false, ...overrides }] },
+                props: {
+                    ...taken,
+                    proposals: page([{ ...proposal, forComing: false, ...overrides }]),
+                },
             })
-                .get('[data-testid="transparency-proposal-details"]')
+                .get('[data-testid="transparency-proposal-sent"]')
                 .text();
 
         expect(
@@ -142,7 +159,7 @@ describe('AgendaProposals', () => {
     });
 
     it('takes none without where to send them and keeps showing the own ones', () => {
-        const wrapper = mount(AgendaProposals, { props: { proposals: [proposal] } });
+        const wrapper = mount(AgendaProposals, { props: { proposals: page([proposal]) } });
 
         expect(wrapper.get('h2').text()).toBe('Tus propuestas para el orden del día');
         expect(wrapper.text()).toContain('Ahora no se admiten propuestas nuevas');
@@ -153,7 +170,7 @@ describe('AgendaProposals', () => {
 
     it('opens on the first field, sends what was written and closes once it is saved', async () => {
         const wrapper = mount(AgendaProposals, {
-            props: { proposals: [], ...taken },
+            props: { ...taken },
             attachTo: document.body,
         });
         await wrapper.get('[data-testid="transparency-proposal-open"]').trigger('click');
@@ -174,7 +191,7 @@ describe('AgendaProposals', () => {
     });
 
     it('does not send a text that is too long and shows the errors of the server', async () => {
-        const wrapper = mount(AgendaProposals, { props: { proposals: [], ...taken } });
+        const wrapper = mount(AgendaProposals, { props: { ...taken } });
         await wrapper.get('[data-testid="transparency-proposal-open"]').trigger('click');
         await wrapper.get('input[name="point"]').setValue('😀'.repeat(301));
 

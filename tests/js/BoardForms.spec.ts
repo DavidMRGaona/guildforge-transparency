@@ -24,13 +24,14 @@ const recorded = inertia as unknown as {
 /** What the server answers: Inertia keeps the same props when nothing in them changed */
 const answer = { props: { flash: { success: 'Enviada.' } } };
 
+const none = { items: [], page: 1, pages: 1 };
 const requests = {
-    documentRequests: [],
+    documentRequests: none,
     requestLimits: { document: 200, purpose: 1000 },
     requestUrl: '/transparencia/solicitudes',
 };
 const proposals = {
-    agendaProposals: [],
+    agendaProposals: none,
     proposalLimits: { point: 300, reason: 1000 },
     proposalUrl: '/transparencia/propuestas',
 };
@@ -106,6 +107,22 @@ describe.each(forms)('The form of $what', (its) => {
         expect(document.activeElement).toBe(wrapper.get(paragraphs).element);
         expect(wrapper.get(paragraphs).attributes('aria-invalid')).toBe('true');
         expect(wrapper.get(line).attributes('aria-invalid')).toBe('false');
+    });
+
+    it('draws one border in the active field, its own and not the one of the browser too', async () => {
+        const { wrapper } = await opened();
+
+        for (const field of [line, paragraphs]) {
+            expect(wrapper.get(field).classes()).toContain('focus:outline-hidden');
+        }
+
+        // With an error its border and its ring are of the same colour too
+        expect(wrapper.get(line).classes()).toContain('focus:border-primary-500');
+        await wrapper.get(line).setValue('a'.repeat(its.line.limit + 1));
+        expect(wrapper.get(line).classes()).toEqual(
+            expect.arrayContaining(['border-error', 'focus:border-error', 'focus:ring-error'])
+        );
+        expect(wrapper.get(line).classes().join(' ')).not.toMatch(/border-default|primary-500/);
     });
 
     it('gives the focus back to the button that opened it, sent or cancelled', async () => {
@@ -218,18 +235,23 @@ describe('Transparency/Index', () => {
                     until: '2027-02-20',
                     open: true,
                 },
-                agendaProposals: [
-                    {
-                        id: 'a',
-                        point: 'Comprar mesas',
-                        reason: 'Cojean',
-                        status: 'pending',
-                        response: null,
-                        assembly: null,
-                        forComing: true,
-                        createdOn: '2027-02-15',
-                    },
-                ],
+                agendaProposals: {
+                    page: 1,
+                    pages: 1,
+                    items: [
+                        {
+                            id: 'a',
+                            point: 'Comprar mesas',
+                            reason: 'Cojean',
+                            status: 'pending',
+                            response: null,
+                            assembly: null,
+                            forComing: true,
+                            createdOn: '2027-02-15',
+                            answeredOn: null,
+                        },
+                    ],
+                },
                 updates: { proposals: '2027-02-15' },
             },
         });

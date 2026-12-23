@@ -130,6 +130,14 @@ En *Asociación → Transparencia → Asambleas* se apuntan las asambleas genera
 
 Con **Preguntar a la junta**, un socio pide un documento que no está publicado o información sobre la asociación. El formulario es uno solo, sin elegir un tipo: dice qué necesita y, si quiere, añade más detalles. No se le pregunta para qué, y la ayuda solo pide que explique el motivo si solicita datos de otras personas. Cada socio ve solo las suyas, con un límite de 5 por hora y 20 al día por cuenta.
 
+Las suyas salen en **Tus solicitudes**, que no aparece mientras no haya hecho ninguna:
+
+- Cada una es una fila con lo que pidió, el día en que la envió, el día en que se le respondió si ya tiene respuesta, y su estado. Al pulsarla se abren los detalles y la respuesta. La primera sale abierta si ya tiene respuesta.
+- Primero van las pendientes, de la última enviada a la primera, y después las respondidas, de la última respuesta a la primera. Así, una solicitud antigua que se contesta hoy sale en la primera página, que es a la que lleva el aviso.
+- Se ven todas, de cinco en cinco. El servidor corta las páginas: `/transparencia?solicitudes=2` da la segunda, y una que no existe lleva a la última. Al enviar una nueva se vuelve a la primera.
+- Al pasar de página, el navegador pide solo esa lista y el servidor no calcula nada más del portal. Lo escrito en un formulario abierto se conserva, salvo que la sesión haya caducado: entonces se va a la página para iniciarla.
+- Si la web ha cambiado de versión desde que se abrió la página, o la persona ya no es socia, la lista dice que hay que recargarla y no lo hace sola, para no perder lo escrito.
+
 En *Asociación → Transparencia → Solicitudes*, quien gestiona el portal responde a lo que piden los socios con **Atender** o **Rechazar**, siempre con un texto que el socio lee en el portal (quien ya no lo sea, en el correo). Cerrar una solicitud es definitivo: después la respuesta no se puede cambiar ni la solicitud volver a abrirse, así que el diálogo lo dice y pide marcar una casilla. El número de pendientes sale en el menú, y el portal no envía ficheros.
 
 ## Propuestas para el orden del día
@@ -145,6 +153,7 @@ Con **Recibir propuestas de los socios** encendido en los ajustes, cada socio pu
 - **Respuesta**: en *Asociación → Transparencia → Propuestas*, quien gestiona el portal acepta o rechaza cada una con una respuesta escrita y una casilla obligatoria. Es definitivo, y si dos personas cierran la misma, gana la primera. Aceptarla no cambia ninguna asamblea: el punto se añade a mano al orden del día, y el diálogo lo recuerda.
 - **Quién la ve**: quien la hizo, en el portal, y quien gestiona el portal, en el panel. Nadie más. No sale en la búsqueda del sitio ni dice a quien la hizo quién le respondió.
 - **Avisos**: en la campana y por correo, a quien gestiona el portal cuando llega y a quien la hizo cuando se cierra, sin el motivo ni la respuesta (salvo a quien ya no es socio, ver "Avisos a los socios"). Quien gestiona el portal no recibe aviso de las suyas. Tienen su propio interruptor en los ajustes de la cuenta, que ve siempre quien gestiona el portal, los socios mientras se reciben propuestas y quien haya hecho alguna, aunque ya no sea socio o el interruptor esté apagado: sin él, el enlace de baja de ese correo no funcionaría. Al cerrarla, los avisos de los demás quedan leídos.
+- **Tus propuestas** funciona como **Tus solicitudes**: las mismas filas, el mismo orden y las mismas páginas, con `?propuestas=2`.
 - **Con el interruptor apagado** el servidor no admite propuestas nuevas, y quien ya hizo alguna la sigue viendo con su respuesta.
 
 ## Junta directiva

@@ -24,6 +24,7 @@ import type {
     DocumentRequestLimits,
     HeldAssemblies as HeldAssembliesData,
     MembershipFigures as MembershipFiguresData,
+    OwnListPage,
     PortalDocumentGroup,
     PortalGrantYear,
     RuleBookSummary,
@@ -50,12 +51,12 @@ withDefaults(
         grants?: PortalGrantYear[];
         /** Empty: none published yet, which the block says; missing: the block is hidden */
         documents?: PortalDocumentGroup[];
-        documentRequests?: DocumentRequest[];
+        documentRequests?: OwnListPage<DocumentRequest>;
         /** With `requestUrl`, only while requests are taken */
         requestLimits?: DocumentRequestLimits;
         requestUrl?: string;
         /** Missing while they are not taken, unless the member already sent some */
-        agendaProposals?: AgendaProposal[];
+        agendaProposals?: OwnListPage<AgendaProposal>;
         /** With `proposalUrl`, only while proposals are taken */
         proposalLimits?: AgendaProposalLimits;
         proposalUrl?: string;
@@ -75,10 +76,10 @@ withDefaults(
         figures: undefined,
         grants: () => [],
         documents: undefined,
-        documentRequests: () => [],
+        documentRequests: undefined,
         requestLimits: undefined,
         requestUrl: undefined,
-        agendaProposals: () => [],
+        agendaProposals: undefined,
         proposalLimits: undefined,
         proposalUrl: undefined,
         proposalAssembly: null,
