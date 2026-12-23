@@ -25,7 +25,7 @@ final readonly class EloquentPublishedGrants implements PublishedGrantsInterface
     public function publicYears(): array
     {
         return $this->byYear(GrantModel::query(), static fn (GrantModel $grant): PortalGrantDTO => new PortalGrantDTO(
-            id: $grant->id,
+            id: null,
             grantor: $grant->grantor,
             purpose: $grant->purpose,
             awardedCents: $grant->awarded_cents,

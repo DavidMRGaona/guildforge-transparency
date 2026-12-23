@@ -126,7 +126,7 @@ describe('the portal for whoever is not a member', () => {
                     kind: 'statutes',
                     versions: [],
                     current: {
-                        id: 'a',
+                        id: null,
                         name: 'Estatutos',
                         status: 'in_force',
                         assemblyOn: null,

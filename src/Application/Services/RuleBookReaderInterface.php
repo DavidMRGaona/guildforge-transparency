@@ -42,8 +42,8 @@ interface RuleBookReaderInterface
     public function book(RuleKind $kind, ?string $versionId = null): RuleBookDTO;
 
     /**
-     * The page of a kind as anybody reads it: the version in force, or none without telling of any
-     * other version.
+     * The page of a kind as anybody reads it: the version in force, without its id, or none without
+     * telling of any other version.
      */
     public function publicBook(RuleKind $kind): RuleBookDTO;
 

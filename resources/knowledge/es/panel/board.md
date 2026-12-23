@@ -45,7 +45,7 @@ Hazlo solo si lo creaste por error, porque se pierde del histórico. Abre el men
 
 Anonimizar una cuenta es borrar sus datos personales de forma definitiva. Si es la elegida en **Cuenta del sitio**, el cargo se queda sin ese enlace en ese momento. El nombre normalmente no desaparece enseguida:
 
-- **Mientras siga en el cargo**, se conserva.
+- **Mientras siga en el cargo**, se conserva. Si la junta está en **Público** en los ajustes, cualquiera sigue leyendo ese nombre en internet hasta que pongas la fecha de **Fin** y ese día pase.
 - **Cuando lo deja**, se conserva el tiempo que marque **Conservación de exsocios**, contado desde la fecha de **Fin**. Lo elige la administración en **Sistema** → **Configuración** → **Privacidad**.
 - **Al cumplirse**, se borra solo. En su lugar, el panel dice **Nombre borrado**. El cargo y sus fechas se quedan.
 - **Si el plazo ya había pasado** al anonimizar la cuenta, se borra en ese mismo momento.

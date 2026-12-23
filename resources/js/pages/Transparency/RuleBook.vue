@@ -123,10 +123,8 @@ function versionDescription(version: RuleVersionSummary): string {
 
 /** The article's address: with the version only when it is not the one the page opens with */
 function articleUrl(article: RuleArticle): string {
-    const version =
-        props.book.isDefault || props.book.current === null
-            ? ''
-            : `?version=${encodeURIComponent(props.book.current.id)}`;
+    const id = props.book.isDefault ? null : (props.book.current?.id ?? null);
+    const version = id === null ? '' : `?version=${encodeURIComponent(id)}`;
 
     return `${window.location.origin}${props.pageUrl}${version}#${article.anchor}`;
 }

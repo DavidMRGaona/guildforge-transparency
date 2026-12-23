@@ -17,7 +17,7 @@ interface PublishedGrantsInterface
 
     /**
      * The same as anybody reads them while the board makes them public: without the resolutions,
-     * which are the members', nor the day of the last change, which also moves with them.
+     * which are the members', the day of the last change, which also moves with them, nor their ids.
      *
      * @return list<PortalGrantYearDTO>
      */

@@ -82,18 +82,35 @@ final class RefreshRuleSearchDocuments
      * Every document again, once the transaction commits and before the answer goes out: the
      * settings changed who finds them. Not queued like the rest, or until the worker got to it the
      * counts of the search would tell a visitor how many articles match in rules no longer public.
+     * When it cannot be done whole, each document is asked for again through the queue.
      */
     public static function all(): void
     {
         DB::afterCommit(static function (): void {
-            self::safely(static function (): void {
-                $result = resolve(SearchIndexerInterface::class)->sync(RuleArticleSearchSource::TYPE);
+            if (self::storedAgain()) {
+                return;
+            }
 
-                if ($result->error !== null) {
-                    Log::warning('The search documents of the rules could not be brought in line with who reads them');
+            Log::warning('The search documents of the rules could not be brought in line with who reads them; each one is asked for again');
+            self::safely(static function (): void {
+                $indexer = resolve(SearchIndexerInterface::class);
+
+                foreach (RuleVersionModel::query()->whereIn('status', RuleVersionStatus::searchableValues())->orderBy('id')->pluck('id') as $id) {
+                    foreach (array_unique(self::anchorsOf((string) $id)) as $anchor) {
+                        $indexer->refresh(RuleArticleSearchSource::TYPE, RuleArticleSearchKey::of((string) $id, $anchor));
+                    }
                 }
             });
         });
+    }
+
+    private static function storedAgain(): bool
+    {
+        try {
+            return resolve(SearchIndexerInterface::class)->sync(RuleArticleSearchSource::TYPE)->error === null;
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private static function isOrWasSearchable(RuleVersionModel $version): bool

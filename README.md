@@ -70,7 +70,7 @@ En los ajustes, cada parte del portal es para nadie, solo para los socios o para
 
 - **Qué ve quien no es socio**: las partes públicas, dibujadas como para los socios, y debajo **Solo para socios**, con el nombre de las demás y una frase fija sobre cada una. La lista sale solo de los ajustes: nunca dice si hay algo dentro, cuánto ni cuándo cambió. No incluye las ocultas ni la presentación.
 - **Quién cuenta como tal**: quien no ha iniciado sesión, una cuenta que no es socia, un antiguo socio, quien tiene pendiente verificar el correo y cualquiera de quien no se pueda comprobar si es socio.
-- **Lo que no es público** ni se calcula ni se envía. Tampoco la fecha "Actualizado el …" de las normas y las subvenciones, porque la mueven también la copia, la propuesta y la resolución.
+- **Lo que no es público** ni se calcula ni se envía. Tampoco la fecha "Actualizado el …" de las normas y las subvenciones, porque la mueven también la copia, la propuesta y la resolución. Los datos tampoco llevan el identificador de las normas ni de las subvenciones, que dice cuándo se escribieron.
 - **Normas públicas**: `/transparencia/estatutos` o `/transparencia/normas-de-regimen-interno` con el texto vigente, su índice y su buscador. Pedir una versión con `?version=`, exista o no, responde como una página para socios.
 - **Siempre exigen ser socio**, sea cual sea el ajuste: la página de documentos, las descargas, la copia de las normas, el fichero de calendario, las solicitudes y las propuestas.
 - **Sin nada público**, el portal responde como una página para socios.
@@ -156,7 +156,7 @@ Los artículos de los estatutos y de las normas de régimen interno se pueden bu
 - Se buscan los de la versión vigente y, si la hay, los de la propuesta. Nunca los borradores ni las versiones derogadas, que se leen en su página.
 - Cada artículo es un documento del buscador de la plataforma, con audiencia de socios, o pública si es de la versión vigente de unas normas públicas. Salen también en `/buscar`, en la pestaña **Normas de la asociación**. Al leer los resultados se comprueba otra vez que el artículo sigue en una versión vigente o propuesta y que quien busca puede leerla, así que unas normas que dejan de ser públicas dejan de salir al momento.
 - El bloque **Normas de la asociación** del portal y las páginas de estatutos y normas tienen un buscador (`/transparencia/normas/buscar`, 30 búsquedas por minuto y 300 por hora por cuenta y, sin iniciar sesión, 10 por minuto y 100 por hora por dirección IP). Cada resultado abre la página en el artículo con las palabras buscadas resaltadas.
-- El índice se actualiza solo con cada cambio de una versión (proponerla, retirarla, ponerla en vigor, derogarla, editarla o borrarla), se rehace al guardar un cambio en quién lee las normas y se reconstruye al habilitar o actualizar el módulo.
+- El índice se actualiza solo con cada cambio de una versión (proponerla, retirarla, ponerla en vigor, derogarla, editarla o borrarla), se rehace al guardar un cambio en quién lee las normas (si no se puede, se pide de nuevo por la cola) y se reconstruye al habilitar o actualizar el módulo.
 
 ## Asambleas
 

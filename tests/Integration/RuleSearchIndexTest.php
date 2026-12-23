@@ -379,6 +379,28 @@ final class RuleSearchIndexTest extends ModuleTestCase
         $this->assertSame([['sync', RuleArticleSearchSource::TYPE, '']], $indexer->calls);
     }
 
+    /**
+     * Otherwise what is stored would go on counting for a visitor until the nightly sync
+     */
+    public function test_when_they_cannot_be_stored_again_at_once_each_document_is_asked_for_through_the_queue(): void
+    {
+        $inForce = $this->inForce(RuleKind::Statutes, '2026-05-01', self::STATUTES);
+        $proposal = $this->proposed(RuleKind::InternalRules, '2027-04-20', "Artículo 1. Nombre.\nTexto.");
+        $this->draft(RuleKind::InternalRules, text: self::STATUTES);
+        $indexer = new RecordingSearchIndexer;
+        $indexer->syncError = 'Source down';
+        $this->app->instance(SearchIndexerInterface::class, $indexer);
+
+        $this->publish(PortalBlock::Statutes);
+
+        $this->assertSame(['sync', RuleArticleSearchSource::TYPE, ''], array_shift($indexer->calls));
+        $this->assertEqualsCanonicalizing([
+            ['refresh', RuleArticleSearchSource::TYPE, $inForce.':articulo-1'],
+            ['refresh', RuleArticleSearchSource::TYPE, $inForce.':articulo-2'],
+            ['refresh', RuleArticleSearchSource::TYPE, $proposal.':articulo-1'],
+        ], $indexer->calls);
+    }
+
     private function publish(PortalBlock ...$blocks): void
     {
         app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: array_values($blocks)));

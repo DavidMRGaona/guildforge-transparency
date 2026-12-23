@@ -30,6 +30,8 @@ use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Enums\RuleKind;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
@@ -400,6 +402,31 @@ final class PublicPartsTest extends ModuleTestCase
         $this->assertNull($after['grants'][0]['grants'][0]['resolutionUrl']);
         $this->assertSame($before['grants'], $after['grants']);
         $this->assertSame([], (array) $after['updates']);
+    }
+
+    /**
+     * An id holds the instant its record was written, which nobody else is told
+     */
+    #[DataProvider('outsiders')]
+    public function test_no_id_of_the_records_goes_out(string $who): void
+    {
+        $this->fillThePortal();
+        $this->publish(...array_column(iterator_to_array(self::publicBlocks(), false), 0));
+        $ids = [
+            ...GrantModel::query()->pluck('id'),
+            ...BoardMemberModel::query()->pluck('id'),
+            ...RuleVersionModel::query()->pluck('id'),
+        ];
+        $this->lookAs($who);
+
+        foreach (['/transparencia', '/transparencia/estatutos', '/transparencia/normas-de-regimen-interno'] as $url) {
+            $response = $this->get($url)->assertOk();
+
+            foreach ($ids as $id) {
+                $this->assertStringNotContainsString((string) $id, (string) $response->getContent(), $url);
+            }
+        }
+        $this->assertNull($this->props($this->get('/transparencia/estatutos'))['book']['current']['id']);
     }
 
     /**

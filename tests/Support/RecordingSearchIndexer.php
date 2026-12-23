@@ -15,6 +15,9 @@ final class RecordingSearchIndexer implements SearchIndexerInterface
     /** @var list<array{string, string, string}> what was asked (refresh, forget or sync), type and id */
     public array $calls = [];
 
+    /** What a sync answers that went wrong; null when nothing does */
+    public ?string $syncError = null;
+
     public function refresh(string $type, string $sourceId): void
     {
         $this->calls[] = ['refresh', $type, $sourceId];
@@ -29,6 +32,6 @@ final class RecordingSearchIndexer implements SearchIndexerInterface
     {
         $this->calls[] = ['sync', (string) $type, ''];
 
-        return new SearchSyncResultDTO(0, 0, null);
+        return new SearchSyncResultDTO(0, 0, $this->syncError);
     }
 }

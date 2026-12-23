@@ -79,7 +79,15 @@ final readonly class EloquentRuleBookReader implements RuleBookReaderInterface
         return new RuleBookDTO(
             kind: $kind,
             versions: [],
-            current: $current === null ? null : $this->summary($current),
+            current: $current === null ? null : new RuleVersionSummaryDTO(
+                id: null,
+                name: $current->name,
+                status: $current->status,
+                assemblyOn: null,
+                approvedOn: $current->approved_on?->format('Y-m-d'),
+                registeredOn: $current->registered_on?->format('Y-m-d'),
+                repealedOn: null,
+            ),
             isDefault: $current !== null,
             articles: $this->articles($current),
         );

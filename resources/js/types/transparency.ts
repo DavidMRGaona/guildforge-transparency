@@ -93,7 +93,8 @@ export interface BoardEntry {
 
 /** One grant: amounts in whole euro cents; the resolution link only when that document is published */
 export interface PortalGrant {
-    id: string;
+    /** Null for whoever is not a member */
+    id: string | null;
     grantor: string;
     purpose: string;
     awardedCents: number;
@@ -242,7 +243,8 @@ export interface RuleArticle {
 export interface RuleBook {
     kind: RuleKind;
     versions: RuleVersionSummary[];
-    current: RuleVersionSummary | null;
+    /** Without id for whoever is not a member, who reads the version in force alone */
+    current: (Omit<RuleVersionSummary, 'id'> & { id: string | null }) | null;
     /** The version shown is the one the page opens with: a link to it needs no version */
     isDefault: boolean;
     articles: RuleArticle[];
