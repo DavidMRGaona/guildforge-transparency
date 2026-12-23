@@ -37,6 +37,8 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\LegalFactDTO;
@@ -281,6 +283,28 @@ final class TransparencySettings extends Page implements HasForms
                 ->actions($this->menuActions())
                 ->send();
         }
+    }
+
+    /**
+     * Said also apart from the fields: far down the page the error by one is easy to miss, and nothing
+     * of the rest was kept either. One id, so trying again does not pile them up.
+     */
+    protected function onValidationError(ValidationException $exception): void
+    {
+        parent::onValidationError($exception);
+
+        $keys = array_map(static function (int|string $path): string {
+            $key = Str::after((string) $path, 'data.');
+
+            return $key === self::BOARD_CONFIRMATION ? PortalBlock::Board->settingKey() : $key;
+        }, array_keys($exception->errors()));
+
+        Notification::make('transparency-settings-not-saved')
+            ->title(__('transparency::messages.settings.not_saved.heading'))
+            ->body(__('transparency::messages.settings.not_saved.description', ['fields' => $this->labels(array_values(array_unique($keys)))]))
+            ->danger()
+            ->seconds(15)
+            ->send();
     }
 
     /**

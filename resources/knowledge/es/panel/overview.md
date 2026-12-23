@@ -18,7 +18,7 @@ Sirve de apoyo para lo que la Ley Orgánica 1/2002, reguladora del Derecho de As
 
 ## Qué hay en el portal
 
-Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparencia** y las entradas que cuelgan de ella. Los ajustes están en **Sistema** → **Configuración** → **Transparencia**.
+Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparencia** y las entradas que cuelgan de ella. Los tipos de documento están en **Catálogos** → **Tipos de documento del portal**, y los ajustes, en **Sistema** → **Configuración** → **Transparencia**.
 
 | Lo que ven los socios | Dónde se lleva |
 |---|---|
@@ -30,7 +30,7 @@ Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparenc
 | **Junta directiva** | **Junta directiva** |
 | **Socios en cifras** | Se calcula solo |
 | **Subvenciones y ayudas públicas** | **Subvenciones** |
-| **Documentos** | **Transparencia**, y sus grupos en **Tipos de documento** |
+| **Documentos** | **Transparencia**, y sus grupos en **Catálogos** → **Tipos de documento del portal** |
 | **Preguntar a la junta** | **Solicitudes** |
 | **Proponer un punto para el orden del día** | **Propuestas** |
 
@@ -60,7 +60,7 @@ Dalo solo a los cargos de la junta que vayan a llevar el portal. Lo hace la admi
 3. Añade los cargos de la junta directiva.
 4. Apunta la próxima asamblea, si ya tiene fecha, y las anteriores que queráis enseñar, en **Celebrada**.
 5. Sube cada acta desde su asamblea, con **Añadir acta**, publícala y anota la aprobación de las que ya se aprobaron. Hasta entonces, los socios las ven como **Pendiente de aprobación**.
-6. Si guardáis documentos de otras clases, como convenios o seguros, crea antes sus tipos en **Tipos de documento**.
+6. Si guardáis documentos de otras clases, como convenios o seguros, crea antes sus tipos en **Catálogos** → **Tipos de documento del portal**.
 7. Sube las cuentas y los demás documentos, y publícalos.
 
 > [!TIP]

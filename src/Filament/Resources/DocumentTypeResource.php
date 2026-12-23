@@ -38,7 +38,7 @@ use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentTypeModel;
 
 /**
- * «Asociación → Transparencia → Tipos de documento»: the platform's types and the association's own,
+ * «Catálogos → Tipos de documento del portal»: the platform's types and the association's own,
  * written with `transparency.manage` (DocumentTypePolicy) through DocumentTypeServiceInterface. The
  * list is the one DocumentTypesInterface gives, not a query: a type of the platform's nobody changed
  * has no row. That is also why a type is written in a dialog and has no page of its own.
@@ -51,8 +51,7 @@ final class DocumentTypeResource extends BaseResource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 
-    // The last of the children of «Transparencia»: rules 10, board 20, assemblies 30, grants 40,
-    // requests 50, proposals 60
+    // The module's slot in «Catálogos» (docs/modules/README.md of the core)
     protected static ?int $navigationSort = 70;
 
     protected static ?string $slug = 'tipos-de-documento';
@@ -72,16 +71,7 @@ final class DocumentTypeResource extends BaseResource
 
     public static function getNavigationGroup(): string
     {
-        return PanelNavigationGroup::Association->getLabel();
-    }
-
-    /**
-     * The exact label of the «Transparencia» entry (the documents resource), so both always agree:
-     * a child whose parent label matches nothing does not show.
-     */
-    public static function getNavigationParentItem(): string
-    {
-        return TransparencyDocumentResource::getNavigationLabel();
+        return PanelNavigationGroup::Catalogues->getLabel();
     }
 
     public static function getNavigationLabel(): string
@@ -145,6 +135,14 @@ final class DocumentTypeResource extends BaseResource
                 ->maxLength(DocumentTypeRules::NAME_MAX_LENGTH)
                 ->rules([new VisibleTextRule, self::freeGroupNameRule(...)]),
 
+            // The platform's say what they do instead, which is not the association's to write
+            TextInput::make('description')
+                ->label(self::text('fields.description'))
+                ->helperText(self::text('helpers.description'))
+                ->maxLength(DocumentTypeRules::DESCRIPTION_MAX_LENGTH)
+                ->rules([new VisibleTextRule])
+                ->hidden(self::isOfThePlatform(...)),
+
             ToggleButtons::make('sorting')
                 ->label(self::text('fields.sorting'))
                 ->helperText(static fn (?DocumentTypeModel $record): string => self::text(match (true) {
@@ -169,7 +167,7 @@ final class DocumentTypeResource extends BaseResource
                 TextColumn::make('name')
                     ->label(self::text('fields.name'))
                     ->state(static fn (DocumentTypeModel $record): string => self::typeOf($record)->name)
-                    ->description(static fn (DocumentTypeModel $record): ?string => self::behaviourOf($record))
+                    ->description(static fn (DocumentTypeModel $record): ?string => self::typeOf($record)->about())
                     ->searchable()
                     ->wrap(),
 
@@ -241,6 +239,7 @@ final class DocumentTypeResource extends BaseResource
                 return [
                     'name' => $type->name,
                     'group_name' => $type->groupName,
+                    'description' => $type->description,
                     'sorting' => $type->byFiscalYear ? self::BY_FISCAL_YEAR : self::BY_DATE,
                 ];
             })
@@ -378,14 +377,6 @@ final class DocumentTypeResource extends BaseResource
         return app(DocumentTypesInterface::class)->of($record->key);
     }
 
-    /** What sets a type apart, said under its name */
-    private static function behaviourOf(DocumentTypeModel $record): ?string
-    {
-        $type = self::typeOf($record);
-
-        return $type->platform?->behaviour() ?? ($type->byFiscalYear ? self::text('behaviours.own_by_fiscal_year') : null);
-    }
-
     private static function documentsOf(DocumentTypeModel $record): int
     {
         return $record->documents;
@@ -451,11 +442,13 @@ final class DocumentTypeResource extends BaseResource
     {
         $name = $data['name'] ?? null;
         $groupName = $data['group_name'] ?? null;
+        $description = $data['description'] ?? null;
 
         return DocumentTypeDataDTO::fromInput(
             is_string($name) ? $name : null,
             is_string($groupName) ? $groupName : null,
             ($data['sorting'] ?? null) === self::BY_FISCAL_YEAR,
+            is_string($description) ? $description : null,
         );
     }
 

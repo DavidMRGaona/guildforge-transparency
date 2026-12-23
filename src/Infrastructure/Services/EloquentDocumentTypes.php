@@ -125,6 +125,6 @@ final class EloquentDocumentTypes implements DocumentTypesInterface
 
     private function own(DocumentTypeModel $row): DocumentTypeDTO
     {
-        return new DocumentTypeDTO($row->key, (string) $row->name, (string) $row->group_name, $row->by_fiscal_year === true, $row->in_use);
+        return new DocumentTypeDTO($row->key, (string) $row->name, (string) $row->group_name, $row->by_fiscal_year === true, $row->in_use, description: $row->description);
     }
 }

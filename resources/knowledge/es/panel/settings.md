@@ -98,7 +98,8 @@ Este bloque se calcula solo cada vez que alguien abre el portal. Muestra cuánto
 
 ## Si algo no sale bien
 
-- **Me pide marcar la casilla de la junta**: hace falta para ponerla en **Público**. Solo se pide al hacer ese cambio.
+- **Sale "No se ha guardado nada"**: falta algo por rellenar o hay un dato que no vale. El aviso dice qué campos revisar, y junto a cada uno sale el motivo. Lo que has cambiado sigue en la página, pero no se guarda hasta que lo corrijas y pulses otra vez **Guardar**.
+- **Me pide marcar la casilla de la junta**: hace falta para ponerla en **Público**. Solo se pide al hacer ese cambio. Mientras no la marques, tampoco se guarda lo demás.
 - **Una parte pública no la ve quien no es socio**: comprueba que tiene algo que mostrar. Como para los socios, un bloque vacío no sale.
 - **Al guardar dice que otra persona ha cambiado un ajuste**: alguien ha guardado ese mismo ajuste mientras tenías la página abierta. No se ha guardado nada tuyo. En ese campo se pierde lo que habías escrito y sale el valor actual. El resto de tus cambios sigue en la página. Revísalo y guarda otra vez.
 - **No se pueden leer los ajustes guardados**: no se puede guardar para no borrar lo que hay. Inténtalo de nuevo en un momento.

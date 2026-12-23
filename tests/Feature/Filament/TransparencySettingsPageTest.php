@@ -457,6 +457,48 @@ final class TransparencySettingsPageTest extends ModuleTestCase
     }
 
     /**
+     * The error by the field is easy to miss far down the page: somebody could think the rest was kept
+     */
+    public function test_a_save_that_misses_something_says_that_nothing_was_kept(): void
+    {
+        $this->actingAsPanelAdmin();
+        $settings = app(PortalSettingsInterface::class);
+
+        Livewire::test(TransparencySettings::class)
+            ->fillForm(['show_board' => 'public', 'show_fees' => 'public', 'introduction' => 'Hola', PortalSettingsDTO::TAKE_PROPOSALS => true])
+            ->call('save')
+            ->assertHasFormErrors(['board_names_go_public' => 'accepted'])
+            ->assertNotified(Notification::make('transparency-settings-not-saved')
+                ->title('No se ha guardado nada')
+                ->body('Revisa esto y vuelve a guardar: "Junta directiva".')
+                ->danger()
+                ->seconds(15));
+
+        $this->assertSame([], $settings->current()->public);
+        $this->assertTrue($settings->introduction()->isEmpty());
+        $this->assertFalse($settings->takesAgendaProposals());
+    }
+
+    public function test_it_names_every_field_to_look_at_once(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(TransparencySettings::class)
+            ->fillForm([
+                'show_board' => 'public',
+                'show_grants' => null,
+                'introduction' => str_repeat('a', Introduction::MAX_LENGTH + 1),
+                AssociationDetails::SCOPE => str_repeat('a', AssociationDetails::SCOPE_MAX_LENGTH + 1),
+            ])
+            ->call('save')
+            ->assertNotified(Notification::make('transparency-settings-not-saved')
+                ->title('No se ha guardado nada')
+                ->body('Revisa esto y vuelve a guardar: "Junta directiva", "Subvenciones y ayudas públicas", "Texto de presentación", "Ámbito territorial".')
+                ->danger()
+                ->seconds(15));
+    }
+
+    /**
      * The site's menu link is for members until somebody changes it: the module never does, it says
      * so when something becomes public, and goes on saying so until the link is for everybody.
      */

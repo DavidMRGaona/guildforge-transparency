@@ -21,9 +21,9 @@ trait BuildsDocumentTypes
     }
 
     /** @return string its key */
-    protected function ownType(string $name = 'Acta de reunión', string $groupName = 'Actas de reuniones', bool $byFiscalYear = false): string
+    protected function ownType(string $name = 'Acta de reunión', string $groupName = 'Actas de reuniones', bool $byFiscalYear = false, ?string $description = null): string
     {
-        return app(DocumentTypeServiceInterface::class)->create(DocumentTypeDataDTO::fromInput($name, $groupName, $byFiscalYear));
+        return app(DocumentTypeServiceInterface::class)->create(DocumentTypeDataDTO::fromInput($name, $groupName, $byFiscalYear, $description));
     }
 
     protected function typeOf(string $key): DocumentTypeDTO

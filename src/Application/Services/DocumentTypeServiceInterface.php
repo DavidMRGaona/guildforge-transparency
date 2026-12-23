@@ -23,7 +23,8 @@ interface DocumentTypeServiceInterface
     public function create(DocumentTypeDataDTO $data): string;
 
     /**
-     * Renames a type. How its documents are sorted changes only for an own type without any. One of
+     * Renames a type and, of an own one, says what it is for: the platform's keep their own sentence,
+     * and a description given for one is ignored. How its documents are sorted changes only for an own type without any. One of
      * the platform's with a name as it came keeps following the translation.
      *
      * @throws DocumentTypeRefusedException

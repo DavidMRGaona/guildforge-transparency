@@ -15,7 +15,7 @@ Un acta de una asamblea se sube como cualquier otro documento, con el tipo **Act
 
 Los socios pueden leer un acta publicada aunque esté pendiente. En el portal lleva la marca **Pendiente de aprobación** y, después, **Aprobada el** con la fecha. Quién aprueba las actas y cuándo lo dicen vuestros estatutos.
 
-Esta guía es solo para las actas de las asambleas. Las de otras reuniones no se vinculan a una asamblea ni se aprueban aquí: súbelas con un tipo vuestro, que se crea en **Tipos de documento**.
+Esta guía es solo para las actas de las asambleas. Las de otras reuniones no se vinculan a una asamblea ni se aprueban aquí: súbelas con un tipo vuestro, que se crea en **Catálogos** → **Tipos de documento del portal**.
 
 ## Subir un acta
 

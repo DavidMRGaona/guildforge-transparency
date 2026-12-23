@@ -22,6 +22,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\Services\DocumentTypeServiceInterface;
@@ -29,10 +30,12 @@ use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\DocumentRules;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
+use Modules\Transparency\Filament\Resources\DocumentTypeResource;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\EditTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\ListTransparencyDocuments;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentTypeModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
@@ -67,7 +70,7 @@ final class DocumentResourceTest extends ModuleTestCase
     {
         parent::setUp();
 
-        $this->registerOnAdminPanel([TransparencyDocumentResource::class]);
+        $this->registerOnAdminPanel([TransparencyDocumentResource::class, DocumentTypeResource::class]);
     }
 
     public function test_it_is_the_transparency_entry_of_the_association_group(): void
@@ -216,6 +219,36 @@ final class DocumentResourceTest extends ModuleTestCase
             ->assertHasNoFormErrors();
         $this->assertSame('Póliza corregida', $document->refresh()->title);
         $this->assertSame($retired, $document->type);
+    }
+
+    public function test_the_form_says_what_the_chosen_type_is_for(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        $described = $this->ownType('Póliza', 'Seguros', byFiscalYear: true, description: 'Seguros <b>del</b> local');
+        $plain = $this->ownType('Convenio', 'Convenios');
+
+        $form = Livewire::test(CreateTransparencyDocument::class)->assertDontSee('Se vincula a una asamblea y se aprueba.');
+        $form->fillForm(['type' => 'minutes'])->assertSee('Se vincula a una asamblea y se aprueba.');
+        $form->fillForm(['type' => $described])
+            ->assertSee('Seguros <b>del</b> local. Va por ejercicio.')
+            ->assertDontSeeHtml('<b>del</b>')
+            ->assertDontSee('Se vincula a una asamblea y se aprueba.');
+        $form->fillForm(['type' => $plain])->assertDontSee('Va por ejercicio.');
+
+        Livewire::test(EditTransparencyDocument::class, ['record' => $this->document(['type' => $described, 'fiscal_year' => 2026])->id])
+            ->assertSee('Seguros <b>del</b> local. Va por ejercicio.');
+    }
+
+    public function test_the_list_leads_to_the_types_for_who_can_open_them(): void
+    {
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+
+        Livewire::test(ListTransparencyDocuments::class)
+            ->assertActionVisible(ListTransparencyDocuments::TYPES_ACTION)
+            ->assertActionHasUrl(ListTransparencyDocuments::TYPES_ACTION, DocumentTypeResource::getUrl('index'));
+
+        Gate::before(static fn (UserModel $user, string $ability, array $arguments): ?bool => ($arguments[0] ?? null) === DocumentTypeModel::class ? false : null);
+        Livewire::test(ListTransparencyDocuments::class)->assertActionHidden(ListTransparencyDocuments::TYPES_ACTION);
     }
 
     public function test_with_many_types_the_lists_they_are_chosen_from_can_be_searched(): void

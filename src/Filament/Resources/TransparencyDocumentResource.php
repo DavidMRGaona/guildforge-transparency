@@ -134,7 +134,7 @@ final class TransparencyDocumentResource extends BaseResource
                         ->native(false)
                         // Approved minutes stay minutes: the service refuses it too
                         ->disabled(static fn (?TransparencyDocumentModel $record): bool => self::isApproved($record))
-                        ->helperText(static fn (?TransparencyDocumentModel $record): ?string => self::isApproved($record) ? self::text('approval.type_locked') : null)
+                        ->helperText(static fn (Get $get, ?TransparencyDocumentModel $record): ?string => self::isApproved($record) ? self::text('approval.type_locked') : self::aboutType($get('type')))
                         ->live(),
 
                     DatePicker::make('document_date')
@@ -630,6 +630,12 @@ final class TransparencyDocumentResource extends BaseResource
     private static function namesOf(array $types): array
     {
         return array_column($types, 'name', 'key');
+    }
+
+    /** What the chosen type is for; nothing until one is chosen */
+    private static function aboutType(mixed $key): ?string
+    {
+        return is_string($key) ? app(DocumentTypesInterface::class)->find($key)?->about() : null;
     }
 
     /** The same limit the service checks again (DocumentDataDTO) */
