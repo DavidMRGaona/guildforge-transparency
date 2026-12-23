@@ -17,15 +17,20 @@ vi.mock('@inertiajs/vue3', async () => {
     const posts: { url: string; options: Record<string, unknown> }[] = [];
     const forms: Record<string, unknown>[] = [];
     const reloads: Record<string, unknown>[] = [];
+    const visits: Record<string, unknown>[] = [];
 
     return {
         __page: page,
         __posts: posts,
         __forms: forms,
         __reloads: reloads,
+        __visits: visits,
         router: {
             reload: (options: Record<string, unknown>): void => {
                 reloads.push(options);
+            },
+            get: (url: string, _data: unknown, options: Record<string, unknown>): void => {
+                visits.push({ url, ...options });
             },
         },
         usePage: (): typeof page => page,

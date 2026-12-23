@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import MinutesApproval from './MinutesApproval.vue';
+import DocumentItem from './DocumentItem.vue';
+import DocumentsSummary from './DocumentsSummary.vue';
 import PortalSection from './PortalSection.vue';
-import { formatCalendarDay } from '../utils/calendarDay';
-import { formatFileSize } from '../utils/fileSize';
-import type { PortalDocument, PortalDocumentGroup } from '../types/transparency';
+import type {
+    PortalDocument,
+    PortalDocumentGroup,
+    PortalDocumentsSummary,
+} from '../types/transparency';
 
 /**
  * The association's documents in the portal, grouped by type as the server sends them, newest
  * first. The types that go by fiscal year (`byFiscalYear`) are split once more under a heading per
  * year. Types without documents never arrive, and with none at all the block says so.
- * Each title is a plain link to the site's own download route: never an Inertia visit, since the
- * answer is a file. Minutes say whether they are still pending or when they were approved.
+ * When they are many the server sends their summary instead, and the rest are on their own page.
  */
-defineProps<{
-    groups: PortalDocumentGroup[];
-    updatedOn?: string;
-}>();
+withDefaults(
+    defineProps<{
+        groups?: PortalDocumentGroup[];
+        summary?: PortalDocumentsSummary;
+        /** The page with all of them; it comes with the summary */
+        url?: string;
+        updatedOn?: string;
+    }>(),
+    { groups: () => [], summary: undefined, url: undefined, updatedOn: undefined }
+);
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 interface DocumentSection {
     /** Null for types not listed by fiscal year: one section without a heading */
@@ -46,13 +54,6 @@ function sections(group: PortalDocumentGroup): DocumentSection[] {
 
     return result;
 }
-
-function fileLabel(document: PortalDocument): string {
-    return t('transparency.documents.file', {
-        kind: document.kind,
-        size: formatFileSize(document.bytes, locale.value),
-    });
-}
 </script>
 
 <template>
@@ -62,8 +63,10 @@ function fileLabel(document: PortalDocument): string {
         :updated-on="updatedOn"
         data-testid="transparency-documents"
     >
+        <DocumentsSummary v-if="summary && url" :summary="summary" :url="url" />
+
         <p
-            v-if="groups.length === 0"
+            v-else-if="groups.length === 0"
             class="mt-4 text-base-secondary"
             data-testid="transparency-documents-empty"
         >
@@ -97,39 +100,11 @@ function fileLabel(document: PortalDocument): string {
                         {{ t('transparency.documents.fiscalYear', { year: section.year }) }}
                     </h4>
                     <ul class="divide-y divide-[var(--color-border)]">
-                        <li
+                        <DocumentItem
                             v-for="document in section.documents"
                             :key="document.id"
-                            class="px-4 py-3 sm:px-6"
-                            data-testid="transparency-document"
-                        >
-                            <a
-                                :href="document.url"
-                                class="break-words rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-                            >
-                                {{ document.title }}
-                                <span class="sr-only">({{ fileLabel(document) }})</span>
-                            </a>
-                            <p
-                                v-if="document.approval"
-                                class="mt-1"
-                                data-testid="transparency-document-approval"
-                            >
-                                <MinutesApproval :approval="document.approval" />
-                            </p>
-                            <p
-                                v-if="document.description !== null"
-                                class="mt-1 break-words text-sm text-base-secondary"
-                            >
-                                {{ document.description }}
-                            </p>
-                            <p class="mt-1 text-sm text-base-muted">
-                                <time :datetime="document.date">{{
-                                    formatCalendarDay(document.date, locale)
-                                }}</time>
-                                <span aria-hidden="true"> · {{ fileLabel(document) }}</span>
-                            </p>
-                        </li>
+                            :document="document"
+                        />
                     </ul>
                 </div>
             </section>

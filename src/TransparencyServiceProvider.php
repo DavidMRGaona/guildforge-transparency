@@ -145,6 +145,13 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
 
     public const int RULES_SEARCHES_PER_HOUR = 300;
 
+    /** Limiter of the page with every document: each search, filter and page is a request */
+    public const string DOCUMENT_LISTS_LIMITER = 'transparency-document-lists';
+
+    public const int DOCUMENT_LISTS_PER_MINUTE = 60;
+
+    public const int DOCUMENT_LISTS_PER_HOUR = 600;
+
     public function moduleName(): string
     {
         return 'transparency';
@@ -196,6 +203,15 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
             return [
                 Limit::perMinute(self::RULES_SEARCHES_PER_MINUTE)->by('transparency-rules-search:'.$key),
                 Limit::perHour(self::RULES_SEARCHES_PER_HOUR)->by('transparency-rules-search-hour:'.$key),
+            ];
+        });
+
+        RateLimiter::for(self::DOCUMENT_LISTS_LIMITER, static function (Request $request): array {
+            $key = self::accountKey($request);
+
+            return [
+                Limit::perMinute(self::DOCUMENT_LISTS_PER_MINUTE)->by('transparency-document-lists:'.$key),
+                Limit::perHour(self::DOCUMENT_LISTS_PER_HOUR)->by('transparency-document-lists-hour:'.$key),
             ];
         });
 

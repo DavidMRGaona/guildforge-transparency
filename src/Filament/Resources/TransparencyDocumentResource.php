@@ -82,6 +82,9 @@ final class TransparencyDocumentResource extends BaseResource
 
     protected static ?string $recordTitleAttribute = 'title';
 
+    /** With more types, the lists they are chosen from can be searched */
+    private const int TYPES_WITHOUT_SEARCH = 8;
+
     public const string DOWNLOAD_ACTION = 'download';
 
     public const string APPROVE_ACTION = 'approveMinutes';
@@ -126,6 +129,7 @@ final class TransparencyDocumentResource extends BaseResource
                         ->label(self::text('fields.type'))
                         // The ones in use, and the one the document already has
                         ->options(static fn (?TransparencyDocumentModel $record): array => self::typeOptions($record))
+                        ->searchable(static fn (?TransparencyDocumentModel $record): bool => count(self::typeOptions($record)) > self::TYPES_WITHOUT_SEARCH)
                         ->required()
                         ->native(false)
                         // Approved minutes stay minutes: the service refuses it too
@@ -265,6 +269,7 @@ final class TransparencyDocumentResource extends BaseResource
                 SelectFilter::make('type')
                     ->label(self::text('fields.type'))
                     ->options(static fn (): array => self::namesOf(app(DocumentTypesInterface::class)->all()))
+                    ->searchable(static fn (): bool => count(app(DocumentTypesInterface::class)->all()) > self::TYPES_WITHOUT_SEARCH)
                     ->query(self::filterByType(...)),
 
                 SelectFilter::make('fiscal_year')

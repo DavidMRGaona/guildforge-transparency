@@ -28,12 +28,12 @@ final readonly class PortalDocumentDTO
          * @var array{status: string, approvedOn: string|null}|null
          */
         public ?array $approval = null,
-        /** Display-zone day of the last change to what members see of it, `Y-m-d`; never sent with it */
-        public ?string $updatedOn = null,
+        /** The singular name of its type, where documents of several are listed together */
+        public ?string $type = null,
     ) {}
 
     /**
-     * @return array{id: string, title: string, date: string, fiscalYear: int|null, description: string|null, kind: string, bytes: int, url: string, approval: array{status: string, approvedOn: string|null}|null}
+     * @return array{id: string, title: string, date: string, fiscalYear: int|null, description: string|null, kind: string, bytes: int, url: string, approval: array{status: string, approvedOn: string|null}|null, type?: string}
      */
     public function toArray(): array
     {
@@ -47,6 +47,7 @@ final readonly class PortalDocumentDTO
             'bytes' => $this->bytes,
             'url' => $this->url,
             'approval' => $this->approval,
+            ...($this->type !== null ? ['type' => $this->type] : []),
         ];
     }
 }

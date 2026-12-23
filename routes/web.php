@@ -13,6 +13,7 @@ use Modules\Transparency\Http\Controllers\RuleBookController;
 use Modules\Transparency\Http\Controllers\RuleSearchController;
 use Modules\Transparency\Http\Controllers\RuleVersionCopyController;
 use Modules\Transparency\Http\Controllers\TransparencyDocumentDownloadController;
+use Modules\Transparency\Http\Controllers\TransparencyDocumentsController;
 use Modules\Transparency\Http\Controllers\TransparencyPortalController;
 use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
 use Modules\Transparency\Http\Middleware\EnsureProposalsAreTaken;
@@ -33,6 +34,17 @@ use Modules\Transparency\TransparencyServiceProvider;
 Route::get('transparencia', TransparencyPortalController::class)
     ->middleware(['auth', KeepOutOfSearchEngines::class, EnsureAssociationMember::class])
     ->name('transparency.index');
+
+// Every published document, searched, filtered and by pages. The limit is per account, where it is
+// listed (ThrottleWhereListed), and wide enough for somebody filtering and turning pages
+Route::get('transparencia/documentos', TransparencyDocumentsController::class)
+    ->middleware([
+        'auth',
+        KeepOutOfSearchEngines::class,
+        EnsureAssociationMember::class,
+        ThrottleWhereListed::class.':'.TransparencyServiceProvider::DOCUMENT_LISTS_LIMITER,
+    ])
+    ->name('transparency.documents.index');
 
 // No pattern on the id: a malformed one must reach the controller, past `auth` and the membership
 // check, and get the same 404 as a draft. The limit counts members only and stays where it is listed

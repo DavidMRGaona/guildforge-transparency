@@ -33,6 +33,39 @@ export interface PortalDocument {
     url: string;
     /** Minutes only; null for the rest */
     approval: MinutesApproval | null;
+    /** The name of its type, only where documents of several are listed together */
+    type?: string;
+}
+
+/** A type with published documents and how many it has (`DocumentTypeCountDTO`) */
+export interface DocumentTypeCount {
+    type: string;
+    label: string;
+    count: number;
+}
+
+/** The published documents summed up, when they are many (`PortalDocumentsSummaryDTO`) */
+export interface PortalDocumentsSummary {
+    total: number;
+    latest: PortalDocument[];
+    types: DocumentTypeCount[];
+}
+
+/** A page of the documents a member looks for (`DocumentPageDTO`) */
+export interface DocumentPage {
+    total: number;
+    page: number;
+    pages: number;
+    /** Newest first; the year is the fiscal one for the types that go by it */
+    years: { year: number; documents: PortalDocument[] }[];
+    filters: {
+        text: string;
+        type: string | null;
+        year: number | null;
+        /** What can be chosen, whatever is chosen now */
+        types: DocumentTypeCount[];
+        years: number[];
+    };
 }
 
 /** The published documents of one type, newest first (`PortalDocumentGroupDTO`) */

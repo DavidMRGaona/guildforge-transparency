@@ -26,6 +26,7 @@ import type {
     MembershipFigures as MembershipFiguresData,
     OwnListPage,
     PortalDocumentGroup,
+    PortalDocumentsSummary,
     PortalGrantYear,
     RuleBookSummary,
     TextLines,
@@ -49,8 +50,11 @@ withDefaults(
         board?: BoardEntry[];
         figures?: MembershipFiguresData;
         grants?: PortalGrantYear[];
-        /** Empty: none published yet, which the block says; missing: the block is hidden */
+        /** Empty: none published yet, which the block says; missing with the summary, or with the block hidden */
         documents?: PortalDocumentGroup[];
+        /** Instead of the documents when they are many, with the address of their page */
+        documentsSummary?: PortalDocumentsSummary;
+        documentsUrl?: string;
         documentRequests?: OwnListPage<DocumentRequest>;
         /** With `requestUrl`, only while requests are taken */
         requestLimits?: DocumentRequestLimits;
@@ -76,6 +80,8 @@ withDefaults(
         figures: undefined,
         grants: () => [],
         documents: undefined,
+        documentsSummary: undefined,
+        documentsUrl: undefined,
         documentRequests: undefined,
         requestLimits: undefined,
         requestUrl: undefined,
@@ -155,7 +161,13 @@ const { t } = useI18n();
 
             <GrantsBlock v-if="grants.length > 0" :years="grants" :updated-on="updates.grants" />
 
-            <DocumentsBlock v-if="documents" :groups="documents" :updated-on="updates.documents" />
+            <DocumentsBlock
+                v-if="documents || documentsSummary"
+                :groups="documents"
+                :summary="documentsSummary"
+                :url="documentsUrl"
+                :updated-on="updates.documents"
+            />
 
             <!-- Always there, each one decides whether it draws anything: a form being written outlives its block -->
             <DocumentRequests

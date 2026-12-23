@@ -122,7 +122,7 @@ final class HiddenBlocksTest extends ModuleTestCase
             [AssociationMemberCountInterface::class, 'current'],
             [FeeScheduleInterface::class, 'currentFees'],
             [PublishedGrantsInterface::class, 'years'],
-            [PublishedDocumentsInterface::class, 'groups'],
+            [PublishedDocumentsInterface::class, 'overview'],
         ] as [$service, $method]) {
             $double = $this->createMock($service);
             $double->expects($this->never())->method($method);

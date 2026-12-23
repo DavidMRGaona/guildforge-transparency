@@ -6,7 +6,7 @@ category: membership
 audience: site
 order: 110
 featured: true
-keywords: [transparencia, portal, portal de transparencia, documentación, documentos, actas, cuentas, presupuesto, memoria, junta directiva, quién es la junta, subvenciones, asamblea, próxima asamblea, asambleas celebradas, asambleas anteriores, acta de la asamblea, orden del día, convocatoria, calendario, añadir al calendario, google calendar, outlook, ics, número de socios, proponer un punto]
+keywords: [transparencia, portal, portal de transparencia, documentación, documentos, buscar documento, buscar acta, filtrar, año, actas, cuentas, presupuesto, memoria, junta directiva, quién es la junta, subvenciones, asamblea, próxima asamblea, asambleas celebradas, asambleas anteriores, acta de la asamblea, orden del día, convocatoria, calendario, añadir al calendario, google calendar, outlook, ics, número de socios, proponer un punto]
 related: [transparency.site.rules, transparency.site.request-documents, transparency.site.agenda-proposals, transparency.site.notices]
 conditions:
   association_member: true
@@ -32,7 +32,22 @@ La junta decide qué bloques muestra, y la mayoría solo salen cuando hay algo q
 
 En **Documentos**, pulsa su título. Un PDF se abre en el navegador y una hoja de cálculo se descarga.
 
+Cuando hay más de diez, el portal enseña los más recientes y cuántos hay de cada tipo. Para verlos todos, pulsa el botón del final, que dice cuántos son (**Ver los 27 documentos**, por ejemplo). Si pulsas un tipo, ves solo los suyos.
+
 Las actas dicen si ya están aprobadas. Una **Pendiente de aprobación** todavía puede corregirse.
+
+## Buscar un documento
+
+En la página con todos los documentos:
+
+1. Escribe una o varias palabras del título o de la descripción y pulsa **Buscar**. Da igual si pones tildes o mayúsculas.
+2. Si quieres, elige un **Tipo** o un **Año**. Se pueden combinar con la búsqueda.
+3. Para empezar de nuevo, pulsa **Quitar los filtros**.
+
+Salen de veinte en veinte, los más recientes primero. En las cuentas, los presupuestos y los demás documentos que van por ejercicio, el año es el del ejercicio y no el de su fecha.
+
+> [!TIP]
+> La dirección de la página guarda lo que has buscado. Puedes copiarla y enviársela a otro socio, o guardarla en tus favoritos.
 
 ## Ver una asamblea anterior y su acta
 
