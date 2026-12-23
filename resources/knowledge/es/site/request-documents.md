@@ -27,7 +27,9 @@ La solicitud aparece en **Tus solicitudes** como **Pendiente**, y la junta recib
 
 ## Leer la respuesta
 
-Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus solicitudes**, debajo de lo que pediste, en **Respuesta de la junta**.
+Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus solicitudes**: pulsa la solicitud y la verás en **Respuesta de la junta**.
+
+Primero salen las pendientes y después las que tienen respuesta, empezando por la última que ha contestado la junta. Pulsa una para leerla entera. Si hay más de cinco, usa **Anterior** y **Siguiente** para ver las demás.
 
 Si dejas de ser socio antes de que conteste, no podrás abrir el portal, pero te llegará la respuesta completa por correo. Si tienes desactivado el correo de **Solicitudes a la junta**, pídesela a la junta.
 

@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import AnsweredItem from './AnsweredItem.vue';
 import BoardForm from './BoardForm.vue';
 import CountedField from './CountedField.vue';
+import OwnList from './OwnList.vue';
 import PortalSection from './PortalSection.vue';
 import { formatCalendarDay } from '../utils/calendarDay';
 import { codePoints } from '../utils/codePoints';
@@ -14,6 +14,8 @@ import type {
     AgendaProposalAssembly,
     AgendaProposalLimits,
     AgendaProposalStatus,
+    OwnListPage,
+    SentItem,
 } from '../types/transparency';
 
 /**
@@ -23,7 +25,8 @@ import type {
  * while they are not taken, but for the ones already sent and a form somebody is writing.
  */
 const props = defineProps<{
-    proposals: AgendaProposal[];
+    /** Missing, or with none, when the member never sent any */
+    proposals?: OwnListPage<AgendaProposal>;
     /** Without them none is taken now: only the ones already sent are shown */
     limits?: AgendaProposalLimits;
     url?: string;
@@ -100,11 +103,23 @@ function details(proposal: AgendaProposal): string {
         }
     );
 }
+
+const items = computed<SentItem[]>(() =>
+    (props.proposals?.items ?? []).map((proposal) => ({
+        id: proposal.id,
+        title: proposal.point,
+        text: proposal.reason,
+        details: details(proposal),
+        status: t(`transparency.proposals.statuses.${proposal.status}`),
+        tone: tones[proposal.status],
+        response: proposal.response,
+    }))
+);
 </script>
 
 <template>
     <PortalSection
-        v-if="taken || open || proposals.length > 0"
+        v-if="taken || open || items.length > 0"
         heading-id="transparency-proposals-title"
         :title="
             t(taken || open ? 'transparency.proposals.title' : 'transparency.proposals.mineTitle')
@@ -166,30 +181,21 @@ function details(proposal: AgendaProposal): string {
             />
         </BoardForm>
 
-        <div v-if="taken || proposals.length > 0" :class="taken || open ? 'mt-8' : 'mt-4'">
+        <div v-if="items.length > 0" :class="taken || open ? 'mt-8' : 'mt-4'">
             <h3 v-if="taken || open" class="text-lg font-semibold text-base-primary">
                 {{ t('transparency.proposals.mine') }}
             </h3>
-            <p
-                v-if="proposals.length === 0"
-                class="mt-2 text-base text-base-muted"
-                data-testid="transparency-proposals-empty"
-            >
-                {{ t('transparency.proposals.none') }}
-            </p>
-            <ul v-else class="mt-3 space-y-4">
-                <AnsweredItem
-                    v-for="proposal in proposals"
-                    :key="proposal.id"
-                    :title="proposal.point"
-                    :text="proposal.reason"
-                    :details="details(proposal)"
-                    :status="t(`transparency.proposals.statuses.${proposal.status}`)"
-                    :tone="tones[proposal.status]"
-                    :response="proposal.response"
-                    testid="transparency-proposal"
-                />
-            </ul>
+            <OwnList
+                class="mt-3"
+                :items="items"
+                :page="proposals?.page ?? 1"
+                :pages="proposals?.pages ?? 1"
+                prop="agendaProposals"
+                parameter="propuestas"
+                :pages-label="t('transparency.proposals.pages')"
+                :sending="form.processing"
+                testid="transparency-proposal"
+            />
         </div>
     </PortalSection>
 </template>

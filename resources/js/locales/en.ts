@@ -79,6 +79,13 @@ export default {
             resolution: 'See the resolution of "{purpose}"',
             resolutionLink: 'Resolution',
         },
+        lists: {
+            previous: 'Previous',
+            next: 'Next',
+            current: 'Page {page} of {pages}',
+            retry: 'It could not be loaded. Try again.',
+            reload: 'The page has to be reloaded to see the others. If you were writing something, copy it first.',
+        },
         form: {
             left: '{count} character left | {count} characters left',
             over: '{count} character too many | {count} characters too many',
@@ -109,7 +116,7 @@ export default {
             reason: 'Why you propose it',
             send: 'Send the proposal',
             mine: 'Your proposals',
-            none: 'You have not proposed anything yet.',
+            pages: 'Pages of your proposals',
             sentOn: 'Sent on {date}',
             sentFor: 'Sent on {date} for the {assembly} on {day}',
             sentForCalledOff: 'Sent on {date} for the {assembly} on {day} (cancelled)',
@@ -137,7 +144,7 @@ export default {
                 'The portal sends no files: if the board gives you a document, its answer will say where it is or how you will get it.',
             send: 'Send the request',
             mine: 'Your requests',
-            none: 'You have not made any request yet.',
+            pages: 'Pages of your requests',
             statuses: {
                 pending: 'Pending',
                 granted: 'Granted',

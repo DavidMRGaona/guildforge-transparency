@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\OwnDocumentRequestDTO;
+use Modules\Transparency\Application\DTOs\OwnListPageDTO;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Domain\Enums\RequestStatus;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
@@ -26,15 +27,12 @@ use Throwable;
 
 final readonly class DocumentRequestService implements DocumentRequestServiceInterface
 {
-    /** The portal lists the member's latest requests only */
-    private const int OWN_LIMIT = 50;
-
     public function __construct(
         private ImpersonationContextInterface $impersonation,
         private PermissionHolderFinder $holders,
         private TimezoneServiceInterface $timezone,
         private SiteNotificationServiceInterface $notices,
-        private UpdateDay $updateDay,
+        private OwnListPages $pages,
     ) {}
 
     public function submit(string $userId, string $document, ?string $purpose): string
@@ -98,15 +96,12 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
         return true;
     }
 
-    public function ownRequests(string $userId): array
+    public function ownRequests(string $userId, int $page = 1): OwnListPageDTO
     {
-        $own = DocumentRequestModel::query()
-            ->where('user_id', $userId)
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(self::OWN_LIMIT)
-            ->get()
-            ->map(fn (DocumentRequestModel $request): OwnDocumentRequestDTO => new OwnDocumentRequestDTO(
+        return $this->pages->page(
+            DocumentRequestModel::query()->where('user_id', $userId),
+            $page,
+            fn (DocumentRequestModel $request): OwnDocumentRequestDTO => new OwnDocumentRequestDTO(
                 id: $request->id,
                 document: $request->document,
                 purpose: $request->details(),
@@ -115,11 +110,8 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
                 createdAt: $this->timezone->iso($request->created_at) ?? '',
                 createdOn: $request->created_at === null ? '' : $this->timezone->format($request->created_at, 'd/m/Y'),
                 closedAt: $this->timezone->iso($request->closed_at),
-                updatedOn: $this->updateDay->of($request->created_at, $request->closed_at),
-            ))
-            ->all();
-
-        return array_values($own);
+            ),
+        );
     }
 
     public function hasAsked(string $userId): bool

@@ -33,7 +33,9 @@ Puedes proponer aunque no haya ninguna asamblea convocada o haya pasado el últi
 
 ## Leer la respuesta
 
-Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus propuestas**, debajo de lo que propusiste, en **Respuesta de la junta**.
+Cuando la junta contesta, te llega un aviso en la campana y por correo, si los tienes activados. Mientras seas socio, la respuesta está en **Tus propuestas**: pulsa la propuesta y la verás en **Respuesta de la junta**.
+
+Primero salen las pendientes y después las que tienen respuesta, empezando por la última que ha contestado la junta. Pulsa una para leerla entera. Si hay más de cinco, usa **Anterior** y **Siguiente** para ver las demás.
 
 Si dejas de ser socio antes de que conteste, no podrás abrir el portal, pero te llegará la respuesta completa por correo. Si tienes desactivado el correo de **Propuestas para el orden del día**, pídesela a la junta.
 

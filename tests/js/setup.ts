@@ -16,11 +16,18 @@ vi.mock('@inertiajs/vue3', async () => {
     });
     const posts: { url: string; options: Record<string, unknown> }[] = [];
     const forms: Record<string, unknown>[] = [];
+    const reloads: Record<string, unknown>[] = [];
 
     return {
         __page: page,
         __posts: posts,
         __forms: forms,
+        __reloads: reloads,
+        router: {
+            reload: (options: Record<string, unknown>): void => {
+                reloads.push(options);
+            },
+        },
         usePage: (): typeof page => page,
         // The form helper, as far as the pages use it: reactive fields, errors and a recording post()
         useForm: <T extends Record<string, unknown>>(data: T): T & Record<string, unknown> => {

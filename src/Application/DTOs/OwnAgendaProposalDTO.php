@@ -22,8 +22,6 @@ final readonly class OwnAgendaProposalDTO
         public bool $forComing,
         /** Display-zone day, `Y-m-d` */
         public string $createdOn,
-        /** Display-zone day of the last change to it (sent or closed), `Y-m-d`; never sent with it */
-        public ?string $updatedOn = null,
     ) {}
 
     /**

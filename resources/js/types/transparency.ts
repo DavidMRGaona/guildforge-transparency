@@ -74,6 +74,28 @@ export interface PortalGrantYear {
     grants: PortalGrant[];
 }
 
+/** A page of what the member sent to the board (`OwnListPageDTO`), the pending ones first */
+export interface OwnListPage<T> {
+    items: T[];
+    /** From 1 */
+    page: number;
+    /** At least 1 */
+    pages: number;
+}
+
+/** Something sent to the board as its row shows it, every text already written */
+export interface SentItem {
+    id: string;
+    title: string;
+    /** Null when there is nothing more than the title */
+    text: string | null;
+    /** Day it was sent and whatever goes with it */
+    details: string;
+    status: string;
+    tone: 'waiting' | 'yes' | 'no';
+    response: string | null;
+}
+
 export type DocumentRequestStatus = 'pending' | 'granted' | 'rejected';
 
 /** One of the member's own requests to the board: never anybody else's */

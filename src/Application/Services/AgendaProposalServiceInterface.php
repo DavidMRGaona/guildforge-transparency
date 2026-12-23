@@ -6,6 +6,7 @@ namespace Modules\Transparency\Application\Services;
 
 use Modules\Transparency\Application\DTOs\NextProposalAssemblyDTO;
 use Modules\Transparency\Application\DTOs\OwnAgendaProposalDTO;
+use Modules\Transparency\Application\DTOs\OwnListPageDTO;
 use Modules\Transparency\Domain\Enums\ProposalStatus;
 
 /**
@@ -38,11 +39,12 @@ interface AgendaProposalServiceInterface
     public function close(string $proposalId, string $actorId, ProposalStatus $outcome, string $response): bool;
 
     /**
-     * The member's own proposals, newest first.
+     * A page of the member's own proposals: the pending ones first, the last sent ahead, and then
+     * the last answered. A page after the last one is the last one.
      *
-     * @return list<OwnAgendaProposalDTO>
+     * @return OwnListPageDTO<OwnAgendaProposalDTO>
      */
-    public function ownProposals(string $userId): array;
+    public function ownProposals(string $userId, int $page = 1): OwnListPageDTO;
 
     /** Whether the account has ever proposed something, answered or not, member now or not */
     public function hasProposed(string $userId): bool;

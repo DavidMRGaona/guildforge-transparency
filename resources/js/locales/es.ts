@@ -79,6 +79,13 @@ export default {
             resolution: 'Ver la resolución de "{purpose}"',
             resolutionLink: 'Resolución',
         },
+        lists: {
+            previous: 'Anterior',
+            next: 'Siguiente',
+            current: 'Página {page} de {pages}',
+            retry: 'No se ha podido cargar. Vuelve a intentarlo.',
+            reload: 'Hay que recargar la página para ver las demás. Si estabas escribiendo algo, cópialo antes.',
+        },
         form: {
             left: 'Te queda {count} carácter | Te quedan {count} caracteres',
             over: 'Te sobra {count} carácter | Te sobran {count} caracteres',
@@ -109,7 +116,7 @@ export default {
             reason: 'Por qué lo propones',
             send: 'Enviar la propuesta',
             mine: 'Tus propuestas',
-            none: 'Todavía no has propuesto nada.',
+            pages: 'Páginas de tus propuestas',
             sentOn: 'Enviada el {date}',
             sentFor: 'Enviada el {date} para la {assembly} del {day}',
             sentForCalledOff: 'Enviada el {date} para la {assembly} del {day} (desconvocada)',
@@ -137,7 +144,7 @@ export default {
                 'El portal no envía ficheros: si te facilita un documento, la junta te dirá en su respuesta dónde está o cómo te lo entrega.',
             send: 'Enviar la solicitud',
             mine: 'Tus solicitudes',
-            none: 'Todavía no has hecho ninguna solicitud.',
+            pages: 'Páginas de tus solicitudes',
             statuses: {
                 pending: 'Pendiente',
                 granted: 'Atendida',

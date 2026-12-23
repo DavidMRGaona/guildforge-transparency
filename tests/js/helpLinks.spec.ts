@@ -20,7 +20,7 @@ describe('help links', () => {
         const wrapper = mount(Index, {
             props: {
                 documents: [],
-                documentRequests: [],
+                documentRequests: { items: [], page: 1, pages: 1 },
                 requestLimits: { document: 200, purpose: 1000 },
                 requestUrl: '/transparencia/solicitudes',
             },
@@ -39,7 +39,7 @@ describe('help links', () => {
         const wrapper = mount(Index, {
             props: {
                 documents: [],
-                agendaProposals: [],
+                agendaProposals: { items: [], page: 1, pages: 1 },
                 proposalLimits: { point: 300, reason: 1000 },
                 proposalUrl: '/transparencia/propuestas',
             },
@@ -59,10 +59,10 @@ describe('help links', () => {
         const wrapper = mount(Index, {
             props: {
                 documents: [],
-                documentRequests: [],
+                documentRequests: { items: [], page: 1, pages: 1 },
                 requestLimits: { document: 200, purpose: 1000 },
                 requestUrl: '/transparencia/solicitudes',
-                agendaProposals: [],
+                agendaProposals: { items: [], page: 1, pages: 1 },
                 proposalLimits: { point: 300, reason: 1000 },
                 proposalUrl: '/transparencia/propuestas',
             },

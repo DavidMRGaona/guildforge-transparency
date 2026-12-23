@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Application\Services;
 
 use Modules\Transparency\Application\DTOs\OwnDocumentRequestDTO;
+use Modules\Transparency\Application\DTOs\OwnListPageDTO;
 use Modules\Transparency\Domain\Enums\RequestStatus;
 
 /**
@@ -33,11 +34,12 @@ interface DocumentRequestServiceInterface
     public function close(string $requestId, string $actorId, RequestStatus $outcome, string $response): bool;
 
     /**
-     * The member's own requests, newest first.
+     * A page of the member's own requests: the pending ones first, the last sent ahead, and then the
+     * last answered. A page after the last one is the last one.
      *
-     * @return list<OwnDocumentRequestDTO>
+     * @return OwnListPageDTO<OwnDocumentRequestDTO>
      */
-    public function ownRequests(string $userId): array;
+    public function ownRequests(string $userId, int $page = 1): OwnListPageDTO;
 
     /** Whether the account has ever asked for anything, answered or not, member now or not */
     public function hasAsked(string $userId): bool;

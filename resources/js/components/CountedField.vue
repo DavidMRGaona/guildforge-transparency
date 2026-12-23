@@ -61,11 +61,14 @@ const describedBy = computed(() =>
             :disabled="disabled"
             :aria-invalid="!!error || over"
             :aria-describedby="describedBy"
-            class="mt-1 w-full rounded-md border border-default bg-surface px-4 py-2 text-base-primary shadow-sm transition-colors placeholder-base-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-muted disabled:text-base-muted"
-            :class="{
-                'resize-y': multiline,
-                'border-error focus:border-error focus:ring-error': error || over,
-            }"
+            class="mt-1 w-full rounded-md border bg-surface px-4 py-2 text-base-primary shadow-sm transition-colors placeholder-base-muted focus:outline-hidden focus:ring-2 disabled:cursor-not-allowed disabled:bg-muted disabled:text-base-muted"
+            :class="[
+                // One set or the other: together, the border and the ring take different colours
+                error || over
+                    ? 'border-error focus:border-error focus:ring-error'
+                    : 'border-default focus:border-primary-500 focus:ring-primary-500',
+                { 'resize-y': multiline },
+            ]"
             @input="text = ($event.target as HTMLInputElement | HTMLTextAreaElement).value"
         />
         <p

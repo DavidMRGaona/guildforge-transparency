@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import AnsweredItem from './AnsweredItem.vue';
 import BoardForm from './BoardForm.vue';
 import CountedField from './CountedField.vue';
+import OwnList from './OwnList.vue';
 import PortalSection from './PortalSection.vue';
 import { codePoints } from '../utils/codePoints';
 import { lastKnown } from '../utils/lastKnown';
@@ -12,6 +12,8 @@ import type {
     DocumentRequest,
     DocumentRequestLimits,
     DocumentRequestStatus,
+    OwnListPage,
+    SentItem,
 } from '../types/transparency';
 
 /**
@@ -21,7 +23,8 @@ import type {
  * but for the ones already made and a form somebody is writing.
  */
 const props = defineProps<{
-    requests: DocumentRequest[];
+    /** Missing, or with none, when the member never sent any */
+    requests?: OwnListPage<DocumentRequest>;
     /** Without them no request is taken now: only the ones already made are shown */
     limits?: DocumentRequestLimits;
     /** Where the request is sent (the module's named route, given by the server) */
@@ -47,11 +50,23 @@ const tooLong = computed(
         codePoints(form.document) > (kept.value?.document ?? 0) ||
         codePoints(form.purpose) > (kept.value?.purpose ?? 0)
 );
+
+const items = computed<SentItem[]>(() =>
+    (props.requests?.items ?? []).map((request) => ({
+        id: request.id,
+        title: request.document,
+        text: request.purpose,
+        details: request.createdOn,
+        status: t(`transparency.requests.statuses.${request.status}`),
+        tone: tones[request.status],
+        response: request.response,
+    }))
+);
 </script>
 
 <template>
     <PortalSection
-        v-if="taken || open || requests.length > 0"
+        v-if="taken || open || items.length > 0"
         heading-id="transparency-requests-title"
         :title="
             t(taken || open ? 'transparency.requests.title' : 'transparency.requests.mineTitle')
@@ -104,30 +119,21 @@ const tooLong = computed(
             </BoardForm>
         </div>
 
-        <div v-if="taken || requests.length > 0" :class="taken || open ? 'mt-8' : 'mt-4'">
+        <div v-if="items.length > 0" :class="taken || open ? 'mt-8' : 'mt-4'">
             <h3 v-if="taken || open" class="text-lg font-semibold text-base-primary">
                 {{ t('transparency.requests.mine') }}
             </h3>
-            <p
-                v-if="requests.length === 0"
-                class="mt-2 text-base text-base-muted"
-                data-testid="transparency-requests-empty"
-            >
-                {{ t('transparency.requests.none') }}
-            </p>
-            <ul v-else class="mt-3 space-y-4">
-                <AnsweredItem
-                    v-for="request in requests"
-                    :key="request.id"
-                    :title="request.document"
-                    :text="request.purpose"
-                    :details="request.createdOn"
-                    :status="t(`transparency.requests.statuses.${request.status}`)"
-                    :tone="tones[request.status]"
-                    :response="request.response"
-                    testid="transparency-request"
-                />
-            </ul>
+            <OwnList
+                class="mt-3"
+                :items="items"
+                :page="requests?.page ?? 1"
+                :pages="requests?.pages ?? 1"
+                prop="documentRequests"
+                parameter="solicitudes"
+                :pages-label="t('transparency.requests.pages')"
+                :sending="form.processing"
+                testid="transparency-request"
+            />
         </div>
     </PortalSection>
 </template>

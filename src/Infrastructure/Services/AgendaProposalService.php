@@ -18,6 +18,7 @@ use InvalidArgumentException;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\NextProposalAssemblyDTO;
 use Modules\Transparency\Application\DTOs\OwnAgendaProposalDTO;
+use Modules\Transparency\Application\DTOs\OwnListPageDTO;
 use Modules\Transparency\Application\DTOs\ProposalAssemblyDTO;
 use Modules\Transparency\Application\Services\AgendaProposalServiceInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
@@ -34,16 +35,13 @@ use Throwable;
 
 final readonly class AgendaProposalService implements AgendaProposalServiceInterface
 {
-    /** The portal lists the member's latest proposals only */
-    private const int OWN_LIMIT = 50;
-
     public function __construct(
         private PortalSettingsInterface $settings,
         private ImpersonationContextInterface $impersonation,
         private PermissionHolderFinder $holders,
         private TimezoneServiceInterface $timezone,
         private SiteNotificationServiceInterface $notices,
-        private UpdateDay $updateDay,
+        private OwnListPages $pages,
     ) {}
 
     public function nextAssembly(): ?NextProposalAssemblyDTO
@@ -127,17 +125,13 @@ final readonly class AgendaProposalService implements AgendaProposalServiceInter
         return true;
     }
 
-    public function ownProposals(string $userId): array
+    public function ownProposals(string $userId, int $page = 1): OwnListPageDTO
     {
-        return array_values(AgendaProposalModel::query()
-            ->with('assembly')
-            ->where('user_id', $userId)
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(self::OWN_LIMIT)
-            ->get()
-            ->map($this->toOwn(...))
-            ->all());
+        return $this->pages->page(
+            AgendaProposalModel::query()->with('assembly')->where('user_id', $userId),
+            $page,
+            $this->toOwn(...),
+        );
     }
 
     public function hasProposed(string $userId): bool
@@ -203,7 +197,6 @@ final readonly class AgendaProposalService implements AgendaProposalServiceInter
             assembly: $assembly instanceof AssemblyModel ? $this->named($assembly, $proposal->isAssemblyCalledOff()) : null,
             forComing: $shown && ! $assembly instanceof AssemblyModel,
             createdOn: $proposal->created_at === null ? '' : $this->timezone->format($proposal->created_at, 'Y-m-d'),
-            updatedOn: $this->updateDay->of($proposal->created_at, $proposal->closed_at),
         );
     }
 

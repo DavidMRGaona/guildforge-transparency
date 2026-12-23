@@ -129,7 +129,7 @@ onBeforeUnmount(() => controller?.abort());
                     autocomplete="off"
                     :placeholder="t('transparency.rules.search.placeholder')"
                     :aria-describedby="`${uid}-hint`"
-                    class="w-full min-w-0 rounded-md border border-default bg-surface px-4 py-2 text-base-primary shadow-sm transition-colors placeholder-base-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
+                    class="w-full min-w-0 rounded-md border border-default bg-surface px-4 py-2 text-base-primary shadow-sm transition-colors placeholder-base-muted focus:border-primary-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                 />
                 <BaseButton type="submit" :loading="state === 'searching'" class="shrink-0">
                     {{ t('transparency.rules.search.submit') }}

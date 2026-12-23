@@ -80,11 +80,11 @@ final class DocumentRequestsTest extends ModuleTestCase
 
         $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
             ->component('Transparency/Index', false)
-            ->has('documentRequests', 1)
-            ->where('documentRequests.0.document', 'Acta de la asamblea de 2024')
-            ->where('documentRequests.0.status', 'pending')
-            ->where('documentRequests.0.response', null)
-            ->missing('documentRequests.0.user_id')
+            ->has('documentRequests.items', 1)
+            ->where('documentRequests.items.0.document', 'Acta de la asamblea de 2024')
+            ->where('documentRequests.items.0.status', 'pending')
+            ->where('documentRequests.items.0.response', null)
+            ->missing('documentRequests.items.0.user_id')
             ->where('requestLimits', ['document' => 200, 'purpose' => 1000]));
     }
 
@@ -153,8 +153,8 @@ final class DocumentRequestsTest extends ModuleTestCase
         $this->assertSame('', $request->purpose);
 
         $this->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
-            ->where('documentRequests.0.document', 'Cuánto se gastó en el local')
-            ->where('documentRequests.0.purpose', null));
+            ->where('documentRequests.items.0.document', 'Cuánto se gastó en el local')
+            ->where('documentRequests.items.0.purpose', null));
 
         // Neither the mail nor the bell speak of details that are not there
         $notification = DocumentRequestedNotification::forRequest($request);
@@ -181,7 +181,7 @@ final class DocumentRequestsTest extends ModuleTestCase
         $member = $this->member();
 
         $id = $service->submit($member->id, 'Presupuesto', null);
-        $this->assertNull($service->ownRequests($member->id)[0]->purpose);
+        $this->assertNull($service->ownRequests($member->id)->items[0]->purpose);
         $this->assertSame('', DocumentRequestModel::query()->findOrFail($id)->purpose);
 
         $this->expectException(\InvalidArgumentException::class);
@@ -279,11 +279,11 @@ final class DocumentRequestsTest extends ModuleTestCase
         $service->close($closed, $manager->id, RequestStatus::Granted, 'Publicadas en el portal.');
 
         $this->actingAs($mine)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
-            ->has('documentRequests', 1)
-            ->where('documentRequests.0.document', 'Cuentas 2024')
-            ->where('documentRequests.0.status', 'granted')
-            ->where('documentRequests.0.response', 'Publicadas en el portal.')
-            ->missing('documentRequests.0.closed_by'));
+            ->has('documentRequests.items', 1)
+            ->where('documentRequests.items.0.document', 'Cuentas 2024')
+            ->where('documentRequests.items.0.status', 'granted')
+            ->where('documentRequests.items.0.response', 'Publicadas en el portal.')
+            ->missing('documentRequests.items.0.closed_by'));
     }
 
     public function test_the_board_is_told_after_a_request(): void
@@ -401,16 +401,6 @@ final class DocumentRequestsTest extends ModuleTestCase
 
         $this->assertTrue(app(DocumentRequestServiceInterface::class)->close($id, $manager->id, RequestStatus::Granted, 'Hecho.'));
         $this->assertSame(RequestStatus::Granted, DocumentRequestModel::query()->findOrFail($id)->status);
-    }
-
-    public function test_the_portal_lists_at_most_the_fifty_latest_of_the_member(): void
-    {
-        $member = $this->member();
-        for ($i = 0; $i < 55; $i++) {
-            $this->pending($member, 'Doc '.$i);
-        }
-
-        $this->assertCount(50, app(DocumentRequestServiceInterface::class)->ownRequests($member->id));
     }
 
     public function test_the_notice_to_the_board_uses_the_public_name_never_the_email_and_escapes_what_was_written(): void
