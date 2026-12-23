@@ -186,7 +186,7 @@ final class OwnListsTest extends ModuleTestCase
             [BoardRosterInterface::class, 'current'],
             [MembershipFiguresInterface::class, 'today'],
             [PublishedGrantsInterface::class, 'years'],
-            [PublishedDocumentsInterface::class, 'groups'],
+            [PublishedDocumentsInterface::class, 'overview'],
         ] as [$service, $method]) {
             $double = $this->createMock($service);
             $double->expects($this->never())->method($method);
@@ -198,7 +198,7 @@ final class OwnListsTest extends ModuleTestCase
         $this->assertSame(['Número 1', 'Número 0'], $this->titles($prop, $response));
         $this->assertSame(2, $response->json("props.{$prop}.page"));
         $other = $prop === 'documentRequests' ? 'agendaProposals' : 'documentRequests';
-        foreach ([$other, 'rules', 'updates', 'documents', 'seo'] as $absent) {
+        foreach ([$other, 'rules', 'updates', 'documents', 'documentsSummary', 'seo'] as $absent) {
             $response->assertJsonMissingPath('props.'.$absent);
         }
     }
