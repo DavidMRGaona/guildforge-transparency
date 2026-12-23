@@ -18,7 +18,7 @@ En el menú lateral, abre **Sistema**, elige **Configuración** y después **Tra
 En **Bloques del portal**, desactiva los que no quieras mostrar. **Normas de la asociación** no está en la lista porque se muestra siempre.
 
 > [!IMPORTANT]
-> Ocultar un bloque no retira lo que contiene. Sin el bloque **Documentos** tampoco se abre la página que los enseña todos, pero los documentos publicados se siguen abriendo desde su enlace, y las actas, la convocatoria o la resolución siguen saliendo junto a su asamblea o su subvención. Para que los socios dejen de ver un documento, ponlo en **Borrador**.
+> Ocultar un bloque no retira lo que contiene. Sin el bloque **Documentos**, la página que los enseña todos lleva al portal, pero los documentos publicados se siguen abriendo desde su enlace, y las actas, la convocatoria o la resolución siguen saliendo junto a su asamblea o su subvención. Para que los socios dejen de ver un documento, ponlo en **Borrador**.
 
 Un bloque oculto tampoco avisa: con **Documentos** o **Próxima asamblea** desactivados, publicar un documento o convocar una asamblea no envía nada a los socios.
 

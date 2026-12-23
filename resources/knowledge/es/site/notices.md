@@ -21,6 +21,8 @@ La web te avisa cuando hay novedades en el portal de transparencia. Tú eliges q
 | **Solicitudes a la junta** | Cuando la junta contesta a una solicitud tuya. | La campana y el correo, activados. |
 | **Propuestas para el orden del día** | Cuando la junta contesta a una propuesta tuya. | La campana y el correo, activados. |
 
+Pulsa el aviso para ir al portal. Si hay muchos documentos publicados, el aviso de uno te lleva a la página de documentos, ya filtrada para que lo encuentres. El de varios del mismo tipo te lleva a los de ese tipo. El fichero nunca va en el aviso.
+
 > [!WARNING]
 > El aviso de una asamblea no sustituye a la convocatoria que marquen los estatutos. Si lo desactivas, sigue atento a la vía por la que convoque la asociación.
 

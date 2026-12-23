@@ -6,6 +6,7 @@ namespace Modules\Transparency\Http\Controllers;
 
 use App\Application\Seo\DTOs\SeoPageDTO;
 use App\Application\Seo\Services\SeoMetadataFactoryInterface;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -18,7 +19,8 @@ use Modules\Transparency\Domain\Enums\PortalBlock;
 /**
  * `/transparencia/documentos`, for association members only (EnsureAssociationMember decides before
  * this runs): the published documents, searched and filtered by the address and a page at a time.
- * With the block hidden in the settings there is no such page.
+ * With the block hidden in the settings it leads to the portal: a notice delivered before, or a
+ * saved address, still opens something.
  */
 final class TransparencyDocumentsController extends Controller
 {
@@ -27,18 +29,14 @@ final class TransparencyDocumentsController extends Controller
         PortalSettingsInterface $settings,
         PublishedDocumentsInterface $documents,
         SeoMetadataFactoryInterface $seo,
-    ): Response {
-        abort_unless($settings->shows(PortalBlock::Documents), 404);
-
-        $search = DocumentSearchDTO::fromInput(
-            text: $request->query('buscar'),
-            type: $request->query('tipo'),
-            year: $request->query('anio'),
-            page: $request->query('pagina'),
-        );
+    ): Response|RedirectResponse {
+        // For now only: the board may show it again
+        if (! $settings->shows(PortalBlock::Documents)) {
+            return redirect()->route('transparency.index');
+        }
 
         return Inertia::render('Transparency/Documents', [
-            'documents' => $documents->search($search)->toArray(),
+            'documents' => $documents->search(DocumentSearchDTO::fromQuery($request->query->all()))->toArray(),
             'pageUrl' => route('transparency.documents.index', absolute: false),
             'portalUrl' => route('transparency.index', absolute: false),
             'seo' => $seo->forPage(new SeoPageDTO(

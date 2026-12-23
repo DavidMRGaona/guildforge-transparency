@@ -19,4 +19,10 @@ final class PortalDocumentsRules
 
     /** Characters (code points) of a search that count */
     public const int SEARCH_MAX_LENGTH = 100;
+
+    /** Whether the block of the portal lists them all, and not just the most recent */
+    public static function portalShowsAll(int $published): bool
+    {
+        return $published <= self::ALL_IN_PORTAL;
+    }
 }

@@ -860,6 +860,7 @@ return [
                 'intro' => '{1} The board has published this for the members:|[0,*] The board has published these for the members:',
                 'more' => '{1} And one more.|[2,*] And :count more.',
                 'hint' => 'You will find it in the transparency portal. This mail carries no files.',
+                'open' => 'See it in the portal',
             ],
         ],
         'assemblies' => [

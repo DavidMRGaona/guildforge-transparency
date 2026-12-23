@@ -17,12 +17,13 @@ use Modules\Transparency\Application\Services\PublishedItemsInterface;
 use Modules\Transparency\Domain\Enums\AnnouncedThing;
 use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Infrastructure\Notices\Models\AnnouncementModel;
+use Modules\Transparency\Infrastructure\Notices\PublicationDestination;
 use Modules\Transparency\TransparencyServiceProvider;
 
 /**
  * Tells the members what was published for them: the kind and title of each document and version of
- * the rules, and a link to the portal. Never a file nor the address of one. Everything is read when
- * it is delivered, so what was taken down meanwhile is not named.
+ * the rules, and a link to where they are seen (PublicationDestination). Never a file nor the address
+ * of one. Everything is read when it is delivered, so what was taken down meanwhile is not named.
  */
 final class PublicationsNotification extends MemberNotification implements HasMailDigestLine
 {
@@ -107,7 +108,7 @@ final class PublicationsNotification extends MemberNotification implements HasMa
 
         return $mail
             ->line(__('transparency::messages.notices.publications.mail.hint'))
-            ->action(__('transparency::messages.notices.open'), route('transparency.index'));
+            ->action(__('transparency::messages.notices.publications.mail.open'), url($this->destination()->of($this->readable())));
     }
 
     public function toSiteNotification(object $notifiable): ?SiteNotificationDTO
@@ -120,7 +121,7 @@ final class PublicationsNotification extends MemberNotification implements HasMa
 
         return new SiteNotificationDTO(
             title: $this->title(),
-            url: route('transparency.index', absolute: false),
+            url: $this->destination()->inTheBellOf($notifiable, $this->readable()),
             body: count($items) === 1 ? $items[0]->kind : $this->summary(),
             icon: 'file-text',
             groupKey: self::GROUP_KEY,
@@ -134,7 +135,7 @@ final class PublicationsNotification extends MemberNotification implements HasMa
 
         return $items === [] ? null : new MailDigestLineDTO(
             count($items) === 1 ? $items[0]->kind.': '.$items[0]->title : $this->title().': '.$this->summary(),
-            route('transparency.index'),
+            url($this->destination()->of($this->readable())),
         );
     }
 
@@ -152,6 +153,19 @@ final class PublicationsNotification extends MemberNotification implements HasMa
     private function summary(): string
     {
         return implode(' · ', array_map(static fn (PublishedItemDTO $item): string => $item->kind.': '.$item->title, $this->items()));
+    }
+
+    private function destination(): PublicationDestination
+    {
+        return app(PublicationDestination::class);
+    }
+
+    /**
+     * @return list<Publication> of those it names now
+     */
+    private function readable(): array
+    {
+        return array_map(static fn (PublishedItemDTO $item): Publication => $item->publication, $this->items());
     }
 
     /**

@@ -180,13 +180,22 @@ final class DocumentsPageTest extends ModuleTestCase
         $this->actingAs($this->member)->get(self::PAGE)->assertOk();
     }
 
-    public function test_with_the_block_hidden_there_is_no_page_and_the_downloads_go_on(): void
+    public function test_with_the_block_hidden_the_page_leads_to_the_portal_and_the_downloads_go_on(): void
     {
         $document = $this->document();
         app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: '', hidden: [PortalBlock::Documents]));
 
-        $this->actingAs($this->member)->get(self::PAGE)->assertNotFound();
+        // For now: the block may be shown again, so no browser keeps it
+        $this->actingAs($this->member)->get(self::PAGE.'?tipo=minutes&anio=2026')
+            ->assertStatus(302)
+            ->assertRedirect('/transparencia')
+            ->assertSessionMissing('error')
+            ->assertHeader('Cache-Control', 'no-cache, private');
+        $this->get('/transparencia')->assertOk();
         $this->get(self::PAGE.'/'.$document->id)->assertOk();
+
+        // Who may not read the portal learns nothing of its settings
+        $this->actingAs(UserModel::factory()->create())->get(self::PAGE)->assertForbidden();
     }
 
     public function test_they_come_twenty_a_page_newest_first_and_by_year(): void
