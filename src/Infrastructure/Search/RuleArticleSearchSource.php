@@ -9,21 +9,27 @@ use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Search\DTOs\SearchDocumentDTO;
 use App\Domain\Search\Enums\SearchAudience;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Transparency\Application\Services\PortalAccessInterface;
+use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\Enums\PortalReader;
+use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleArticleModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 
 /**
- * The articles of the statutes and the internal rules, for association members only: one document
- * per article of the version in force and of the proposal, if any. Drafts never leave the panel and
+ * The articles of the statutes and the internal rules, for association members, and for anybody
+ * those of the version in force of the rules the board makes public: one document per article of the
+ * version in force and of the proposal, if any. Drafts never leave the panel and
  * repealed versions are read on their page, not found. The title names the rules and the article
  * («Estatutos · Artículo 12. Cuotas»), the body is the article's plain text and the address opens
  * the page at the article (with the version for a proposal).
  *
- * Every hit is checked again when read: an article whose version stopped being in force or proposed
- * (repealed, withdrawn, deleted) or that is no longer in it is taken away until the queued refresh
- * catches up. A proposal's text may change while proposed, but members read every proposal anyway,
- * so a snippet of its previous wording reveals nothing and is not withheld.
+ * Every hit is checked again when read, for whoever is searching: an article whose version stopped
+ * being in force or proposed (repealed, withdrawn, deleted), that is no longer in it or whose rules
+ * are not public any more is taken away until the refresh catches up. A proposal's text may change
+ * while proposed, but members read every proposal anyway and nobody else finds one, so a snippet of
+ * its previous wording reveals nothing and is not withheld.
  */
 final readonly class RuleArticleSearchSource implements ChecksSearchHits, IndexedSearchSourceInterface
 {
@@ -32,6 +38,8 @@ final readonly class RuleArticleSearchSource implements ChecksSearchHits, Indexe
     private const int CHUNK = 200;
 
     private const array ARTICLE_COLUMNS = ['id', 'version_id', 'position', 'headings', 'label', 'title', 'body', 'anchor'];
+
+    public function __construct(private PortalAccessInterface $access) {}
 
     public function type(): string
     {
@@ -94,7 +102,7 @@ final readonly class RuleArticleSearchSource implements ChecksSearchHits, Indexe
     }
 
     /**
-     * One query: the anchors of the searchable versions the ids name.
+     * One query: the anchors of the versions the ids name, among those the person finds.
      */
     public function visibleSearchHits(array $ids, ?object $user): array
     {
@@ -106,7 +114,7 @@ final readonly class RuleArticleSearchSource implements ChecksSearchHits, Indexe
         $visible = [];
         $articles = RuleArticleModel::query()
             ->whereIn('version_id', $versionIds)
-            ->whereIn('version_id', $this->searchableVersions()->select('id'))
+            ->whereIn('version_id', $this->versionsFor($this->access->readerOf($user))->select('id'))
             ->get(['version_id', 'anchor']);
 
         foreach ($articles as $article) {
@@ -128,6 +136,21 @@ final readonly class RuleArticleSearchSource implements ChecksSearchHits, Indexe
             ->whereIn('status', RuleVersionStatus::searchableValues());
     }
 
+    /**
+     * @return Builder<RuleVersionModel>
+     */
+    private function versionsFor(PortalReader $reader): Builder
+    {
+        $versions = $this->searchableVersions();
+
+        return $reader->isMember() ? $versions : $versions
+            ->where('status', RuleVersionStatus::InForce->value)
+            ->whereIn('kind', array_column(array_filter(
+                RuleKind::cases(),
+                fn (RuleKind $kind): bool => $this->access->reads($reader, PortalBlock::ofRules($kind)),
+            ), 'value'));
+    }
+
     private function toDocument(RuleVersionModel $version, RuleArticleModel $article): SearchDocumentDTO
     {
         $proposed = $version->status === RuleVersionStatus::Proposed;
@@ -146,7 +169,9 @@ final readonly class RuleArticleSearchSource implements ChecksSearchHits, Indexe
             meta: $proposed && $version->assembly_on !== null
                 ? (string) __('transparency::messages.rules.search.proposed_for', ['date' => $version->assembly_on->format('d/m/Y')])
                 : $version->name,
-            audience: SearchAudience::Members,
+            audience: ! $proposed && $this->access->reads(PortalReader::Visitor, PortalBlock::ofRules($version->kind))
+                ? SearchAudience::Public
+                : SearchAudience::Members,
         );
     }
 }

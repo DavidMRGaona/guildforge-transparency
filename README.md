@@ -1,6 +1,6 @@
 # Transparencia
 
-Portal de transparencia para los socios de la asociación en la plataforma GuildForge: documentos de la asociación (estatutos, actas, cuentas, presupuestos y memorias), junta directiva, asambleas, subvenciones recibidas, solicitudes a la junta de documentos o de información y, si la junta lo activa, propuestas de los socios para el orden del día.
+Portal de transparencia de la asociación en la plataforma GuildForge, para los socios y, en las partes que cada asociación elija, para cualquiera: documentos de la asociación (estatutos, actas, cuentas, presupuestos y memorias), junta directiva, asambleas, subvenciones recibidas, solicitudes a la junta de documentos o de información y, si la junta lo activa, propuestas de los socios para el orden del día.
 
 Ayuda a cumplir el derecho de los socios a ser informados de la composición de los órganos de gobierno, del estado de cuentas y del desarrollo de la actividad (artículo 21 de la Ley Orgánica 1/2002, reguladora del Derecho de Asociación), y a acceder a su documentación (artículo 14.2).
 
@@ -40,7 +40,7 @@ php artisan module:enable transparency
 
 Un solo permiso, **Gestionar el portal de transparencia** (`transparency:transparency.manage`), abre todo el panel del módulo, borradores, solicitudes y ajustes incluidos. No se sugiere para ningún rol: la administración lo da en el editor de roles.
 
-Leer el portal no depende de ningún permiso. El core decide en cada petición si la cuenta es socia. Quien no lo es, administración incluida, ve "Esta sección es solo para socios" con un 403.
+Leer el portal no depende de ningún permiso. El core decide en cada petición si la cuenta es socia. Quien no lo es, administración incluida, lee solo las partes públicas (ver el apartado Partes públicas). En lo demás ve "Esta sección es solo para socios" con un 403 o, sin sesión, la página para iniciarla.
 
 ## Portal
 
@@ -56,19 +56,43 @@ Leer el portal no depende de ningún permiso. El core decide en cada petición s
 - **Datos de la asociación**: la denominación, el CIF, el registro y el domicilio salen de las páginas legales del sitio (*Sitio web → Páginas legales → Datos de la asociación*). La fecha de constitución, el ámbito, los fines y si los cargos son gratuitos o retribuidos se escriben en los ajustes del portal. No se muestra un dato vacío ni el de ejemplo con el que se instala la plataforma. Sin ninguno, no hay bloque.
 - **Socios en cifras**: el número de socios y las cuotas vigentes, de hoy, leídos a través de los contratos del core. El número dice si sale del libro de socios o de las cuentas con el rol de socio. Son independientes: si uno no se puede leer, no se muestra, nunca como un cero.
 
+### Partes públicas
+
+En los ajustes, cada parte del portal es para nadie, solo para los socios o para cualquiera. Sin tocar nada, todo es solo para los socios.
+
+| Parte | Oculta | Pública |
+|---|---|---|
+| Presentación, datos de la asociación, número de socios y cuotas | Sí | Sí |
+| Estatutos y normas de régimen interno, cada uno por separado | No | Sí, solo la versión vigente |
+| Junta directiva | Sí | Sí, con una casilla obligatoria |
+| Subvenciones | Sí | Sí, sin el enlace a la resolución |
+| Próxima asamblea, asambleas celebradas, documentos y **Preguntar a la junta** | Sí | No |
+
+- **Qué ve quien no es socio**: las partes públicas, dibujadas como para los socios, y debajo **Solo para socios**, con el nombre de las demás y una frase fija sobre cada una. La lista sale solo de los ajustes: nunca dice si hay algo dentro, cuánto ni cuándo cambió. No incluye las ocultas ni la presentación.
+- **Quién cuenta como tal**: quien no ha iniciado sesión, una cuenta que no es socia, un antiguo socio, quien tiene pendiente verificar el correo y cualquiera de quien no se pueda comprobar si es socio.
+- **Lo que no es público** ni se calcula ni se envía. Tampoco la fecha "Actualizado el …" de las normas y las subvenciones, porque la mueven también la copia, la propuesta y la resolución. Los datos tampoco llevan el identificador de las normas ni de las subvenciones, que dice cuándo se escribieron.
+- **Normas públicas**: `/transparencia/estatutos` o `/transparencia/normas-de-regimen-interno` con el texto vigente, su índice y su buscador. Pedir una versión con `?version=`, exista o no, responde como una página para socios.
+- **Siempre exigen ser socio**, sea cual sea el ajuste: la página de documentos, las descargas, la copia de las normas, el fichero de calendario, las solicitudes y las propuestas.
+- **Sin nada público**, el portal responde como una página para socios.
+- **Buscadores de internet**: las páginas llevan `noindex` hasta que se activa su casilla en los ajustes. Con ella, solo dejan de llevarlo las páginas públicas tal como las ve quien no ha iniciado sesión.
+- **Enlace del menú**: el módulo no lo cambia. Mientras haya algo público y ningún enlace al portal lo vea un visitante, los ajustes lo avisan y, a quien puede abrirlo, le llevan al menú.
+- Cambiar quién ve una parte no avisa a nadie.
+
+En el código, `PortalAccessInterface` es el único sitio que decide quién lee cada parte, y lo usan el portal, las páginas de normas y la búsqueda. `EnsurePortalPartIsOpen` protege las rutas que pueden ser públicas, sin `auth`, y `EnsureAssociationMember`, las demás. `EnsureMemberHasPublicName` pide a un socio sin nombre público que elija uno, como el core en las rutas con `auth`. `KeepOutOfBrowserHistory` hace que el navegador no guarde las páginas que lee un socio, para que en un ordenador compartido el botón Atrás no las enseñe después de cerrar sesión.
+
 ### Ajustes
 
 En *Sistema → Configuración → Transparencia*, con el permiso **Gestionar el portal de transparencia**:
 
-- Cada bloque se puede ocultar, todos menos las normas. Un bloque oculto ni se calcula ni se envía a la página.
+- Cada parte se pone en **Oculto**, **Solo socios** o **Público**. Una parte oculta ni se calcula ni se envía a la página.
 - Ocultar es solo presentación: los documentos publicados se siguen abriendo desde su enlace, y la convocatoria, las actas o la resolución siguen enlazadas desde su asamblea o su subvención. Para retirar un documento hay que despublicarlo.
 - Con **Preguntar a la junta** oculto, el servidor tampoco admite solicitudes nuevas. Cada socio sigue viendo las que ya hizo y la respuesta de la junta. Quien tenía el formulario abierto no pierde lo que ha escrito: la página le dice que no se ha enviado y por qué. Lo mismo pasa con las propuestas al apagar su interruptor.
-- Un ajuste que falta o no se puede leer cuenta como visible.
+- Un ajuste que falta o no se puede leer cuenta como **Solo socios**, y también una opción que esa parte no admite. Se guarda como `false` (oculto), `true` (solo socios) o `public`, así que lo guardado antes de poder elegir sigue valiendo. Quien ocultó **Socios en cifras** cuando era un solo ajuste conserva ocultos los dos datos hasta que elija.
 - **Recibir propuestas de los socios** es al revés: está apagado hasta que la junta lo enciende, también en los sitios que ya tenían el módulo, y solo cuenta como encendido un sí claro.
 - Al guardar solo se escribe lo que se ha cambiado en esa página. Si otra persona ha cambiado ese mismo ajuste desde que se abrió, no se guarda nada y la página avisa y muestra el valor actual.
 - Si no se pueden leer los ajustes guardados, la página lo dice y no deja guardar.
 
-En el código, `PortalSettingsInterface::shows(PortalBlock $block)` dice si un bloque se muestra, y `takesAgendaProposals()`, si se reciben propuestas. `save()` recibe los ajustes y, como segundo parámetro, los que devolvió `current()` al abrir el formulario. Sin ese segundo parámetro escribe todo lo que recibe.
+En el código, `PortalSettingsInterface::shows(PortalBlock $block)` dice si los socios ven un bloque, `audienceOf()`, para quién es, y `takesAgendaProposals()`, si se reciben propuestas. `save()` recibe los ajustes y, como segundo parámetro, los que devolvió `current()` al abrir el formulario. Sin ese segundo parámetro escribe todo lo que recibe.
 
 ## Documentos
 
@@ -123,16 +147,16 @@ En *Asociación → Transparencia → Normas de la asociación* se guardan las v
 - **Registrar como derogada** guarda una versión antigua con sus fechas sin tocar la vigente. **Derogar** deja sin vigencia la actual sin poner otra en su lugar.
 - El texto se puede cambiar en los borradores y en las propuestas. El de una versión vigente o derogada, no. Solo se borran los borradores y las propuestas.
 - Cada versión puede llevar su copia diligenciada o inscrita, un PDF de hasta 10 MB en el almacén privado, salvo las propuestas.
-- Los socios las leen en `/transparencia/estatutos` y `/transparencia/normas-de-regimen-interno`, con índice, un enlace por artículo y, si hay más de una, las versiones publicadas. La vigente lo dice con una etiqueta junto al título. Una propuesta o una derogada lo avisan con una franja de color, con un enlace a la vigente si la hay.
+- Los socios, y cualquiera si son públicas, las leen en `/transparencia/estatutos` y `/transparencia/normas-de-regimen-interno`, con índice y un enlace por artículo. Los socios tienen además las otras versiones publicadas, si las hay. Quien no lo es lee solo la vigente. La vigente lo dice con una etiqueta junto al título. Una propuesta o una derogada lo avisan con una franja de color, con un enlace a la vigente si la hay.
 
 ## Búsqueda en las normas
 
-Los artículos de los estatutos y de las normas de régimen interno se pueden buscar, solo por los socios:
+Los artículos de los estatutos y de las normas de régimen interno se pueden buscar. Los socios los encuentran todos y los demás, solo los de la versión vigente de las normas públicas:
 
 - Se buscan los de la versión vigente y, si la hay, los de la propuesta. Nunca los borradores ni las versiones derogadas, que se leen en su página.
-- Cada artículo es un documento del buscador de la plataforma, con audiencia de socios: los socios los encuentran también en `/buscar`, en la pestaña **Normas de la asociación**. Al leer los resultados se comprueba otra vez que el artículo sigue en una versión vigente o propuesta.
-- El bloque **Normas de la asociación** del portal y las páginas de estatutos y normas tienen un buscador (`/transparencia/normas/buscar`, 30 búsquedas por minuto y 300 por hora por cuenta). Cada resultado abre la página en el artículo con las palabras buscadas resaltadas.
-- El índice se actualiza solo con cada cambio de una versión (proponerla, retirarla, ponerla en vigor, derogarla, editarla o borrarla) y se reconstruye al habilitar o actualizar el módulo.
+- Cada artículo es un documento del buscador de la plataforma, con audiencia de socios, o pública si es de la versión vigente de unas normas públicas. Salen también en `/buscar`, en la pestaña **Normas de la asociación**. Al leer los resultados se comprueba otra vez que el artículo sigue en una versión vigente o propuesta y que quien busca puede leerla, así que unas normas que dejan de ser públicas dejan de salir al momento.
+- El bloque **Normas de la asociación** del portal y las páginas de estatutos y normas tienen un buscador (`/transparencia/normas/buscar`, 30 búsquedas por minuto y 300 por hora por cuenta y, sin iniciar sesión, 10 por minuto y 100 por hora por dirección IP). Cada resultado abre la página en el artículo con las palabras buscadas resaltadas.
+- El índice se actualiza solo con cada cambio de una versión (proponerla, retirarla, ponerla en vigor, derogarla, editarla o borrarla), se rehace al guardar un cambio en quién lee las normas (si no se puede, se pide de nuevo por la cola) y se reconstruye al habilitar o actualizar el módulo.
 
 ## Asambleas
 
@@ -200,7 +224,7 @@ Los avisos llegan a la campana y por correo, cada tipo con su interruptor en los
 - **Solicitudes a la junta**: la campana y el correo, activos por defecto. Avisa a quien gestiona el portal cuando un socio hace una solicitud, y a quien la hizo cuando la junta responde. Quien gestiona el portal no recibe aviso de las suyas. Ven su interruptor los socios, quien gestiona el portal y quien hizo alguna solicitud aunque ya no sea socio, porque se le avisa igual de la respuesta y tiene que poder darse de baja del correo.
 - **Propuestas para el orden del día**: la campana y el correo, activos por defecto (ver su apartado).
 
-El aviso de que la junta ha respondido a una solicitud o a una propuesta enlaza al portal y no lleva la respuesta. El portal sigue cerrado a quien no es socio, así que a quien ha dejado de serlo le llega de otra forma:
+El aviso de que la junta ha respondido a una solicitud o a una propuesta enlaza al portal y no lleva la respuesta. Lo que se manda a la junta solo lo leen los socios en el portal, así que a quien ha dejado de serlo le llega de otra forma:
 
 - El correo trae la respuesta entera, como texto sin formato, y no enlaza al portal. Se lee de la base de datos al entregarlo: nunca espera en la cola.
 - La campana le lleva a sus avisos y le dice que la respuesta va en el correo o, si tiene ese correo desactivado, que se la pida a la junta.
@@ -256,7 +280,7 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
 - Los importes son siempre en euros y se escriben con coma o punto para los céntimos (`1234,56`), sin separador de miles. Se guardan como céntimos enteros, leídos cifra a cifra al guardar, sin pasar por decimales de coma flotante. El importe concedido tiene que ser mayor que cero. El cobrado puede ser cero, pero no mayor que el concedido.
 - En `/transparencia` los socios ven el bloque **Subvenciones y ayudas públicas** por año, del más reciente al más antiguo, con el total concedido de cada año y el total cobrado si alguna ficha lo tiene. Sin fichas, el bloque no aparece.
 - La resolución solo se enlaza mientras ese documento está publicado, y se descarga como los demás documentos.
-- Este bloque ordena la información para los socios. Por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, porque no es público.
+- Este bloque ordena la información para los socios. Por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, tampoco si se hace público.
 
 ## Comandos y planificador
 

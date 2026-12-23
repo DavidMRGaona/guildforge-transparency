@@ -8,13 +8,13 @@ use Illuminate\Foundation\Http\FormRequest;
 use Modules\Transparency\Application\Services\RuleSearchInterface;
 
 /**
- * What a member looks for in the rules: a text of a few characters, trimmed by the framework.
+ * What somebody looks for in the rules they read: a text of a few characters, trimmed by the framework.
  */
 final class SearchRulesRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Who may search (a member) is EnsureAssociationMember's, ahead of this
+        // Who may search is EnsurePortalPartIsOpen's, ahead of this, and what they find, the search's
         return true;
     }
 

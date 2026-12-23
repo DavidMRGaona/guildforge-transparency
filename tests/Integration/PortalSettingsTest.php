@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\BoardPay;
+use Modules\Transparency\Domain\Enums\PortalAudience;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
 use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
@@ -69,11 +70,78 @@ final class PortalSettingsTest extends ModuleTestCase
     public function test_settings_that_are_missing_or_not_a_map_show_every_block(): void
     {
         config()->set('modules.settings.transparency');
-        $this->assertTrue($this->settings()->shows(PortalBlock::Figures));
+        $this->assertTrue($this->settings()->shows(PortalBlock::Fees));
 
         config()->set('modules.settings.transparency', 'broken');
-        $this->assertTrue($this->settings()->shows(PortalBlock::Figures));
+        $this->assertTrue($this->settings()->shows(PortalBlock::Fees));
         $this->assertTrue($this->settings()->association()->isEmpty());
+    }
+
+    /**
+     * What was saved while a block was only shown or hidden still says the same, and what is saved
+     * now is read as hidden by a version that only knows a no.
+     */
+    public function test_who_a_block_is_for_is_kept_as_a_yes_a_no_or_public(): void
+    {
+        $this->storeRow([PortalBlock::Board->settingKey() => false, PortalBlock::Grants->settingKey() => true]);
+        $stored = $this->settings()->current();
+        $this->assertSame(PortalAudience::Hidden, $stored->audienceOf(PortalBlock::Board));
+        $this->assertSame(PortalAudience::Members, $stored->audienceOf(PortalBlock::Grants));
+        $this->assertSame(PortalAudience::Members, $stored->audienceOf(PortalBlock::Statutes));
+
+        $this->settings()->save(new PortalSettingsDTO(hidden: [PortalBlock::Grants], public: [PortalBlock::Statutes]), $stored);
+
+        $row = $this->storedRow();
+        $this->assertTrue($row[PortalBlock::Board->settingKey()]);
+        $this->assertFalse($row[PortalBlock::Grants->settingKey()]);
+        $this->assertSame('public', $row[PortalBlock::Statutes->settingKey()]);
+        // Nobody touched them
+        $this->assertArrayNotHasKey(PortalBlock::Fees->settingKey(), $row);
+        $this->assertSame(PortalAudience::Public, $this->settings()->audienceOf(PortalBlock::Statutes));
+    }
+
+    public function test_an_audience_a_block_does_not_admit_is_members_only(): void
+    {
+        foreach ([PortalBlock::Assembly, PortalBlock::HeldAssemblies, PortalBlock::Documents, PortalBlock::Requests] as $block) {
+            config()->set('modules.settings.transparency', [$block->settingKey() => 'public']);
+            $this->assertSame(PortalAudience::Members, $this->settings()->audienceOf($block), $block->value);
+        }
+        foreach ([PortalBlock::Statutes, PortalBlock::InternalRules] as $block) {
+            config()->set('modules.settings.transparency', [$block->settingKey() => false]);
+            $this->assertSame(PortalAudience::Members, $this->settings()->audienceOf($block), $block->value);
+        }
+
+        $given = new PortalSettingsDTO(hidden: [PortalBlock::Statutes], public: [PortalBlock::Documents]);
+        $this->assertSame([[], []], [$given->hidden, $given->public]);
+    }
+
+    /**
+     * Both figures were one block, hidden or shown together, until somebody chooses about each one
+     */
+    public function test_each_figure_follows_the_former_block_until_it_is_chosen_apart(): void
+    {
+        $this->storeRow(['show_figures' => false]);
+        $read = $this->settings()->current();
+        $this->assertSame([PortalBlock::MemberCount, PortalBlock::Fees], $read->hidden);
+
+        $this->settings()->save(new PortalSettingsDTO(hidden: [PortalBlock::MemberCount], public: [PortalBlock::Fees]), $read);
+
+        $this->assertSame(PortalAudience::Hidden, $this->settings()->audienceOf(PortalBlock::MemberCount));
+        $this->assertSame(PortalAudience::Public, $this->settings()->audienceOf(PortalBlock::Fees));
+    }
+
+    public function test_search_engines_are_let_in_only_after_a_clear_yes(): void
+    {
+        foreach ([null, 'yes', 1, [true], false] as $stored) {
+            config()->set('modules.settings.transparency', [PortalSettingsDTO::SEARCH_ENGINES => $stored]);
+            $this->assertFalse($this->settings()->letsSearchEnginesIn());
+        }
+        config()->set('modules.settings.transparency', 'broken');
+        $this->assertFalse($this->settings()->letsSearchEnginesIn());
+
+        $this->assertTrue($this->settings()->save(new PortalSettingsDTO(letsSearchEnginesIn: true)));
+        $this->assertTrue($this->settings()->letsSearchEnginesIn());
+        $this->assertTrue($this->settings()->current()->letsSearchEnginesIn);
     }
 
     /**

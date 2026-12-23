@@ -15,11 +15,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\PortalAudience;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
 use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
+use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
 use Throwable;
 
 /**
@@ -44,9 +46,19 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
         private ModuleSettingsStoreInterface $store,
     ) {}
 
+    public function audienceOf(PortalBlock $block): PortalAudience
+    {
+        return $block->audienceIn($this->all());
+    }
+
+    public function letsSearchEnginesIn(): bool
+    {
+        return ($this->all()[PortalSettingsDTO::SEARCH_ENGINES] ?? null) === true;
+    }
+
     public function shows(PortalBlock $block): bool
     {
-        return ($this->all()[$block->settingKey()] ?? null) !== false;
+        return $this->audienceOf($block) !== PortalAudience::Hidden;
     }
 
     public function takesAgendaProposals(): bool
@@ -112,6 +124,11 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
 
             // The core's store replaces the whole row, so the rest goes back as it is
             $this->modules->updateSettings(new ModuleName(self::MODULE), [...$row, ...$changes, ...$this->changedAt($changes)]);
+
+            // Who finds the articles of the rules in the search follows who reads them
+            if (array_intersect_key($changes, [PortalBlock::Statutes->settingKey() => true, PortalBlock::InternalRules->settingKey() => true]) !== []) {
+                RefreshRuleSearchDocuments::all();
+            }
 
             return true;
         });

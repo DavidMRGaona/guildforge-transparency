@@ -16,9 +16,9 @@ use Modules\Transparency\Application\Services\RuleSearchInterface;
 use Throwable;
 
 /**
- * Asks the site's search for this module's type alone, with the person's audiences: only an
- * association member finds the articles (the documents' audience), and the source checks each hit
- * again when it is read. The core's search falls back to the database when Meilisearch fails;
+ * Asks the site's search for this module's type alone, with the person's audiences: members find
+ * every article and the rest those of public rules, and the source checks each hit again when it is
+ * read. The core's search falls back to the database when Meilisearch fails;
  * anything else that fails is logged by class and answered as a failed search.
  */
 final readonly class SiteRuleSearch implements RuleSearchInterface
@@ -61,8 +61,9 @@ final readonly class SiteRuleSearch implements RuleSearchInterface
             array_filter($result->hits, static fn (SiteSearchHitDTO $hit): bool => $hit->type === RuleArticleSearchSource::TYPE),
         ));
 
-        // The engine's count is by audience; the page may lose rows the source took away
-        return new RuleSearchResultDTO($hits, more: $result->total > self::LIMIT, failed: false);
+        // The engine counts what it has stored. Only a full page says there is more: a shorter one lost
+        // rows the person does not read, and the count would tell of them
+        return new RuleSearchResultDTO($hits, more: $result->total > self::LIMIT && count($hits) === self::LIMIT, failed: false);
     }
 
     private function isRegistered(): bool

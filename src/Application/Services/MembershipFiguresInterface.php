@@ -13,7 +13,8 @@ use Modules\Transparency\Application\DTOs\MembershipFiguresDTO;
 interface MembershipFiguresInterface
 {
     /**
-     * Each figure stands on its own: the one that cannot be told is left out. Null when neither can.
+     * Each figure stands on its own: the one that cannot be told is left out, and the one not asked
+     * for is not worked out. Null with neither.
      */
-    public function today(): ?MembershipFiguresDTO;
+    public function today(bool $memberCount, bool $fees): ?MembershipFiguresDTO;
 }

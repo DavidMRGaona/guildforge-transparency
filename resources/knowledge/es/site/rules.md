@@ -20,17 +20,17 @@ En el bloque **Normas de la asociación** del portal están los estatutos y las 
 
 **Quitar el resaltado** deja el texto limpio. El mismo buscador está también arriba, en cada página de normas.
 
-Se busca en lo que está vigente y en las propuestas, no en las versiones derogadas. Los artículos salen además en el buscador de la web, en la pestaña **Normas de la asociación**.
+Se busca en lo que está vigente y en las propuestas, no en las versiones derogadas. Los artículos salen además en el buscador de la web, en la pestaña **Normas de la asociación**. Quien no es socio solo encuentra los de las normas públicas vigentes.
 
 ## Moverte por el texto
 
 - En **Índice**, pulsa un artículo para ir a él. En el móvil o la tableta, pulsa antes **Índice** para desplegarlo.
-- El botón con forma de cadena, junto al título de cada artículo, copia su dirección para que se la envíes a otra persona. Solo podrá abrirla si es socia.
+- El botón con forma de cadena, junto al título de cada artículo, copia su dirección para que se la envíes a otra persona. Si las normas no son públicas, solo podrá abrirla siendo socia.
 - Si la asociación ha subido la copia sellada o inscrita, la tienes en **Copia diligenciada (PDF)**.
 
 ## Propuestas y versiones anteriores
 
-Cuando se va a votar un cambio, la junta puede publicar la propuesta para que la leas antes. El portal dice **Propuesta para la asamblea del…** con su fecha.
+Cuando se va a votar un cambio, la junta puede publicar la propuesta para que la leas antes. Las propuestas y las versiones anteriores son siempre solo para los socios. El portal dice **Propuesta para la asamblea del…** con su fecha.
 
 Cuando hay más de una, **Versiones** las muestra todas en la página de las normas, debajo del índice: la vigente, la propuesta y las anteriores. Pulsa una para leerla.
 

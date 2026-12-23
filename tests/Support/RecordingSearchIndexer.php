@@ -6,15 +6,17 @@ namespace Modules\Transparency\Tests\Support;
 
 use App\Application\Search\DTOs\SearchSyncResultDTO;
 use App\Application\Search\Services\SearchIndexerInterface;
-use LogicException;
 
 /**
- * Keeps the refreshes and removals asked for, in order, and does nothing else.
+ * Keeps the refreshes, removals and syncs asked for, in order, and does nothing else.
  */
 final class RecordingSearchIndexer implements SearchIndexerInterface
 {
-    /** @var list<array{string, string, string}> what was asked (refresh or forget), type and id */
+    /** @var list<array{string, string, string}> what was asked (refresh, forget or sync), type and id */
     public array $calls = [];
+
+    /** What a sync answers that went wrong; null when nothing does */
+    public ?string $syncError = null;
 
     public function refresh(string $type, string $sourceId): void
     {
@@ -28,6 +30,8 @@ final class RecordingSearchIndexer implements SearchIndexerInterface
 
     public function sync(?string $type = null): SearchSyncResultDTO
     {
-        throw new LogicException('Not expected in these tests.');
+        $this->calls[] = ['sync', (string) $type, ''];
+
+        return new SearchSyncResultDTO(0, 0, $this->syncError);
     }
 }

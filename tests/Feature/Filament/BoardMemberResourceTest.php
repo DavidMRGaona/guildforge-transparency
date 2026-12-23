@@ -14,6 +14,9 @@ use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
+use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Filament\Resources\BoardMemberResource;
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\CreateBoardMember;
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\EditBoardMember;
@@ -417,6 +420,20 @@ final class BoardMemberResourceTest extends ModuleTestCase
             ->assertDontSee('Se busca por nombre público');
     }
 
+    public function test_the_help_of_the_name_says_who_reads_it_now(): void
+    {
+        $members = 'El nombre que ven los socios.';
+        $anybody = 'La junta es pública: este nombre lo ve cualquiera, también fuera de la asociación.';
+        Livewire::test(CreateBoardMember::class)->assertSee($members)->assertDontSee($anybody);
+
+        $settings = app(PortalSettingsInterface::class);
+        $settings->save(new PortalSettingsDTO(public: [PortalBlock::Board]));
+        Livewire::test(CreateBoardMember::class)->assertSee($anybody)->assertDontSee($members);
+
+        $settings->save(new PortalSettingsDTO);
+        Livewire::test(CreateBoardMember::class)->assertSee($members)->assertDontSee($anybody);
+    }
+
     /**
      * The setting is named as the page «Privacidad» shows it, in each language
      */
@@ -427,6 +444,7 @@ final class BoardMemberResourceTest extends ModuleTestCase
             $this->assertStringNotContainsString('filament.', $setting);
 
             $this->assertStringContainsString($setting, (string) __('transparency::messages.board.helpers.display_name', [], $locale));
+            $this->assertStringContainsString($setting, (string) __('transparency::messages.board.helpers.display_name_public', [], $locale));
             $this->assertStringContainsString($setting, (string) __('transparency::personal_data.board.pending.unknown', [], $locale));
         }
     }

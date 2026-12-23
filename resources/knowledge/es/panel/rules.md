@@ -13,6 +13,8 @@ conditions:
 ---
 Los estatutos y las normas de régimen interno se guardan como texto, artículo por artículo. Así los socios pueden leerlos en el móvil, buscar una palabra y enlazar un artículo concreto. Están en **Asociación** → **Transparencia** → **Normas de la asociación**.
 
+En los ajustes puedes hacer públicos los estatutos, las normas de régimen interno o los dos. Quien no es socio lee solo la versión vigente, sin su copia diligenciada.
+
 Cada vez que las normas cambian se crea una versión nueva. La vigente no se toca: cuando otra la sustituye, queda como derogada y se puede seguir leyendo.
 
 | Estado | Qué significa |

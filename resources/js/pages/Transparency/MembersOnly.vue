@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { buttonClasses } from '@/utils/buttonClasses';
 
 /**
- * `/transparencia` for a signed-in account that is not an association member (answered with a
- * 403): the portal exists and is for members; nothing of what it holds is shown. A way back to
+ * A page of the portal for members, asked for by a signed-in account that is not one (answered with
+ * a 403): it says so, and nothing of what it holds is shown. A way back to
  * the home page, and nothing about how to join: that is each association's own.
  */
 const { t } = useI18n();

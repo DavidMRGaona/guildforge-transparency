@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Feature;
 
+use App\Application\Association\Fees\DTOs\CurrentFeeDTO;
 use App\Application\Association\Fees\Services\FeeScheduleInterface;
 use App\Application\Authorization\Services\AssociationMemberCountInterface;
 use App\Application\Services\SettingsServiceInterface;
+use App\Domain\Association\Fees\FeePeriod;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -31,6 +33,8 @@ use Modules\Transparency\Tests\Support\CreatesRuleVersions;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\TransparencyServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Association\Fees\FakesFeeSchedule;
+use Tests\Support\Authorization\FakeAssociationMemberCount;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -46,6 +50,7 @@ final class HiddenBlocksTest extends ModuleTestCase
     use CreatesGrants;
     use CreatesRuleVersions;
     use CreatesTransparencyDocuments;
+    use FakesFeeSchedule;
 
     protected ?string $moduleName = 'transparency';
 
@@ -68,7 +73,6 @@ final class HiddenBlocksTest extends ModuleTestCase
         yield 'held assemblies' => [PortalBlock::HeldAssemblies, ['heldAssemblies']];
         yield 'association' => [PortalBlock::Association, ['association']];
         yield 'board' => [PortalBlock::Board, ['board']];
-        yield 'figures' => [PortalBlock::Figures, ['figures']];
         yield 'grants' => [PortalBlock::Grants, ['grants']];
         yield 'documents' => [PortalBlock::Documents, ['documents']];
         yield 'requests' => [PortalBlock::Requests, ['documentRequests', 'requestUrl', 'requestLimits']];
@@ -84,13 +88,35 @@ final class HiddenBlocksTest extends ModuleTestCase
         $member = $this->member();
         $all = array_merge(...array_column(iterator_to_array(self::blocks()), 1));
 
-        $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page->hasAll([...$all, 'rules', 'rulesSearchUrl']));
+        $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page->hasAll([...$all, 'figures', 'rules', 'rulesSearchUrl']));
 
         $this->hide($hidden);
 
         $this->actingAs($member)->get('/transparencia')->assertOk()->assertInertia(fn (Assert $page): Assert => $page
             ->missingAll([...$props, 'updates.'.$hidden->value])
-            ->hasAll([...array_values(array_diff($all, $props)), 'rules']));
+            ->hasAll([...array_values(array_diff($all, $props)), 'figures', 'rules']));
+    }
+
+    /**
+     * Drawn as one block, each with a setting of its own: hiding one leaves the other
+     */
+    public function test_hiding_one_of_the_figures_leaves_the_other(): void
+    {
+        $this->fillThePortal();
+        $member = $this->member();
+        $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
+            ->where('figures.members.count', 42)
+            ->has('figures.fees', 1));
+
+        $this->hide(PortalBlock::MemberCount);
+        $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
+            ->where('figures.members', null)
+            ->where('figures.fees.0.label', 'Cuota ordinaria'));
+
+        $this->hide(PortalBlock::Fees);
+        $this->actingAs($member)->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
+            ->where('figures.members.count', 42)
+            ->where('figures.fees', []));
     }
 
     public function test_every_block_can_be_hidden_but_the_rules(): void
@@ -211,6 +237,8 @@ final class HiddenBlocksTest extends ModuleTestCase
 
     private function fillThePortal(): void
     {
+        $this->app->instance(AssociationMemberCountInterface::class, FakeAssociationMemberCount::counted(42));
+        $this->fakeFeeSchedule([new CurrentFeeDTO('Cuota ordinaria', 2550, 'EUR', FeePeriod::CalendarYear)]);
         app(SettingsServiceInterface::class)->set('legal_entity_name', 'Asociación Lúdica de Ejemplo');
         app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Hola'));
         $this->inForce(RuleKind::Statutes, '2020-05-01');

@@ -93,7 +93,8 @@ export interface BoardEntry {
 
 /** One grant: amounts in whole euro cents; the resolution link only when that document is published */
 export interface PortalGrant {
-    id: string;
+    /** Null for whoever is not a member */
+    id: string | null;
     grantor: string;
     purpose: string;
     awardedCents: number;
@@ -242,7 +243,8 @@ export interface RuleArticle {
 export interface RuleBook {
     kind: RuleKind;
     versions: RuleVersionSummary[];
-    current: RuleVersionSummary | null;
+    /** Without id for whoever is not a member, who reads the version in force alone */
+    current: (Omit<RuleVersionSummary, 'id'> & { id: string | null }) | null;
     /** The version shown is the one the page opens with: a link to it needs no version */
     isDefault: boolean;
     articles: RuleArticle[];
@@ -360,6 +362,32 @@ export interface MembershipFigures {
     /** From the members register, or from the accounts that hold the member role */
     members: { count: number; source: 'register' | 'role' } | null;
     fees: MembershipFee[];
+}
+
+/** The parts of the portal that can be for members only, by their name in the settings */
+export type MembersOnlyPart =
+    | 'statutes'
+    | 'internal_rules'
+    | 'assembly'
+    | 'held_assemblies'
+    | 'association'
+    | 'board'
+    | 'member_count'
+    | 'fees'
+    | 'grants'
+    | 'documents'
+    | 'requests'
+    | 'proposals';
+
+/**
+ * What whoever is not a member gets with the public blocks: the names of what members have besides,
+ * who they are to the portal and where they go to get in, when there is somewhere to go.
+ */
+export interface MembersOnly {
+    parts: MembersOnlyPart[];
+    /** Not signed in, signed in and not a member, or with the email still to verify */
+    reader: 'visitor' | 'account' | 'unverified';
+    url: string | null;
 }
 
 /** Blocks with a day of last update (`YYYY-MM-DD`): what changed is something this member sees */

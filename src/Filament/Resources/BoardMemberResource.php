@@ -25,6 +25,9 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Domain\Enums\PortalAudience;
+use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\ValueObjects\BoardEntryRules;
 use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\CreateBoardMember;
@@ -120,6 +123,7 @@ final class BoardMemberResource extends BaseResource
                         ->helperText(static fn (?Model $record, Get $get): string => match (true) {
                             self::nameWasErased($record) => __('transparency::personal_data.board.erased.name'),
                             PendingNameErasure::staysAfterSaving($record, $get) => PendingNameErasure::explanation($get('ends_on')),
+                            app(PortalSettingsInterface::class)->audienceOf(PortalBlock::Board) === PortalAudience::Public => self::text('helpers.display_name_public'),
                             default => self::text('helpers.display_name'),
                         })
                         // Asked of the stored record on every request: a name erased while the form

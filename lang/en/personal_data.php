@@ -57,7 +57,7 @@ return [
     'board' => [
         'label' => 'Positions on the board of directors',
         'category' => 'The positions on the board, with the published name and their dates',
-        'purpose' => 'Telling members who makes up the board and keeping its history',
+        'purpose' => 'Telling who makes up the board, to members or to anybody if the association makes it public, and keeping its history',
         'record' => 'Position on the board of directors',
         'fields' => [
             'position' => 'Position',

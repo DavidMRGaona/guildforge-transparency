@@ -66,8 +66,8 @@ const groups = computed(() =>
                     role="list"
                 >
                     <li
-                        v-for="grant in group.rows"
-                        :key="grant.id"
+                        v-for="(grant, index) in group.rows"
+                        :key="grant.id ?? index"
                         class="flex flex-col gap-1 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
                         data-testid="transparency-grant"
                     >

@@ -10,6 +10,7 @@ import DocumentRequests from '../../components/DocumentRequests.vue';
 import GrantsBlock from '../../components/GrantsBlock.vue';
 import HeldAssemblies from '../../components/HeldAssemblies.vue';
 import LinkedText from '../../components/LinkedText.vue';
+import MembersOnlyParts from '../../components/MembersOnlyParts.vue';
 import MembershipFigures from '../../components/MembershipFigures.vue';
 import RulesBlock from '../../components/RulesBlock.vue';
 import UpcomingAssembly from '../../components/UpcomingAssembly.vue';
@@ -23,6 +24,7 @@ import type {
     DocumentRequest,
     DocumentRequestLimits,
     HeldAssemblies as HeldAssembliesData,
+    MembersOnly,
     MembershipFigures as MembershipFiguresData,
     OwnListPage,
     PortalDocumentGroup,
@@ -34,9 +36,11 @@ import type {
 } from '../../types/transparency';
 
 /**
- * `/transparencia`: the portal, for association members only (the server decides on every
- * request). The association's rules are always there; any other block arrives only while the board
+ * `/transparencia`: the portal. The server decides on every request what each person reads. For
+ * members the association's rules are always there; any other block arrives only while the board
  * shows it in the settings and, but for the documents and the requests, only with something in it.
+ * Whoever is not a member gets the blocks the board makes public, drawn alike, and `membersOnly`
+ * with the names of the rest.
  */
 withDefaults(
     defineProps<{
@@ -68,6 +72,8 @@ withDefaults(
         statutesUrl?: string | null;
         /** Day of the last change to each block, by its name */
         updates?: BlockUpdates;
+        /** Only for whoever is not a member */
+        membersOnly?: MembersOnly;
     }>(),
     {
         introduction: () => [],
@@ -91,6 +97,7 @@ withDefaults(
         proposalAssembly: null,
         statutesUrl: null,
         updates: () => ({}),
+        membersOnly: undefined,
     }
 );
 
@@ -108,7 +115,13 @@ const { t } = useI18n();
                     <HelpLink guide="transparency.site.portal" class="shrink-0" />
                 </div>
                 <p class="mt-2 max-w-3xl text-lg text-base-secondary">
-                    {{ t('transparency.portal.subtitle') }}
+                    {{
+                        t(
+                            membersOnly
+                                ? 'transparency.portal.publicSubtitle'
+                                : 'transparency.portal.subtitle'
+                        )
+                    }}
                 </p>
             </div>
         </div>
@@ -135,7 +148,13 @@ const { t } = useI18n();
                 />
             </section>
 
-            <RulesBlock :rules="rules" :search-url="rulesSearchUrl" :updated-on="updates.rules" />
+            <RulesBlock
+                v-if="!membersOnly || rules.length > 0"
+                :rules="rules"
+                :search-url="rulesSearchUrl"
+                :updated-on="updates.rules"
+                :for-members="!membersOnly"
+            />
 
             <UpcomingAssembly
                 v-if="assemblies.length > 0"
@@ -184,6 +203,11 @@ const { t } = useI18n();
                 :assembly="proposalAssembly"
                 :statutes-url="statutesUrl"
                 :updated-on="updates.proposals"
+            />
+
+            <MembersOnlyParts
+                v-if="membersOnly && membersOnly.parts.length > 0"
+                :members-only="membersOnly"
             />
         </div>
     </div>

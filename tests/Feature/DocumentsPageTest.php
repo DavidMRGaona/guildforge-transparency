@@ -190,7 +190,7 @@ final class DocumentsPageTest extends ModuleTestCase
             ->assertStatus(302)
             ->assertRedirect('/transparencia')
             ->assertSessionMissing('error')
-            ->assertHeader('Cache-Control', 'no-cache, private');
+            ->assertHeader('Cache-Control', 'no-store, private');
         $this->get('/transparencia')->assertOk();
         $this->get(self::PAGE.'/'.$document->id)->assertOk();
 

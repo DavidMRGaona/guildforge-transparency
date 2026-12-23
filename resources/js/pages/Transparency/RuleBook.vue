@@ -12,8 +12,9 @@ import { highlightQueryFromUrl, highlightTerms, highlightWords } from '../../uti
 import type { RuleArticle, RuleBook, RuleVersionSummary } from '../../types/transparency';
 
 /**
- * `/transparencia/estatutos` and `/transparencia/normas-de-regimen-interno`, for association
- * members only (the server decides on every request): one published version of the rules with the
+ * `/transparencia/estatutos` and `/transparencia/normas-de-regimen-interno` (the server decides on
+ * every request who reads them; whoever is not a member gets the version in force alone, without its
+ * copy, while the board makes it public): one published version of the rules with the
  * index of its articles, an anchor per article with a button to copy its address, and the other
  * published versions (the proposal, repealed ones), when there are any, to read. The version in force
  * is the usual thing and says so with a label by the title; a band of colour warns that any other one
@@ -27,8 +28,9 @@ const props = withDefaults(
         portalUrl: string;
         /** The search of the rules; without it, no search box */
         searchUrl?: string;
+        forMembers?: boolean;
     }>(),
-    { searchUrl: undefined }
+    { searchUrl: undefined, forMembers: true }
 );
 
 const { t, locale } = useI18n();
@@ -121,10 +123,8 @@ function versionDescription(version: RuleVersionSummary): string {
 
 /** The article's address: with the version only when it is not the one the page opens with */
 function articleUrl(article: RuleArticle): string {
-    const version =
-        props.book.isDefault || props.book.current === null
-            ? ''
-            : `?version=${encodeURIComponent(props.book.current.id)}`;
+    const id = props.book.isDefault ? null : (props.book.current?.id ?? null);
+    const version = id === null ? '' : `?version=${encodeURIComponent(id)}`;
 
     return `${window.location.origin}${props.pageUrl}${version}#${article.anchor}`;
 }
@@ -274,7 +274,13 @@ const indexOpen = window.matchMedia('(min-width: 1024px)').matches;
                         </div>
                     </div>
 
-                    <RulesSearch v-if="searchUrl" :url="searchUrl" in-header class="mt-4" />
+                    <RulesSearch
+                        v-if="searchUrl"
+                        :url="searchUrl"
+                        :for-members="forMembers"
+                        in-header
+                        class="mt-4"
+                    />
 
                     <p
                         v-if="highlighted.length > 0"

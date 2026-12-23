@@ -5,7 +5,7 @@
   "repository": "DavidMRGaona/guildforge-transparency",
   "namespace": "Modules\\Transparency",
   "provider": "TransparencyServiceProvider",
-  "description": "Portal de transparencia para los socios de la asociación",
+  "description": "Portal de transparencia de la asociación",
   "author": "GuildForge",
   "requires": {
     "core": "^3.121.0",

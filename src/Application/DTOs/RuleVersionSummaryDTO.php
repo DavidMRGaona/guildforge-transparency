@@ -8,12 +8,13 @@ use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 
 /**
  * A published version of the rules, as the portal names it in its version selector. Dates are
- * calendar days, `Y-m-d`; `copyUrl` opens the PDF of its certified copy, when it has one.
+ * calendar days, `Y-m-d`; `copyUrl` opens the PDF of its certified copy, when it has one. Without id
+ * for whoever is not a member: it holds the instant the version was written.
  */
 final readonly class RuleVersionSummaryDTO
 {
     public function __construct(
-        public string $id,
+        public ?string $id,
         public string $name,
         public RuleVersionStatus $status,
         public ?string $assemblyOn,
@@ -24,7 +25,7 @@ final readonly class RuleVersionSummaryDTO
     ) {}
 
     /**
-     * @return array{id: string, name: string, status: string, assemblyOn: string|null, approvedOn: string|null, registeredOn: string|null, repealedOn: string|null, copyUrl: string|null}
+     * @return array{id: string|null, name: string, status: string, assemblyOn: string|null, approvedOn: string|null, registeredOn: string|null, repealedOn: string|null, copyUrl: string|null}
      */
     public function toArray(): array
     {

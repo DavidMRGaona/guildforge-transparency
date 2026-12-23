@@ -7,23 +7,35 @@ namespace Modules\Transparency\Tests\Feature\Filament;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Domain\Impersonation\Enums\ImpersonationMode;
+use App\Domain\Navigation\Enums\MenuVisibility;
 use App\Filament\Clusters\SettingsCluster;
 use App\Filament\Pages\Settings\LegalPagesSettings;
+use App\Filament\Resources\MenuItemResource;
 use App\Infrastructure\Impersonation\ImpersonationContext;
+use App\Infrastructure\Navigation\Persistence\Eloquent\Models\MenuItemModel;
 use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Filament\Actions\Action;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
+use Modules\Transparency\Database\Seeders\TransparencyMenuLinkSeeder;
 use Modules\Transparency\Domain\Enums\BoardPay;
+use Modules\Transparency\Domain\Enums\PortalAudience;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\TransparencyServiceProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
@@ -166,9 +178,11 @@ final class TransparencySettingsPageTest extends ModuleTestCase
             'association_scope' => 'Nacional',
             'association_purposes' => 'Jugar en compañía.',
             'association_board_pay' => 'paid',
-            'show_grants' => false,
-            'show_board' => true,
-            'show_requests' => true,
+            'show_grants' => 'hidden',
+            'show_board' => 'members',
+            'show_requests' => 'members',
+            'show_statutes' => 'members',
+            'let_search_engines_in' => false,
         ]);
     }
 
@@ -182,8 +196,8 @@ final class TransparencySettingsPageTest extends ModuleTestCase
                 'association_scope' => 'Autonómico',
                 'association_purposes' => 'Jugar en compañía.',
                 'association_board_pay' => BoardPay::Unpaid->value,
-                'show_board' => false,
-                'show_requests' => false,
+                'show_board' => 'hidden',
+                'show_requests' => 'hidden',
             ])
             ->call('save')
             ->assertHasNoFormErrors()
@@ -209,12 +223,12 @@ final class TransparencySettingsPageTest extends ModuleTestCase
         $first = Livewire::test(TransparencySettings::class);
         $second = Livewire::test(TransparencySettings::class);
 
-        $first->fillForm(['show_requests' => false])->call('save')->assertHasNoFormErrors();
+        $first->fillForm(['show_requests' => 'hidden'])->call('save')->assertHasNoFormErrors();
         $second->fillForm(['introduction' => 'Corregida'])->call('save')
             ->assertHasNoFormErrors()
             ->assertNotified(__('transparency::messages.settings.saved'))
             // The page then shows what is stored
-            ->assertSchemaStateSet(['show_requests' => false, 'introduction' => 'Corregida']);
+            ->assertSchemaStateSet(['show_requests' => 'hidden', 'introduction' => 'Corregida']);
 
         $settings = app(PortalSettingsInterface::class);
         $this->assertFalse($settings->shows(PortalBlock::Requests));
@@ -353,18 +367,200 @@ final class TransparencySettingsPageTest extends ModuleTestCase
     }
 
     /**
-     * There is no switch for the rules, always shown, and the page says what hiding does not do.
+     * Each block offers only the audiences it admits, and the page says what hiding does not do.
      */
-    public function test_there_is_a_switch_for_every_block_but_the_rules(): void
+    public function test_every_block_offers_the_audiences_it_admits(): void
     {
         $this->actingAsPanelAdmin();
-        $page = Livewire::test(TransparencySettings::class);
+        $page = Livewire::test(TransparencySettings::class)->assertSee('despublícalo');
 
-        foreach (PortalBlock::cases() as $block) {
-            $page->assertFormFieldExists($block->settingKey());
+        foreach ([
+            [['hidden', 'members', 'public'], [PortalBlock::Introduction, PortalBlock::Association, PortalBlock::Board, PortalBlock::MemberCount, PortalBlock::Fees, PortalBlock::Grants]],
+            [['members', 'public'], [PortalBlock::Statutes, PortalBlock::InternalRules]],
+            [['hidden', 'members'], [PortalBlock::Assembly, PortalBlock::HeldAssemblies, PortalBlock::Documents, PortalBlock::Requests]],
+        ] as [$audiences, $blocks]) {
+            foreach ($blocks as $block) {
+                $page->assertFormFieldExists($block->settingKey(), static fn (ToggleButtons $field): bool => array_keys($field->getOptions()) === $audiences);
+            }
+        }
+    }
+
+    public function test_an_audience_a_block_does_not_offer_is_refused(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(TransparencySettings::class)
+            ->fillForm(['show_documents' => 'public', 'show_statutes' => 'hidden'])
+            ->call('save')
+            ->assertHasFormErrors(['show_documents', 'show_statutes']);
+
+        $this->assertNull(app(SettingsServiceInterface::class)->getStored('module_settings:transparency'));
+    }
+
+    /**
+     * The chosen option pressed again leaves none, which would show the members what was hidden
+     */
+    public function test_a_block_left_without_an_audience_is_refused(): void
+    {
+        $this->actingAsPanelAdmin();
+        $settings = app(PortalSettingsInterface::class);
+        $settings->save(new PortalSettingsDTO(hidden: [PortalBlock::Grants]));
+
+        Livewire::test(TransparencySettings::class)
+            ->fillForm(['show_grants' => null])
+            ->call('save')
+            ->assertHasFormErrors(['show_grants' => 'required']);
+
+        $this->assertFalse($settings->shows(PortalBlock::Grants));
+    }
+
+    public function test_the_parts_made_public_and_the_search_engines_are_saved(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(TransparencySettings::class)
+            ->fillForm(['show_statutes' => 'public', 'show_fees' => 'public', 'let_search_engines_in' => true])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertSchemaStateSet(['show_statutes' => 'public', 'show_fees' => 'public', 'let_search_engines_in' => true]);
+
+        $settings = app(PortalSettingsInterface::class);
+        $this->assertSame([PortalBlock::Statutes, PortalBlock::Fees], $settings->current()->public);
+        $this->assertTrue($settings->letsSearchEnginesIn());
+    }
+
+    /**
+     * Names of people go out to the internet: whoever does it says so, and only when it changes
+     */
+    public function test_making_the_board_public_needs_a_box_ticked(): void
+    {
+        $this->actingAsPanelAdmin();
+        $settings = app(PortalSettingsInterface::class);
+        $page = Livewire::test(TransparencySettings::class)->assertFormFieldHidden('board_names_go_public');
+
+        $page->fillForm(['show_board' => 'public'])
+            ->assertFormFieldVisible('board_names_go_public')
+            ->call('save')
+            ->assertHasFormErrors(['board_names_go_public' => 'accepted']);
+        $this->assertSame(PortalAudience::Members, $settings->audienceOf(PortalBlock::Board));
+
+        $page->fillForm(['board_names_go_public' => true])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(PortalAudience::Public, $settings->audienceOf(PortalBlock::Board));
+        $this->assertStringNotContainsString('board_names_go_public', (string) app(SettingsServiceInterface::class)->getStored('module_settings:transparency'));
+
+        // Public already: nothing to say again
+        $page->assertFormFieldHidden('board_names_go_public')
+            ->fillForm(['introduction' => 'Hola'])->call('save')->assertHasNoFormErrors();
+        // Back, and public once more: it is asked again
+        $page->fillForm(['show_board' => 'members'])->call('save')->assertHasNoFormErrors()
+            ->fillForm(['show_board' => 'public'])->call('save')->assertHasFormErrors(['board_names_go_public']);
+    }
+
+    /**
+     * The site's menu link is for members until somebody changes it: the module never does, it says
+     * so when something becomes public, and goes on saying so until the link is for everybody.
+     */
+    public function test_the_first_public_part_says_that_only_members_see_the_menu_link(): void
+    {
+        $this->actingAsPanelAdmin();
+        app(TransparencyMenuLinkSeeder::class)->run();
+        $heading = __('transparency::messages.settings.menu.heading');
+        $page = Livewire::test(TransparencySettings::class)->assertDontSee($heading);
+
+        $page->fillForm(['show_grants' => 'hidden'])->call('save')->assertNotNotified($heading)->assertDontSee($heading);
+        $page->fillForm(['show_statutes' => 'public'])->call('save')
+            ->assertNotified($heading)
+            ->assertSee($heading)
+            ->assertSee(MenuItemResource::getUrl());
+        session()->forget('filament.notifications');
+        // Only the first one, though the page still says it
+        $page->fillForm(['show_fees' => 'public'])->call('save')->assertNotNotified($heading)->assertSee($heading);
+
+        $this->assertSame(MenuVisibility::Members, MenuItemModel::query()->where('route', 'transparency.index')->firstOrFail()->visibility);
+        MenuItemModel::query()->where('route', 'transparency.index')->update(['visibility' => 'public']);
+        Livewire::test(TransparencySettings::class)->assertDontSee($heading);
+    }
+
+    public function test_the_way_to_the_menu_is_only_for_who_can_open_it(): void
+    {
+        app(TransparencyMenuLinkSeeder::class)->run();
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: [PortalBlock::Fees]));
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+
+        Livewire::test(TransparencySettings::class)
+            ->assertSee(__('transparency::messages.settings.menu.description_ask'))
+            ->assertDontSee(MenuItemResource::getUrl());
+    }
+
+    /**
+     * What is sent travels through the session, where an action keeps its address and not who may
+     * press it: the notification of whoever cannot open the menu carries none.
+     */
+    public function test_the_notification_leads_to_the_menu_only_for_who_can_open_it(): void
+    {
+        app(TransparencyMenuLinkSeeder::class)->run();
+        $settings = app(PortalSettingsInterface::class);
+
+        $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
+        Livewire::test(TransparencySettings::class)->fillForm(['show_fees' => 'public'])->call('save')->assertHasNoFormErrors();
+        $asked = $this->sentAboutTheMenu();
+        $this->assertSame([], $asked['urls']);
+        $this->assertSame(__('transparency::messages.settings.menu.description_ask'), $asked['body']);
+
+        $settings->save(new PortalSettingsDTO);
+        $this->actingAsPanelAdmin();
+        Livewire::test(TransparencySettings::class)->fillForm(['show_fees' => 'public'])->call('save')->assertHasNoFormErrors();
+        $offered = $this->sentAboutTheMenu();
+        $this->assertSame([MenuItemResource::getUrl()], $offered['urls']);
+        $this->assertSame(__('transparency::messages.settings.menu.description'), $offered['body']);
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>, bool}> the links to the portal, and whether a visitor is left without one
+     */
+    public static function menuLinks(): iterable
+    {
+        $link = static fn (string $visibility, array $more = []): array => ['visibility' => $visibility, 'route' => 'transparency.index', ...$more];
+
+        yield 'for members' => [[$link('members')], true];
+        yield 'for whoever signed in' => [[$link('authenticated')], true];
+        yield 'for a permission' => [[$link('permission', ['permissions' => ['events.view_any']])], true];
+        yield 'for everybody' => [[$link('public')], false];
+        yield 'one for members and another for everybody' => [[$link('members'), $link('public', ['location' => 'footer'])], false];
+        yield 'the one for everybody turned off' => [[$link('members'), $link('public', ['is_active' => false])], true];
+        yield 'for everybody by its address' => [[$link('members'), $link('public', ['route' => null, 'url' => '/transparencia'])], false];
+        yield 'no link at all' => [[], false];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $links
+     */
+    #[DataProvider('menuLinks')]
+    public function test_the_page_says_when_no_link_of_the_menu_is_seen_by_a_visitor(array $links, bool $says): void
+    {
+        $this->actingAsPanelAdmin();
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: [PortalBlock::Fees]));
+
+        MenuItemModel::query()->delete();
+        foreach ($links as $link) {
+            $this->menuLink($link);
         }
 
-        $page->assertFormFieldDoesNotExist('show_rules')->assertSee('despublícalo');
+        $page = Livewire::test(TransparencySettings::class);
+        $heading = __('transparency::messages.settings.menu.heading');
+        $says ? $page->assertSee($heading) : $page->assertDontSee($heading);
+    }
+
+    /** A link inside another is seen only with it */
+    public function test_a_link_for_everybody_under_one_for_members_is_not_seen_by_a_visitor(): void
+    {
+        $this->actingAsPanelAdmin();
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: [PortalBlock::Fees]));
+        MenuItemModel::query()->delete();
+        $parent = $this->menuLink(['visibility' => 'members', 'url' => '/otra']);
+        $this->menuLink(['visibility' => 'public', 'route' => 'transparency.index', 'parent_id' => $parent->id]);
+
+        Livewire::test(TransparencySettings::class)->assertSee(__('transparency::messages.settings.menu.heading'));
     }
 
     public function test_the_facts_of_the_legal_texts_are_shown_read_only_with_what_is_missing(): void
@@ -435,5 +631,38 @@ final class TransparencySettingsPageTest extends ModuleTestCase
         app(AuthorizationServiceInterface::class)->assignRole($account, $role->name);
 
         return $account;
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function menuLink(array $attributes): MenuItemModel
+    {
+        return MenuItemModel::query()->create([
+            'id' => (string) Str::uuid7(), 'location' => 'header', 'label' => 'Enlace', 'target' => '_self',
+            'permissions' => [], 'sort_order' => 1, 'is_active' => true, ...$attributes,
+        ]);
+    }
+
+    /**
+     * @return array{body: mixed, urls: list<?string>} the notification as it reaches the browser
+     */
+    private function sentAboutTheMenu(): array
+    {
+        app(NotificationMailbox::class)->flush();
+        $page = new Notifications;
+        $page->mount();
+        $page->pullNotifications();
+        $sent = $page->notifications->first(fn (Notification $notification): bool => $notification->getTitle() === __('transparency::messages.settings.menu.heading'));
+        $this->assertInstanceOf(Notification::class, $sent);
+
+        $urls = [];
+
+        foreach ($sent->getActions() as $action) {
+            $this->assertInstanceOf(Action::class, $action);
+            $urls[] = $action->getUrl();
+        }
+
+        return ['body' => $sent->getBody(), 'urls' => $urls];
     }
 }

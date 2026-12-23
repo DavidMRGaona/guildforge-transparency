@@ -10,9 +10,9 @@ use Modules\Transparency\Application\Services\RuleSearchInterface;
 use Modules\Transparency\Http\Requests\SearchRulesRequest;
 
 /**
- * `GET /transparencia/normas/buscar?q=…`, for association members only (EnsureAssociationMember
- * decides before this runs): the articles of the statutes and the internal rules that match, as
- * JSON for the search box of the portal and of the rules' pages. Kept by no cache.
+ * `GET /transparencia/normas/buscar?q=…` (EnsurePortalPartIsOpen decides before this runs): the
+ * articles of the statutes and the internal rules that match among those the person reads, as JSON
+ * for the search box of the portal and of the rules' pages. Kept by no cache.
  */
 final class RuleSearchController extends Controller
 {

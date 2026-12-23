@@ -14,7 +14,7 @@ conditions:
 En **Asociación** → **Transparencia** → **Subvenciones** se registran las ayudas públicas que ha recibido la asociación. Los socios las ven en el portal por año, con el total de cada uno.
 
 > [!IMPORTANT]
-> Este bloque solo lo ven los socios. Si una ayuda os obliga a darle publicidad, haced además lo que pida su convocatoria.
+> Este bloque solo lo ven los socios, salvo que lo pongas en **Público** en los ajustes. Entonces lo lee cualquiera, sin el enlace a la resolución. Si una ayuda os obliga a darle publicidad, haced además lo que pida su convocatoria.
 
 ## Registrar una subvención
 

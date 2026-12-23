@@ -25,22 +25,28 @@ use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\MembershipFiguresInterface;
+use Modules\Transparency\Application\Services\PortalAccessInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Application\Services\RuleBookReaderInterface;
+use Modules\Transparency\Domain\Enums\PortalAudience;
 use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\Enums\PortalReader;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\LatestDay;
 use Modules\Transparency\Domain\ProposalRules;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
 
 /**
- * The blocks of `/transparencia` as the page gets them. A block hidden in the settings is neither
- * worked out nor sent; the rules always are, and the proposals for the agenda have a switch of
- * their own. `updates` holds, by block, the day of the last change
- * to what this member sees in it; the figures have none, since they are today's.
+ * The blocks of `/transparencia` as the page gets them. A block the person does not read
+ * (PortalAccessInterface) is neither worked out nor sent. Whoever is not a member gets instead, in
+ * `membersOnly`, the names of what the board keeps for members, taken from the settings alone: never
+ * whether there is anything in it. The proposals for the agenda have a switch of their own.
+ * `updates` holds, by block, the day of the last change to what the person sees in it; the figures
+ * have none, since they are today's, and what is public of the rules and the grants neither, since
+ * theirs also moves with what only members read.
  */
 final readonly class PortalPage
 {
@@ -48,8 +54,15 @@ final readonly class PortalPage
 
     private const string PROPOSALS = 'proposals';
 
+    /** The two figures of «Socios en cifras», each with its audience, are drawn as one block */
+    private const string FIGURES = 'figures';
+
+    /** A block that sends nothing: no props and no day */
+    private const array NOTHING = [[], null];
+
     public function __construct(
         private PortalSettingsInterface $settings,
+        private PortalAccessInterface $access,
         private RuleBookReaderInterface $rules,
         private PortalAssembliesInterface $assemblies,
         private AssociationFactsInterface $association,
@@ -65,20 +78,12 @@ final readonly class PortalPage
     /**
      * @return array<string, mixed>
      */
-    public function props(Request $request): array
+    public function props(Request $request, PortalReader $reader): array
     {
-        $member = $request->user();
         $props = [];
         $updates = [];
 
-        $summaries = $this->rules->summaries();
-        $blocks = [
-            self::RULES => $this->rules($summaries),
-            ...$this->shownBlocks($request, $member),
-            self::PROPOSALS => $this->proposals($request, $summaries),
-        ];
-
-        foreach ($blocks as $name => [$ofBlock, $updatedOn]) {
+        foreach ($this->blocks($request, $reader) as $name => [$ofBlock, $updatedOn]) {
             $props = [...$props, ...$ofBlock];
 
             if ($updatedOn !== null) {
@@ -86,7 +91,11 @@ final readonly class PortalPage
             }
         }
 
-        return [...$props, 'updates' => $updates];
+        return [
+            ...$props,
+            'updates' => $updates,
+            ...($reader->isMember() ? [] : ['membersOnly' => $this->membersOnly($reader)]),
+        ];
     }
 
     /**
@@ -117,26 +126,64 @@ final readonly class PortalPage
     /**
      * @return array<string, array{array<string, mixed>, string|null}> props and day of the last change, by block
      */
-    private function shownBlocks(Request $request, ?Authenticatable $member): array
+    private function blocks(Request $request, PortalReader $reader): array
     {
-        $blocks = [];
+        $reads = fn (PortalBlock $block): bool => $this->access->reads($reader, $block);
+        $summaries = $this->summaries($reader);
 
-        foreach (PortalBlock::cases() as $block) {
-            $blocks[$block->value] = match (true) {
-                $block === PortalBlock::Requests => $this->requests($request, $this->settings->shows($block)),
-                ! $this->settings->shows($block) => [[], null],
-                $block === PortalBlock::Introduction => $this->introduction(),
-                $block === PortalBlock::Assembly => $this->assemblies(),
-                $block === PortalBlock::HeldAssemblies => $this->heldAssemblies(),
-                $block === PortalBlock::Association => $this->association(),
-                $block === PortalBlock::Board => $this->board($member),
-                $block === PortalBlock::Figures => $this->figures(),
-                $block === PortalBlock::Grants => $this->grants(),
-                $block === PortalBlock::Documents => $this->documents(),
-            };
+        return [
+            self::RULES => $this->rules($summaries),
+            PortalBlock::Introduction->value => $reads(PortalBlock::Introduction) ? $this->introduction() : self::NOTHING,
+            PortalBlock::Assembly->value => $reads(PortalBlock::Assembly) ? $this->assemblies() : self::NOTHING,
+            PortalBlock::HeldAssemblies->value => $reads(PortalBlock::HeldAssemblies) ? $this->heldAssemblies() : self::NOTHING,
+            PortalBlock::Association->value => $reads(PortalBlock::Association) ? $this->association() : self::NOTHING,
+            // An account with its email to verify looks as nobody, also at the profiles linked
+            PortalBlock::Board->value => $reads(PortalBlock::Board) ? $this->board($reader === PortalReader::Unverified ? null : $request->user()) : self::NOTHING,
+            self::FIGURES => $this->figures($reads(PortalBlock::MemberCount), $reads(PortalBlock::Fees)),
+            PortalBlock::Grants->value => $reads(PortalBlock::Grants) ? $this->grants($reader) : self::NOTHING,
+            PortalBlock::Documents->value => $reads(PortalBlock::Documents) ? $this->documents() : self::NOTHING,
+            // What a member sent stays theirs to read with the block hidden
+            PortalBlock::Requests->value => $reader->isMember() ? $this->requests($request, $reads(PortalBlock::Requests)) : self::NOTHING,
+            self::PROPOSALS => $reader->isMember() ? $this->proposals($request, $summaries) : self::NOTHING,
+        ];
+    }
+
+    /**
+     * «Solo para socios»: what members have besides, by name and in the page's order, and how this
+     * person gets in. The introduction is left out: it greets, it is not something to come in for.
+     *
+     * @return array{parts: list<string>, reader: string, url: string|null}
+     */
+    private function membersOnly(PortalReader $reader): array
+    {
+        $parts = array_filter(
+            PortalBlock::cases(),
+            fn (PortalBlock $block): bool => $block !== PortalBlock::Introduction && $this->settings->audienceOf($block) === PortalAudience::Members,
+        );
+
+        return [
+            'parts' => [...array_column($parts, 'value'), ...($this->settings->takesAgendaProposals() ? [self::PROPOSALS] : [])],
+            'reader' => $reader->value,
+            'url' => match ($reader) {
+                PortalReader::Visitor => route('transparency.sign-in', absolute: false),
+                PortalReader::Unverified => route('verification.notice', absolute: false),
+                default => null,
+            },
+        ];
+    }
+
+    /**
+     * @return list<RuleBookSummaryDTO>
+     */
+    private function summaries(PortalReader $reader): array
+    {
+        if ($reader->isMember()) {
+            return $this->rules->summaries();
         }
 
-        return $blocks;
+        $public = array_filter(RuleKind::cases(), fn (RuleKind $kind): bool => $this->access->reads($reader, PortalBlock::ofRules($kind)));
+
+        return $public === [] ? [] : $this->rules->publicSummaries(...$public);
     }
 
     /**
@@ -145,6 +192,10 @@ final readonly class PortalPage
      */
     private function rules(array $summaries): array
     {
+        if ($summaries === []) {
+            return self::NOTHING;
+        }
+
         return [
             [
                 'rules' => array_map(static fn (RuleBookSummaryDTO $summary): array => $summary->toArray(), $summaries),
@@ -209,9 +260,9 @@ final readonly class PortalPage
     /**
      * @return array{array<string, mixed>, string|null}
      */
-    private function board(?Authenticatable $member): array
+    private function board(?Authenticatable $viewer): array
     {
-        $entries = $this->board->current($member);
+        $entries = $this->board->current($viewer);
 
         return [
             ['board' => array_map(static fn (BoardEntryDTO $entry): array => $entry->toArray(), $entries)],
@@ -223,9 +274,9 @@ final readonly class PortalPage
     /**
      * @return array{array<string, mixed>, null}
      */
-    private function figures(): array
+    private function figures(bool $memberCount, bool $fees): array
     {
-        $figures = $this->figures->today();
+        $figures = $memberCount || $fees ? $this->figures->today($memberCount, $fees) : null;
 
         return [$figures instanceof MembershipFiguresDTO ? ['figures' => $figures->toArray()] : [], null];
     }
@@ -233,9 +284,9 @@ final readonly class PortalPage
     /**
      * @return array{array<string, mixed>, string|null}
      */
-    private function grants(): array
+    private function grants(PortalReader $reader): array
     {
-        $years = $this->grants->years();
+        $years = $reader->isMember() ? $this->grants->years() : $this->grants->publicYears();
 
         return [
             ['grants' => array_map(static fn (PortalGrantYearDTO $year): array => $year->toArray(), $years)],

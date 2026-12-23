@@ -4,26 +4,39 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Pages;
 
+use App\Application\Navigation\Services\MenuItemHrefResolverInterface;
+use App\Application\Navigation\Services\MenuServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\Navigation\Entities\MenuItem;
+use App\Domain\Navigation\Enums\MenuVisibility;
+use App\Domain\Navigation\Repositories\MenuItemRepositoryInterface;
+use App\Domain\Navigation\ValueObjects\MenuItemId;
 use App\Filament\Clusters\SettingsCluster;
 use App\Filament\Concerns\ChecksPermissions;
 use App\Filament\Concerns\HasKnowledgeGuideAction;
 use App\Filament\Concerns\SafeModuleNavigation;
 use App\Filament\Pages\Settings\LegalPagesSettings;
+use App\Filament\Resources\MenuItemResource;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Locked;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\LegalFactDTO;
@@ -31,18 +44,21 @@ use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\BoardPay;
+use Modules\Transparency\Domain\Enums\PortalAudience;
 use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileException;
 use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
 use Modules\Transparency\Filament\Support\VisibleTextRule;
+use Throwable;
 
 /**
  * «Sistema → Configuración → Transparencia»: the portal's settings, behind the module's own
- * permission (never `modules.configure`): which blocks of `/transparencia` are shown, whether
- * members may propose items for the agenda, its introduction and what is written about the association. Texts are plain, never HTML. What the
- * site's legal texts already say about the association is shown read-only, with where to change it.
+ * permission (never `modules.configure`): who sees each block of `/transparencia`, whether search
+ * engines may list what is public, whether members may propose items for the agenda, its introduction
+ * and what is written about the association. Texts are plain, never HTML. What the site's legal texts
+ * already say about the association is shown read-only, with where to change it.
  *
  * @property Schema $form
  */
@@ -63,6 +79,12 @@ final class TransparencySettings extends Page implements HasForms
     protected static ?string $slug = 'transparencia';
 
     protected string $view = 'filament.pages.simple-settings';
+
+    /** The route of the menu link the module's seeder adds; seeders are not loaded outside the console */
+    private const string PORTAL_ROUTE = 'transparency.index';
+
+    /** Box that has to be ticked to make the board public; never saved */
+    private const string BOARD_CONFIRMATION = 'board_names_go_public';
 
     /**
      * @var array<string, mixed>
@@ -114,15 +136,23 @@ final class TransparencySettings extends Page implements HasForms
                     ->danger()
                     ->visible(fn (): bool => $this->unreadable),
 
+                Callout::make(__('transparency::messages.settings.menu.heading'))
+                    ->description(fn (): string => $this->menuAdvice())
+                    ->warning()
+                    ->actions($this->menuActions())
+                    ->visible(fn (): bool => $this->hasPublicPart($this->loaded) && $this->noVisitorSeesTheLink()),
+
                 Section::make(__('transparency::messages.settings.sections.blocks'))
                     ->visible(fn (): bool => ! $this->unreadable)
                     ->description(__('transparency::messages.settings.sections.blocks_description'))
                     ->schema([
-                        ...array_map(static fn (PortalBlock $block): Toggle => Toggle::make($block->settingKey())
-                            ->label($block->label())
-                            ->helperText($block === PortalBlock::Requests ? (string) __('transparency::messages.settings.helpers.requests') : null), PortalBlock::cases()),
+                        ...array_map($this->audienceField(...), PortalBlock::cases()),
+                        Toggle::make(PortalSettingsDTO::SEARCH_ENGINES)
+                            ->label(__('transparency::messages.settings.fields.search_engines'))
+                            ->helperText(__('transparency::messages.settings.helpers.search_engines'))
+                            ->columnSpanFull(),
                     ])
-                    ->columns(['sm' => 2]),
+                    ->columns(['xl' => 2]),
 
                 Section::make(__('transparency::messages.settings.sections.proposals'))
                     ->visible(fn (): bool => ! $this->unreadable)
@@ -231,6 +261,8 @@ final class TransparencySettings extends Page implements HasForms
             return;
         }
 
+        $firstPublicPart = $changed && ! $this->hasPublicPart($this->loaded);
+
         // What was kept, so the form shows the texts as the portal will
         $this->load($settings);
 
@@ -239,6 +271,57 @@ final class TransparencySettings extends Page implements HasForms
             ? $notification->title(__('transparency::messages.settings.saved'))->success()
             : $notification->title(__('transparency::messages.settings.nothing_to_save'))->info();
         $notification->send();
+
+        if ($firstPublicPart && $this->hasPublicPart($this->loaded) && $this->noVisitorSeesTheLink()) {
+            Notification::make()
+                ->title(__('transparency::messages.settings.menu.heading'))
+                ->body($this->menuAdvice())
+                ->warning()
+                ->persistent()
+                ->actions($this->menuActions())
+                ->send();
+        }
+    }
+
+    /**
+     * Who sees a block, with only the audiences it admits. Making the board public also asks to
+     * tick a box: names of people go out to the internet.
+     */
+    private function audienceField(PortalBlock $block): ToggleButtons|Group
+    {
+        $audiences = array_filter(PortalAudience::cases(), $block->admits(...));
+        $helper = 'transparency::messages.settings.block_helpers.'.$block->value;
+        $field = ToggleButtons::make($block->settingKey())
+            ->label($block->label())
+            ->helperText(Lang::has($helper) ? (string) __($helper) : null)
+            ->options(array_combine(
+                array_column($audiences, 'value'),
+                array_map(static fn (PortalAudience $audience): string => $audience->label(), $audiences),
+            ))
+            ->colors([
+                PortalAudience::Hidden->value => 'gray',
+                PortalAudience::Members->value => 'primary',
+                PortalAudience::Public->value => 'info',
+            ])
+            // Pressing the chosen one again leaves none. A page opened before the block existed does
+            // not know it, and what it does not know it does not save
+            ->required(fn (): bool => array_key_exists($block->settingKey(), $this->loaded))
+            ->markAsRequired(false)
+            ->grouped();
+
+        if ($block !== PortalBlock::Board) {
+            return $field;
+        }
+
+        return Group::make([
+            $field->live(),
+            Checkbox::make(self::BOARD_CONFIRMATION)
+                ->label(__('transparency::messages.settings.fields.board_names'))
+                ->validationMessages(['accepted' => __('transparency::messages.settings.board_names_required')])
+                ->accepted()
+                ->visible(fn (Get $get): bool => PortalBlock::Board->audienceIn([PortalBlock::Board->settingKey() => $get(PortalBlock::Board->settingKey())]) === PortalAudience::Public
+                    && PortalBlock::Board->audienceIn($this->loaded) !== PortalAudience::Public),
+        ]);
     }
 
     /**
@@ -256,7 +339,93 @@ final class TransparencySettings extends Page implements HasForms
             $this->unreadable = true;
         }
 
-        $this->form->fill([...$this->loaded, ...$unsaved]);
+        $values = [...$this->loaded, ...$unsaved];
+
+        foreach (PortalBlock::cases() as $block) {
+            if (array_key_exists($block->settingKey(), $values)) {
+                $values[$block->settingKey()] = $block->audienceIn($values)->value;
+            }
+        }
+
+        $this->form->fill($values);
+    }
+
+    /**
+     * @param  array<string, bool|string|null>  $settings
+     */
+    private function hasPublicPart(array $settings): bool
+    {
+        return PortalSettingsDTO::fromSettings($settings)->public !== [];
+    }
+
+    /**
+     * Whether the site's menus lead to the portal and a visitor sees none of those links. It is only
+     * advice: a menu that cannot be read, or without a link to the portal, gives none.
+     */
+    private function noVisitorSeesTheLink(): bool
+    {
+        try {
+            $items = [];
+
+            foreach (app(MenuItemRepositoryInterface::class)->allActive() as $item) {
+                $items[$item->id()->value] = $item;
+            }
+
+            $links = array_filter($items, $this->leadsToThePortal(...));
+
+            return $links !== [] && ! array_any($links, fn (MenuItem $link): bool => $this->isSeenByAVisitor($link, $items));
+        } catch (Throwable $exception) {
+            Log::warning('Transparency settings: the menu could not be read', ['exception' => $exception::class]);
+
+            return false;
+        }
+    }
+
+    private function leadsToThePortal(MenuItem $item): bool
+    {
+        $address = rtrim((string) app(MenuItemHrefResolverInterface::class)->resolve($item), '/');
+
+        return in_array($address, [route(self::PORTAL_ROUTE), route(self::PORTAL_ROUTE, absolute: false)], true);
+    }
+
+    /**
+     * A link inside another is seen only with it.
+     *
+     * @param  array<string, MenuItem>  $active  by id
+     */
+    private function isSeenByAVisitor(MenuItem $link, array $active): bool
+    {
+        $visibility = $link->visibility();
+
+        if (! $visibility instanceof MenuVisibility || ! app(MenuServiceInterface::class)->userCanSeeItem(null, $visibility->value, $link->permissions())) {
+            return false;
+        }
+
+        $parentId = $link->parentId();
+
+        // Menus have two levels: a parent has none of its own
+        return ! $parentId instanceof MenuItemId
+            || (isset($active[$parentId->value]) && $this->isSeenByAVisitor($active[$parentId->value], []));
+    }
+
+    private function menuAdvice(): string
+    {
+        return (string) __(MenuItemResource::canAccess()
+            ? 'transparency::messages.settings.menu.description'
+            : 'transparency::messages.settings.menu.description_ask');
+    }
+
+    /**
+     * The way to the menu, only for whoever can open it. Decided here and not with `visible()`: a
+     * notification travels through the session, which does not keep it.
+     *
+     * @return list<Action>
+     */
+    private function menuActions(): array
+    {
+        return MenuItemResource::canAccess()
+            ? [Action::make('openTheMenu')->label(__('transparency::messages.settings.menu.open'))->url(MenuItemResource::getUrl())]
+            : [];
     }
 
     private function notifyUnreadable(): void
@@ -276,6 +445,7 @@ final class TransparencySettings extends Page implements HasForms
         $labels = [
             'introduction' => __('transparency::messages.settings.fields.introduction'),
             PortalSettingsDTO::TAKE_PROPOSALS => __('transparency::messages.settings.fields.take_proposals'),
+            PortalSettingsDTO::SEARCH_ENGINES => __('transparency::messages.settings.fields.search_engines'),
         ];
 
         foreach (PortalBlock::cases() as $block) {
