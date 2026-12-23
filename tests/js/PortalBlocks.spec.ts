@@ -145,6 +145,9 @@ describe('MembershipFigures', () => {
         ['Cuota familiar de socio', 'Socio familiar', true],
         ['Cuota ordinaria', 'Regular', true],
         ['Cuota C', 'C++', true],
+        ['Cuota C', 'C#', true],
+        ['Cuota C#', 'C#', false],
+        ['Cuota joven/estudiante', 'Estudiante', false],
         ['Cuota ordinaria', '...', true],
     ])('says who "%s" is for (%s) unless its name does', (label, memberType, said) => {
         const wrapper = mount(MembershipFigures, {

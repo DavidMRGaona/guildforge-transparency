@@ -38,9 +38,9 @@ Cambiar quién ve una parte no avisa a los socios.
 3. Pulsa **Guardar**.
 4. Si sale **El enlace del menú no lo ven los visitantes**, pulsa **Abrir el menú de la web**, edita el enlace **Transparencia** y pon su visibilidad en **Público**. Si no lo cambias, a las partes públicas solo se llega con su dirección.
 
-Quien no es socio lee las partes públicas en `/transparencia`. Al final, una frase le dice qué más pueden ver los socios, por ejemplo: "Los socios pueden ver también las asambleas, los documentos y otros apartados.". Nombra dos partes como mucho, de las que estén en **Solo socios**, y nunca dice lo que hay dentro ni si están vacías. Las ocultas no se mencionan.
+Quien no es socio lee las partes públicas en `/transparencia`. Al final, una frase le dice qué más pueden ver los socios, por ejemplo: "Los socios pueden ver también las asambleas, los documentos y otros apartados.". Nombra dos partes como mucho, de las que estén en **Solo socios**, y nunca dice lo que hay dentro ni si están vacías. Si recibís propuestas para el orden del día, cuentan como una parte más. Las ocultas y la **Presentación** no se mencionan.
 
-Junto a la frase, quien no ha iniciado sesión tiene el botón **Iniciar sesión**, y quien tiene pendiente verificar su correo, **Verificar mi correo**. Una cuenta que no es de socio lee la frase sin botón. Si ninguna parte es solo para socios, la frase no sale.
+Junto a la frase, quien no ha iniciado sesión tiene el botón **Iniciar sesión**, salvo que la web tenga desactivado el inicio de sesión, y quien tiene pendiente verificar su correo, **Verificar mi correo**. Una cuenta que no es de socio lee la frase sin botón. Si no hay ninguna parte que nombrar, la frase no sale.
 
 De los estatutos y las normas públicas lee el texto vigente, con su índice y su buscador. No ve las propuestas, las versiones anteriores ni la copia diligenciada. Sus artículos salen también en el buscador de la web.
 

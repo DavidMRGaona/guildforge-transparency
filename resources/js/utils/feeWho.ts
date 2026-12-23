@@ -1,9 +1,9 @@
 import { fold } from './highlight';
 
-/** Symbols stay, so "C++" is not taken for "C" */
+/** Punctuation parts words, but for the signs a name can end with: neither "C++" nor "C#" is "C" */
 function words(text: string): string[] {
     return fold(text)
-        .split(/[\s\p{P}]+/u)
+        .split(/(?:(?![#*&@%])[\s\p{P}])+/u)
         .filter((word) => word !== '');
 }
 

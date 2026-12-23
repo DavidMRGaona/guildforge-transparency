@@ -48,8 +48,8 @@ use Tests\Support\Modules\ModuleTestCase;
 
 /**
  * Each association chooses which parts of the portal anybody reads (transparency#62). Every block
- * against everybody who may ask for it: whoever is not a member gets the public blocks and the bare
- * names of the rest, and nothing tells what those hold.
+ * against everybody who may ask for it: whoever is not a member gets the public blocks and, of the
+ * rest, two bare names at most and whether there is more, and nothing tells what those hold.
  */
 final class PublicPartsTest extends ModuleTestCase
 {
@@ -158,6 +158,32 @@ final class PublicPartsTest extends ModuleTestCase
         }
         $this->assertSame($empty['membersOnly'], $full['membersOnly']);
         $this->assertSame(array_intersect_key($empty, array_flip(self::PROPS)), array_intersect_key($full, array_flip(self::PROPS)));
+    }
+
+    /**
+     * Each part alone for members, so its name is always the one told: it is the same with nothing in
+     * the portal and with something in every block.
+     */
+    public function test_the_name_of_a_part_never_depends_on_what_it_holds(): void
+    {
+        $settings = ['proposals' => $this->takingProposals($this->forMembersOnly())];
+
+        foreach (PortalBlock::cases() as $block) {
+            if ($block !== PortalBlock::Introduction) {
+                $settings[$block->value] = $this->forMembersOnly($block);
+            }
+        }
+
+        $empty = array_map($this->toldToAVisitor(...), $settings);
+        $this->fillThePortal();
+        $full = array_map($this->toldToAVisitor(...), $settings);
+
+        $this->assertSame($empty, $full);
+
+        foreach ($empty as $part => $told) {
+            $this->assertCount(1, $told['parts'], $part);
+            $this->assertFalse($told['more'], $part);
+        }
     }
 
     /**
@@ -519,13 +545,7 @@ final class PublicPartsTest extends ModuleTestCase
 
     public function test_taking_proposals_is_a_part_for_members_too(): void
     {
-        $settings = $this->forMembersOnly(PortalBlock::Fees);
-        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(
-            introduction: $settings->introduction,
-            hidden: $settings->hidden,
-            takesAgendaProposals: true,
-            public: $settings->public,
-        ));
+        app(PortalSettingsInterface::class)->save($this->takingProposals($this->forMembersOnly(PortalBlock::Fees)));
 
         $membersOnly = $this->props($this->get('/transparencia')->assertOk())['membersOnly'];
 
@@ -677,6 +697,18 @@ final class PublicPartsTest extends ModuleTestCase
         return (string) app(HandleInertiaRequests::class)->version(request());
     }
 
+    /**
+     * What a visitor is told of the parts for members, with these settings
+     *
+     * @return array{parts: list<string>, more: bool, reader: string, url: string|null}
+     */
+    private function toldToAVisitor(PortalSettingsDTO $settings): array
+    {
+        app(PortalSettingsInterface::class)->save($settings);
+
+        return $this->props($this->get('/transparencia')->assertOk())['membersOnly'];
+    }
+
     /** The settings with these parts for members, and the rest hidden or, those never hidden, public */
     private function forMembersOnly(PortalBlock ...$blocks): PortalSettingsDTO
     {
@@ -687,6 +719,16 @@ final class PublicPartsTest extends ModuleTestCase
             introduction: 'Hola',
             hidden: array_values(array_filter($rest, static fn (PortalBlock $block): bool => ! in_array($block, $public, true))),
             public: array_values(array_filter($rest, static fn (PortalBlock $block): bool => in_array($block, $public, true))),
+        );
+    }
+
+    private function takingProposals(PortalSettingsDTO $settings): PortalSettingsDTO
+    {
+        return new PortalSettingsDTO(
+            introduction: $settings->introduction,
+            hidden: $settings->hidden,
+            takesAgendaProposals: true,
+            public: $settings->public,
         );
     }
 
