@@ -860,6 +860,7 @@ return [
                 'intro' => '{1} La junta ha publicado esto para los socios:|[0,*] La junta ha publicado estas novedades para los socios:',
                 'more' => '{1} Y una más.|[2,*] Y :count más.',
                 'hint' => 'Lo tienes en el portal de transparencia. El correo no lleva ficheros.',
+                'open' => 'Ver en el portal',
             ],
         ],
         'assemblies' => [

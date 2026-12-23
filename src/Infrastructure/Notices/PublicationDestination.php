@@ -24,7 +24,7 @@ final readonly class PublicationDestination
 {
     private const string WARNINGS = 'transparency:notices:warned:';
 
-    /** Unread notices looked through for the row a new one joins, which is among the newest */
+    /** Unread notices looked through, from the newest, for the row a new one joins */
     private const int UNREAD = 100;
 
     public function __construct(
@@ -42,7 +42,8 @@ final readonly class PublicationDestination
 
     /**
      * In the bell, an unread notice of publications takes the next one: the row leads to what both
-     * share, as one notice of several documents does.
+     * share, type and year or just the type, as one notice of several documents does. One that led
+     * to the portal goes on doing it until it is read.
      *
      * @param  list<Publication>  $publications
      */
@@ -55,12 +56,18 @@ final readonly class PublicationDestination
                 return null;
             }
 
+            $unread = $this->bell->latest($person, self::UNREAD, onlyUnread: true);
             $row = array_find(
-                $this->bell->latest($person, self::UNREAD, onlyUnread: true),
+                $unread,
                 static fn (SiteNotificationItemDTO $row): bool => $row->category === TransparencyServiceProvider::MAIL_DOCUMENTS,
             );
 
-            return $row instanceof SiteNotificationItemDTO ? $this->shared($search, $row->url) : $search;
+            if ($row instanceof SiteNotificationItemDTO) {
+                return $this->searchOf($row->url)?->shared($search);
+            }
+
+            // There may be one further back, which the core finds and joins
+            return count($unread) < self::UNREAD ? $search : null;
         });
     }
 
@@ -75,18 +82,16 @@ final readonly class PublicationDestination
             : null;
     }
 
-    private function shared(DocumentSearchDTO $search, string $url): ?DocumentSearchDTO
+    /** What a stored address of the page looks for; null for any other address */
+    private function searchOf(string $url): ?DocumentSearchDTO
     {
         if (parse_url($url, PHP_URL_PATH) !== $this->page()) {
             return null;
         }
 
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-        $other = DocumentSearchDTO::fromQuery($query);
 
-        return $search->type !== null && $search->type === $other->type
-            ? DocumentSearchDTO::filtered($search->type, $search->year === $other->year ? $search->year : null)
-            : null;
+        return DocumentSearchDTO::fromQuery($query);
     }
 
     /**

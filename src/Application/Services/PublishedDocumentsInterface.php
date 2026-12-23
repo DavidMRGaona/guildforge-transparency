@@ -31,8 +31,8 @@ interface PublishedDocumentsInterface
     public function search(DocumentSearchDTO $search): DocumentPageDTO;
 
     /**
-     * How the page of the documents shows these: by their type, and by the year too when it is only
-     * one. Null when the portal does as well: it lists every document, they are of several types or
+     * How the page of the documents shows these: by their type, by the year too when they share it,
+     * and the page they are on when it is the same one (spread over several, the first). Null when the portal does as well: it lists every document, they are of several types or
      * none of them is published now.
      *
      * @param  list<string>  $ids

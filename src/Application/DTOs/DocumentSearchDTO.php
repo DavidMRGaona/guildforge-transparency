@@ -43,10 +43,21 @@ final readonly class DocumentSearchDTO
         );
     }
 
-    /** Only filtered, from the first page */
-    public static function filtered(string $type, ?int $year): self
+    public static function filtered(string $type, ?int $year, int $page = 1): self
     {
-        return new self('', $type, $year, 1);
+        return new self('', $type, $year, max(1, $page));
+    }
+
+    /** What finds the documents of both, as far as their filters say; null with nothing in common */
+    public function shared(self $other): ?self
+    {
+        if ($this->type === null || $this->type !== $other->type) {
+            return null;
+        }
+
+        return $this->year === $other->year
+            ? self::filtered($this->type, $this->year, $this->page === $other->page ? $this->page : 1)
+            : self::filtered($this->type, null);
     }
 
     /**

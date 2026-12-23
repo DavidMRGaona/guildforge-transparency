@@ -108,7 +108,7 @@ final class PublicationsNotification extends MemberNotification implements HasMa
 
         return $mail
             ->line(__('transparency::messages.notices.publications.mail.hint'))
-            ->action(__('transparency::messages.notices.open'), url($this->destination()->of($this->readable())));
+            ->action(__('transparency::messages.notices.publications.mail.open'), url($this->destination()->of($this->readable())));
     }
 
     public function toSiteNotification(object $notifiable): ?SiteNotificationDTO

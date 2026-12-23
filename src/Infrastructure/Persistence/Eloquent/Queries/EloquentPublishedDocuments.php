@@ -75,15 +75,7 @@ final readonly class EloquentPublishedDocuments implements PublishedDocumentsInt
         $type = array_find($types, static fn (DocumentTypeCountDTO $count): bool => $count->type->key === $search->type)?->type;
         $year = in_array($search->year, $years, true) ? $search->year : null;
 
-        $found = $this->published();
-
-        if ($type instanceof DocumentTypeDTO) {
-            $this->ofType($found, $type);
-        }
-
-        if ($year !== null) {
-            $found->whereRaw(self::YEAR.' = ?', [$year]);
-        }
+        $found = $this->filtered($type, $year);
 
         if ($search->text !== '') {
             $found->whereKey($this->matching($found->clone(), $search->text));
@@ -92,7 +84,7 @@ final readonly class EloquentPublishedDocuments implements PublishedDocumentsInt
         $total = $found->count();
         $pages = max(1, (int) ceil($total / PortalDocumentsRules::PER_PAGE));
         $page = min($search->page, $pages);
-        $shown = $this->newestFirst($found->orderByRaw(self::YEAR.' desc'))->forPage($page, PortalDocumentsRules::PER_PAGE)->get();
+        $shown = $this->inPageOrder($found)->forPage($page, PortalDocumentsRules::PER_PAGE)->get();
 
         return new DocumentPageDTO($total, $page, $pages, $this->byYear($shown), $types, $years, $search->text, $type?->key, $year);
     }
@@ -104,11 +96,20 @@ final readonly class EloquentPublishedDocuments implements PublishedDocumentsInt
         }
 
         $documents = $this->published()->whereKey($ids)->get(['id', 'type', 'document_date', 'fiscal_year']);
-        $types = array_values(array_unique($documents->map(fn (TransparencyDocumentModel $document): string => $this->types->of($document->type)->key)->all()));
+        $types = $documents->map(fn (TransparencyDocumentModel $document): DocumentTypeDTO => $this->types->of($document->type))->keyBy('key');
+        $type = $types->first();
 
-        return count($types) === 1
-            ? DocumentSearchDTO::filtered($types[0], $documents->count() === 1 ? $this->yearOf($documents->sole()) : null)
-            : null;
+        if (! $type instanceof DocumentTypeDTO || $types->count() > 1) {
+            return null;
+        }
+
+        $years = array_unique($documents->map($this->yearOf(...))->all());
+        $year = count($years) === 1 ? array_first($years) : null;
+        // As the page cuts them: one may be far from the first one
+        $places = $this->inPageOrder($this->filtered($type, $year))->toBase()->pluck('id')->intersect($documents->modelKeys())->keys();
+        $pages = $places->map(static fn (int $place): int => intdiv($place, PortalDocumentsRules::PER_PAGE) + 1)->unique();
+
+        return DocumentSearchDTO::filtered($type->key, $year, $pages->count() === 1 ? $pages->sole() : 1);
     }
 
     public function find(string $id): ?DownloadableDocumentDTO
@@ -131,6 +132,33 @@ final readonly class EloquentPublishedDocuments implements PublishedDocumentsInt
     private function published(): Builder
     {
         return TransparencyDocumentModel::query()->where('status', DocumentStatus::Published->value);
+    }
+
+    /**
+     * @return Builder<TransparencyDocumentModel>
+     */
+    private function filtered(?DocumentTypeDTO $type, ?int $year): Builder
+    {
+        $documents = $this->published();
+
+        if ($type instanceof DocumentTypeDTO) {
+            $this->ofType($documents, $type);
+        }
+
+        if ($year !== null) {
+            $documents->whereRaw(self::YEAR.' = ?', [$year]);
+        }
+
+        return $documents;
+    }
+
+    /**
+     * @param  Builder<TransparencyDocumentModel>  $documents
+     * @return Builder<TransparencyDocumentModel>
+     */
+    private function inPageOrder(Builder $documents): Builder
+    {
+        return $this->newestFirst($documents->orderByRaw(self::YEAR.' desc'));
     }
 
     /**

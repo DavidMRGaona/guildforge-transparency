@@ -13,6 +13,9 @@ use App\Application\SiteNotifications\SiteNotificationIcons;
 use App\Domain\Authorization\Exceptions\AssociationMembersUnavailableException;
 use App\Domain\Impersonation\Enums\ImpersonationMode;
 use App\Domain\Mail\Enums\MailDelivery;
+use App\Domain\SiteNotifications\Repositories\SiteNotificationRepositoryInterface;
+use App\Domain\SiteNotifications\ValueObjects\SiteNotice;
+use App\Domain\ValueObjects\UserId;
 use App\Infrastructure\Impersonation\ImpersonationContext;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
@@ -245,9 +248,61 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $minutes = ['type' => 'minutes', 'document_date' => '2016-05-01'];
 
         yield 'of the same type' => [[$minutes, [...$minutes, 'document_date' => '2015-05-01']], false, '/transparencia/documentos?tipo=minutes'];
+        yield 'of the same type and year' => [[$minutes, [...$minutes, 'document_date' => '2016-02-01']], false, '/transparencia/documentos?tipo=minutes&anio=2016'];
         yield 'of several types' => [[$minutes, ['type' => 'notices']], false, '/transparencia'];
         yield 'with rules' => [[$minutes], true, '/transparencia'];
         yield 'only rules' => [[], true, '/transparencia'];
+    }
+
+    /** More of the same type and year than fit in a page, all newer than the one told */
+    public function test_one_that_is_not_on_the_first_page_leads_to_its_own(): void
+    {
+        $this->wantsMail(true);
+        $this->publishedMinutes(25, '2016-09-01');
+        $this->publishDocument(['title' => 'Acta de mayo', 'type' => 'minutes', 'document_date' => '2016-05-01']);
+        $this->after(10);
+
+        $destination = '/transparencia/documentos?tipo=minutes&anio=2016&pagina=2';
+        $this->assertSame([$destination], $this->bellUrls());
+        $this->assertStringContainsString('Ver en el portal', (string) $this->mails()[0]->getHtmlBody());
+        $this->assertStringContainsString('href="'.e(url($destination)).'"', (string) $this->mails()[0]->getHtmlBody());
+        $this->actingAs($this->member)->get($destination)->assertInertia(fn (Assert $page): Assert => $page
+            ->where('documents.page', 2)
+            ->where('documents.years.0.documents.5.title', 'Acta de mayo'));
+    }
+
+    public function test_several_spread_over_the_pages_lead_to_the_first(): void
+    {
+        $this->publishedMinutes(25, '2016-09-01');
+        $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-12-01']);
+        $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-05-01']);
+        $this->after(10);
+
+        $this->assertSame(['/transparencia/documentos?tipo=minutes&anio=2016'], $this->bellUrls());
+    }
+
+    public function test_one_of_an_unknown_type_leads_to_the_other_documents(): void
+    {
+        $this->archive(10);
+        $this->publishDocument(['title' => 'Huérfano', 'type' => 'own_gone', 'document_date' => '2016-05-01']);
+        $this->after(10);
+
+        [$destination] = $this->bellUrls();
+        $this->assertSame('/transparencia/documentos?tipo=other&anio=2016', $destination);
+        $this->actingAs($this->member)->get($destination)
+            ->assertInertia(fn (Assert $page): Assert => $page->where('documents.years.0.documents.0.title', 'Huérfano'));
+    }
+
+    public function test_with_the_block_hidden_after_it_was_told_the_notice_opens_the_portal(): void
+    {
+        $this->archive(10);
+        $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-05-01']);
+        $this->after(10);
+        config(['modules.settings.transparency.show_documents' => false]);
+
+        $this->actingAs($this->member)->followingRedirects()->get('/avisos/'.$this->bell()[0]->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page->component('Transparency/Index', false));
     }
 
     public function test_one_taken_down_meanwhile_does_not_count_for_the_destination(): void
@@ -300,6 +355,35 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $this->after(10);
 
         $this->assertSame(['/transparencia'], $this->bellUrls());
+    }
+
+    /** The core still joins them, so the row could not say what only the newest one is about */
+    #[TestWith([99, '/transparencia/documentos?tipo=notices&anio=2016'])]
+    #[TestWith([100, '/transparencia'])]
+    public function test_a_row_that_may_be_beyond_the_ones_looked_through_leads_to_the_portal(int $newer, string $destination): void
+    {
+        $this->archive(10);
+
+        for ($i = 0; $i < $newer; $i++) {
+            app(SiteNotificationRepositoryInterface::class)->deliver(UserId::fromString($this->member->id), new SiteNotice('core.site-news', 'Una novedad', '/eventos'));
+        }
+
+        $this->publishDocument(['type' => 'notices', 'document_date' => '2016-05-01']);
+        $this->after(10);
+
+        $this->assertSame($destination, $this->bellUrls()[0]);
+    }
+
+    public function test_the_bell_that_cannot_be_read_costs_no_notice(): void
+    {
+        $this->archive(10);
+        $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-05-01']);
+        $bell = Mockery::mock(SiteNotificationServiceInterface::class);
+        $bell->shouldReceive('latest')->andThrow(new RuntimeException('No bell'));
+        $this->app->instance(SiteNotificationServiceInterface::class, $bell);
+        $this->after(10);
+
+        $this->assertDatabaseHas('site_notifications', ['user_id' => $this->member->id, 'url' => '/transparencia']);
     }
 
     public function test_a_destination_that_cannot_be_worked_out_is_the_portal_and_costs_no_notice(): void
@@ -927,6 +1011,13 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
     {
         for ($i = 0; $i < $howMany; $i++) {
             $this->document(['type' => DocumentType::Other->value, 'document_date' => '2026-12-01']);
+        }
+    }
+
+    private function publishedMinutes(int $howMany, string $date): void
+    {
+        for ($i = 0; $i < $howMany; $i++) {
+            $this->document(['type' => 'minutes', 'document_date' => $date]);
         }
     }
 
