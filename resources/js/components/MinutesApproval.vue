@@ -19,8 +19,9 @@ const label = computed(() =>
 </script>
 
 <template>
+    <!-- Not `rounded-full`: the same on one line, and still a neat corner when it takes two -->
     <span
-        class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium text-base-primary"
+        class="inline-flex rounded-xl px-2 py-0.5 text-xs font-medium text-base-primary"
         :class="approval.status === 'approved' ? 'bg-success-bg' : 'bg-warning-bg'"
         >{{ label }}</span
     >

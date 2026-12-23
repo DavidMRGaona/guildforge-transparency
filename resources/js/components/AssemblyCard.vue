@@ -10,8 +10,8 @@ import type { AssemblyBasics } from '../types/transparency';
  * One assembly, coming or held: its title, a box with when and where it is, what the slot adds (the
  * calendar or the minutes) and its notice, and its agenda. The box goes before the agenda, and
  * beside it from `lg` on; without an agenda it takes the whole width instead of staying alone on
- * the right. The page is always read, and the focus moves, in that order. Every text is drawn as
- * text.
+ * the right. The page is always read, and the focus moves, in that order. It is named by its title
+ * and its date, since most share the title. Every text is drawn as text.
  */
 const props = withDefaults(
     defineProps<{
@@ -29,6 +29,7 @@ const props = withDefaults(
 const { t, locale } = useI18n();
 
 const titleId = computed(() => `transparency-assembly-${props.assembly.id}`);
+const whenId = computed(() => `${titleId.value}-when`);
 const titleTag = computed(() => `h${props.level}`);
 const partTag = computed(() => `h${props.level + 1}`);
 const hasAgenda = computed(() => props.assembly.agenda.length > 0);
@@ -38,7 +39,7 @@ const noticeClasses = buttonClasses({ variant: 'outline', block: true });
 
 <template>
     <article
-        :aria-labelledby="titleId"
+        :aria-labelledby="`${titleId} ${whenId}`"
         :class="{
             'lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-8':
                 hasAgenda,
@@ -68,7 +69,7 @@ const noticeClasses = buttonClasses({ variant: 'outline', block: true });
                         {{ t('transparency.assembly.when') }}
                     </dt>
                     <dd class="mt-0.5 text-base-primary first-letter:uppercase">
-                        <time :datetime="at" data-testid="transparency-assembly-when">
+                        <time :id="whenId" :datetime="at" data-testid="transparency-assembly-when">
                             {{ formatAssemblyDate(at, locale) }}
                         </time>
                     </dd>

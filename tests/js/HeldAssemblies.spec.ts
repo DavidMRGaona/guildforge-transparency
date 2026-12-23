@@ -195,15 +195,29 @@ describe('HeldAssemblies', () => {
         );
     });
 
-    it('names each assembly by its own title, so they are told apart', () => {
+    it('names each assembly by its title and its date, so two of a kind are told apart', () => {
         const wrapper = mountWith(assembly('a'), [
-            { year: 2026, assemblies: [assembly('b'), assembly('c')] },
+            {
+                year: 2026,
+                assemblies: [
+                    assembly('b', { heldAt: '2026-11-10T19:00:00+01:00' }),
+                    assembly('c', { heldAt: '2026-06-20T18:00:00+02:00' }),
+                ],
+            },
         ]);
 
-        const articles = wrapper.findAll('article');
-        const ids = articles.map((article) => article.attributes('aria-labelledby'));
-        expect(new Set(ids).size).toBe(3);
-        expect(articles.map((article) => article.get('h3, h4').attributes('id'))).toEqual(ids);
+        // What a screen reader says: the texts the name points to, in order
+        const names = wrapper.findAll('article').map((article) =>
+            (article.attributes('aria-labelledby') ?? '')
+                .split(' ')
+                .map((id) => article.get(`#${id}`).text())
+                .join(' ')
+        );
+        expect(names).toEqual([
+            'Asamblea general ordinaria miércoles, 20 de enero de 2027, 19:00',
+            'Asamblea general ordinaria martes, 10 de noviembre de 2026, 19:00',
+            'Asamblea general ordinaria sábado, 20 de junio de 2026, 18:00',
+        ]);
     });
 
     it('gives the earlier ones the same box, with a line between those of a year', () => {
