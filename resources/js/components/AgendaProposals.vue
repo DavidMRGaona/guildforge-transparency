@@ -80,14 +80,15 @@ const tooLong = computed(
         codePoints(form.reason) > (kept.value?.reason ?? 0)
 );
 
-function details(proposal: AgendaProposal): string {
+/** The day it was sent and, when it is told, the assembly it was for */
+function sentWords(proposal: AgendaProposal): string {
     const date = formatCalendarDay(proposal.createdOn, locale.value);
 
     if (proposal.assembly === null) {
         return t(
             proposal.forComing
                 ? 'transparency.proposals.sentForComing'
-                : 'transparency.proposals.sentOn',
+                : 'transparency.lists.sentOn',
             { date }
         );
     }
@@ -109,7 +110,13 @@ const items = computed<SentItem[]>(() =>
         id: proposal.id,
         title: proposal.point,
         text: proposal.reason,
-        details: details(proposal),
+        sent: sentWords(proposal),
+        answered:
+            proposal.answeredOn === null
+                ? null
+                : t('transparency.lists.answeredOn', {
+                      date: formatCalendarDay(proposal.answeredOn, locale.value),
+                  }),
         status: t(`transparency.proposals.statuses.${proposal.status}`),
         tone: tones[proposal.status],
         response: proposal.response,

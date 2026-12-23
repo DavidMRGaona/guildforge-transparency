@@ -6,6 +6,7 @@ import BoardForm from './BoardForm.vue';
 import CountedField from './CountedField.vue';
 import OwnList from './OwnList.vue';
 import PortalSection from './PortalSection.vue';
+import { formatCalendarDay } from '../utils/calendarDay';
 import { codePoints } from '../utils/codePoints';
 import { lastKnown } from '../utils/lastKnown';
 import type {
@@ -32,7 +33,7 @@ const props = defineProps<{
     updatedOn?: string;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const taken = computed(() => props.limits !== undefined && props.url !== undefined);
 const open = ref(false);
@@ -56,7 +57,15 @@ const items = computed<SentItem[]>(() =>
         id: request.id,
         title: request.document,
         text: request.purpose,
-        details: request.createdOn,
+        sent: t('transparency.lists.sentOn', {
+            date: formatCalendarDay(request.createdOn, locale.value),
+        }),
+        answered:
+            request.answeredOn === null
+                ? null
+                : t('transparency.lists.answeredOn', {
+                      date: formatCalendarDay(request.answeredOn, locale.value),
+                  }),
         status: t(`transparency.requests.statuses.${request.status}`),
         tone: tones[request.status],
         response: request.response,

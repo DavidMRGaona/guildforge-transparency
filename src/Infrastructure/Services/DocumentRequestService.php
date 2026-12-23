@@ -107,9 +107,8 @@ final readonly class DocumentRequestService implements DocumentRequestServiceInt
                 purpose: $request->details(),
                 status: $request->status->value,
                 response: $request->response,
-                createdAt: $this->timezone->iso($request->created_at) ?? '',
-                createdOn: $request->created_at === null ? '' : $this->timezone->format($request->created_at, 'd/m/Y'),
-                closedAt: $this->timezone->iso($request->closed_at),
+                createdOn: $request->created_at === null ? '' : $this->timezone->format($request->created_at, 'Y-m-d'),
+                answeredOn: $request->closed_at === null ? null : $this->timezone->format($request->closed_at, 'Y-m-d'),
             ),
         );
     }

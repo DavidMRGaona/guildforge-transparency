@@ -151,6 +151,23 @@ final class OwnListsTest extends ModuleTestCase
     }
 
     /**
+     * Days of the display zone, whatever the one instants are stored in
+     */
+    #[DataProvider('lists')]
+    public function test_each_one_says_the_day_it_was_sent_and_the_one_it_was_answered(string $prop, string $parameter, string $block): void
+    {
+        $this->own($prop, 'Pendiente', '2027-01-31 23:30:00');
+        // Past midnight for the site, still the day before in UTC
+        $this->own($prop, 'Respondida', '2027-02-01 22:30:00', answered: '2027-02-12 23:30:00');
+
+        $this->portal()->assertInertia(fn (Assert $page): Assert => $page
+            ->where("{$prop}.items.0.createdOn", '2027-02-01')
+            ->where("{$prop}.items.0.answeredOn", null)
+            ->where("{$prop}.items.1.createdOn", '2027-02-01')
+            ->where("{$prop}.items.1.answeredOn", '2027-02-13'));
+    }
+
+    /**
      * Turning a page brings its list and nothing else: no other block is worked out for it
      */
     #[DataProvider('lists')]

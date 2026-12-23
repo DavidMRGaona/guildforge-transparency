@@ -89,8 +89,10 @@ export interface SentItem {
     title: string;
     /** Null when there is nothing more than the title */
     text: string | null;
-    /** Day it was sent and whatever goes with it */
-    details: string;
+    /** The day it was sent, in words, and whatever goes with it */
+    sent: string;
+    /** The day the board answered, in words; null while it is pending */
+    answered: string | null;
     status: string;
     tone: 'waiting' | 'yes' | 'no';
     response: string | null;
@@ -108,10 +110,10 @@ export interface DocumentRequest {
     status: DocumentRequestStatus;
     /** The board's written answer, plain text */
     response: string | null;
-    createdAt: string;
-    /** Day it was asked, as the server writes it in the site's display zone */
+    /** Day it was sent, `YYYY-MM-DD` */
     createdOn: string;
-    closedAt: string | null;
+    /** Day the board answered, `YYYY-MM-DD`; null while it is pending */
+    answeredOn: string | null;
 }
 
 export interface DocumentRequestLimits {
@@ -135,6 +137,8 @@ export interface AgendaProposal {
     forComing: boolean;
     /** Day it was sent, `YYYY-MM-DD` */
     createdOn: string;
+    /** Day the board answered, `YYYY-MM-DD`; null while it is pending */
+    answeredOn: string | null;
 }
 
 export interface AgendaProposalLimits {

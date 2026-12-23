@@ -26,6 +26,7 @@ const proposal: AgendaProposal = {
     assembly: null,
     forComing: true,
     createdOn: '2027-02-15',
+    answeredOn: null,
 };
 
 function page(items: AgendaProposal[]): OwnListPage<AgendaProposal> {
@@ -92,6 +93,7 @@ describe('AgendaProposals', () => {
                         id: 'b',
                         status: 'accepted',
                         response: 'La <i>llevaremos</i>.',
+                        answeredOn: '2027-02-20',
                         assembly: {
                             name: 'asamblea general ordinaria',
                             day: '2027-03-01',
@@ -119,6 +121,10 @@ describe('AgendaProposals', () => {
         expect(items[1]?.text()).toContain(
             'Enviada el 15 de febrero de 2027 para la asamblea general ordinaria del 1 de marzo de 2027'
         );
+        // Which assembly it was for stays with the day it was sent, not with the one of the answer
+        expect(items[1]?.get('[data-testid="transparency-proposal-answered"]').text()).toBe(
+            'Respondida el 20 de febrero de 2027'
+        );
         expect(items[1]?.get('[data-testid="transparency-proposal-status"]').text()).toBe(
             'Aceptada'
         );
@@ -135,7 +141,7 @@ describe('AgendaProposals', () => {
                     proposals: page([{ ...proposal, forComing: false, ...overrides }]),
                 },
             })
-                .get('[data-testid="transparency-proposal-details"]')
+                .get('[data-testid="transparency-proposal-sent"]')
                 .text();
 
         expect(

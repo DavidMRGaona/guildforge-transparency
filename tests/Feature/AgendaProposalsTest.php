@@ -134,6 +134,7 @@ final class AgendaProposalsTest extends ModuleTestCase
                 'assembly' => null,
                 'forComing' => true,
                 'createdOn' => '2027-02-15',
+                'answeredOn' => null,
             ])
             ->where('proposalUrl', self::URL)
             ->where('proposalLimits', ['point' => 300, 'reason' => 1000])

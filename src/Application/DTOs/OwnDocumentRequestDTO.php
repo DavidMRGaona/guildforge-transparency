@@ -17,9 +17,10 @@ final readonly class OwnDocumentRequestDTO
         public ?string $purpose,
         public string $status,
         public ?string $response,
-        public string $createdAt,
+        /** Display-zone day, `Y-m-d` */
         public string $createdOn,
-        public ?string $closedAt,
+        /** Display-zone day the board answered, `Y-m-d`; null while it is pending */
+        public ?string $answeredOn,
     ) {}
 
     /**
@@ -33,9 +34,8 @@ final readonly class OwnDocumentRequestDTO
             'purpose' => $this->purpose,
             'status' => $this->status,
             'response' => $this->response,
-            'createdAt' => $this->createdAt,
             'createdOn' => $this->createdOn,
-            'closedAt' => $this->closedAt,
+            'answeredOn' => $this->answeredOn,
         ];
     }
 }

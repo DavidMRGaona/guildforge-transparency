@@ -132,7 +132,7 @@ Con **Preguntar a la junta**, un socio pide un documento que no está publicado 
 
 Las suyas salen en **Tus solicitudes**, que no aparece mientras no haya hecho ninguna:
 
-- Cada una es una fila con lo que pidió, la fecha y su estado. Al pulsarla se abren los detalles y la respuesta. La primera sale abierta si ya tiene respuesta.
+- Cada una es una fila con lo que pidió, el día en que la envió, el día en que se le respondió si ya tiene respuesta, y su estado. Al pulsarla se abren los detalles y la respuesta. La primera sale abierta si ya tiene respuesta.
 - Primero van las pendientes, de la última enviada a la primera, y después las respondidas, de la última respuesta a la primera. Así, una solicitud antigua que se contesta hoy sale en la primera página, que es a la que lleva el aviso.
 - Se ven todas, de cinco en cinco. El servidor corta las páginas: `/transparencia?solicitudes=2` da la segunda, y una que no existe lleva a la última. Al enviar una nueva se vuelve a la primera.
 - Al pasar de página, el navegador pide solo esa lista y el servidor no calcula nada más del portal. Lo escrito en un formulario abierto se conserva, salvo que la sesión haya caducado: entonces se va a la página para iniciarla.

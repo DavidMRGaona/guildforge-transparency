@@ -197,6 +197,7 @@ final readonly class AgendaProposalService implements AgendaProposalServiceInter
             assembly: $assembly instanceof AssemblyModel ? $this->named($assembly, $proposal->isAssemblyCalledOff()) : null,
             forComing: $shown && ! $assembly instanceof AssemblyModel,
             createdOn: $proposal->created_at === null ? '' : $this->timezone->format($proposal->created_at, 'Y-m-d'),
+            answeredOn: $proposal->closed_at === null ? null : $this->timezone->format($proposal->closed_at, 'Y-m-d'),
         );
     }
 

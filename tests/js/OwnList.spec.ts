@@ -40,9 +40,8 @@ function request(id: number, { title, text = null, response = null }: Sent): Doc
         purpose: text,
         status: response === null ? 'pending' : 'granted',
         response,
-        createdAt: '2027-02-15T10:00:00+01:00',
-        createdOn: '15/02/2027',
-        closedAt: null,
+        createdOn: '2027-02-15',
+        answeredOn: response === null ? null : '2027-03-01',
     };
 }
 
@@ -56,6 +55,7 @@ function proposal(id: number, { title, text = null, response = null }: Sent): Ag
         assembly: null,
         forComing: false,
         createdOn: '2027-02-15',
+        answeredOn: response === null ? null : '2027-03-01',
     };
 }
 
@@ -67,7 +67,6 @@ const lists = [
         row: 'transparency-request',
         section: 'transparency-requests',
         heading: 'Tus solicitudes',
-        date: '15/02/2027',
         pagesName: 'Páginas de tus solicitudes',
         taken: { requestLimits: { document: 200, purpose: 1000 }, requestUrl: '/s' },
         make: request,
@@ -79,7 +78,6 @@ const lists = [
         row: 'transparency-proposal',
         section: 'transparency-proposals',
         heading: 'Tus propuestas',
-        date: '15 de febrero de 2027',
         pagesName: 'Páginas de tus propuestas',
         taken: { proposalLimits: { point: 300, reason: 1000 }, proposalUrl: '/p' },
         make: proposal,
@@ -130,11 +128,26 @@ describe.each(lists)('The list of own $what', (its) => {
         expect(folded[0]?.element.firstElementChild?.tagName).toBe('SUMMARY');
         const closed = folded[1]?.get('summary').text().replace(/\s+/g, ' ');
         expect(closed).toContain('Respondida');
-        expect(closed).toContain(its.date);
+        expect(closed).toContain('Enviada el 15 de febrero de 2027');
         expect(closed).not.toContain('Aquí la tienes.');
         expect(folded[1]?.get(`[data-testid="${its.row}-response"]`).text()).toContain(
             'Aquí la tienes.'
         );
+    });
+
+    it('says in words the day it was sent and, once answered, the one of the answer', () => {
+        const wrapper = shown([{ title: 'Pendiente' }, { title: 'Respondida', response: 'Sí.' }]);
+        const day = (row: number, which: 'sent' | 'answered'): string | undefined => {
+            const found = rows(wrapper)[row]?.find(`[data-testid="${its.row}-${which}"]`);
+
+            return found?.exists() ? found.text() : undefined;
+        };
+
+        // The same words in both lists; how it was answered is what the mark says
+        expect(day(0, 'sent')).toBe('Enviada el 15 de febrero de 2027');
+        expect(day(0, 'answered')).toBeUndefined();
+        expect(day(1, 'sent')).toBe('Enviada el 15 de febrero de 2027');
+        expect(day(1, 'answered')).toBe('Respondida el 1 de marzo de 2027');
     });
 
     it('opens the first one only when it is answered and on the first page', () => {
@@ -153,7 +166,7 @@ describe.each(lists)('The list of own $what', (its) => {
         const title = 'Título larguísimo '.repeat(11).trim();
         const wrapper = shown([{ title, text: 'Detalles' }]);
 
-        const heading = rows(wrapper)[0]?.get(`[data-testid="${its.row}-title"]`);
+        const heading = rows(wrapper)[0]?.get(`[data-testid="${its.row}-title"] > span`);
         expect(heading?.text()).toBe(title);
         // Never cut and then undone when open: the core's `line-clamp-2` would win
         expect(heading?.classes()).toContain('group-not-open:line-clamp-2');
@@ -366,8 +379,8 @@ describe('A request with nothing more than its title', () => {
         // Not even `open="false"`, which the styles of something open would match
         expect(row.find('[open]').exists()).toBe(false);
         expect(row.text()).toContain('Pendiente');
-        expect(row.get('[data-testid="transparency-request-title"]').classes()).not.toContain(
-            'group-not-open:line-clamp-2'
-        );
+        expect(
+            row.get('[data-testid="transparency-request-title"] > span').classes()
+        ).not.toContain('group-not-open:line-clamp-2');
     });
 });

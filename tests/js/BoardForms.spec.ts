@@ -248,6 +248,7 @@ describe('Transparency/Index', () => {
                             assembly: null,
                             forComing: true,
                             createdOn: '2027-02-15',
+                            answeredOn: null,
                         },
                     ],
                 },

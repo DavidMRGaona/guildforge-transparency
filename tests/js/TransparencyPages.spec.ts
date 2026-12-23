@@ -123,9 +123,8 @@ describe('Transparency/Index requests to the board', () => {
                             purpose: 'Leerla',
                             status: 'granted',
                             response: 'Publicada en <i>documentos</i>.',
-                            createdAt: '2026-12-01T10:00:00+00:00',
-                            createdOn: '01/12/2026',
-                            closedAt: '2026-12-02T10:00:00+00:00',
+                            createdOn: '2026-12-01',
+                            answeredOn: '2026-12-02',
                         },
                         {
                             id: 'b',
@@ -133,9 +132,8 @@ describe('Transparency/Index requests to the board', () => {
                             purpose: 'Revisarlas',
                             status: 'pending',
                             response: null,
-                            createdAt: '2026-12-03T10:00:00+00:00',
-                            createdOn: '03/12/2026',
-                            closedAt: null,
+                            createdOn: '2026-12-03',
+                            answeredOn: null,
                         },
                     ],
                 },
@@ -232,9 +230,8 @@ describe('Transparency/Index requests to the board', () => {
                             purpose: null,
                             status: 'pending',
                             response: null,
-                            createdAt: '2026-12-01T10:00:00+00:00',
-                            createdOn: '01/12/2026',
-                            closedAt: null,
+                            createdOn: '2026-12-01',
+                            answeredOn: null,
                         },
                     ],
                 },
@@ -244,7 +241,7 @@ describe('Transparency/Index requests to the board', () => {
         const row = wrapper.get('[data-testid="transparency-request"]');
         expect(row.find('[data-testid="transparency-request-text"]').exists()).toBe(false);
         expect(row.text().replace(/\s+/g, ' ')).toBe(
-            'Cuánto se gastó en el local 01/12/2026 Pendiente'
+            'Cuánto se gastó en el local Enviada el 1 de diciembre de 2026 Pendiente'
         );
     });
 });

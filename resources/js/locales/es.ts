@@ -80,6 +80,8 @@ export default {
             resolutionLink: 'Resolución',
         },
         lists: {
+            sentOn: 'Enviada el {date}',
+            answeredOn: 'Respondida el {date}',
             previous: 'Anterior',
             next: 'Siguiente',
             current: 'Página {page} de {pages}',
@@ -117,7 +119,6 @@ export default {
             send: 'Enviar la propuesta',
             mine: 'Tus propuestas',
             pages: 'Páginas de tus propuestas',
-            sentOn: 'Enviada el {date}',
             sentFor: 'Enviada el {date} para la {assembly} del {day}',
             sentForCalledOff: 'Enviada el {date} para la {assembly} del {day} (desconvocada)',
             sentForComing: 'Enviada el {date} para una próxima asamblea',
