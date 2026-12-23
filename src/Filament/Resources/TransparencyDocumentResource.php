@@ -62,10 +62,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * «Asociación → Transparencia»: the archive of documents members read in `/transparencia`, managed
- * with `transparency.manage` (TransparencyDocumentPolicy). The module's other panel entries hang
- * from this one (`getNavigationParentItem()`). Files go to the core's private store through
- * DocumentServiceInterface: PDF and spreadsheets without macros, read from their bytes, 10 MB at
- * most; only their path, kind and size are kept.
+ * with `transparency.manage` (TransparencyDocumentPolicy). The module's other entries in this group
+ * hang from this one (`getNavigationParentItem()`); the types of document are among the catalogues.
+ * Files go to the core's private store through DocumentServiceInterface: PDF and spreadsheets
+ * without macros, read from their bytes, 10 MB at most; only their path, kind and size are kept.
  */
 final class TransparencyDocumentResource extends BaseResource
 {

@@ -23,6 +23,7 @@ use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
@@ -330,12 +331,7 @@ final class TransparencySettingsPageTest extends ModuleTestCase
     {
         $this->actingAsPanelAdmin();
         app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(introduction: 'Guardada', hidden: [PortalBlock::Requests]));
-        $this->broken = true;
-        DB::connection()->beforeExecuting(function (string $query, array $bindings): void {
-            if ($this->broken && str_starts_with($query, 'select') && in_array('module_settings:transparency', $bindings, true)) {
-                throw new RuntimeException('Connection lost');
-            }
-        });
+        $this->breakTheSettings();
 
         $page = Livewire::test(TransparencySettings::class)
             ->assertOk()
@@ -468,7 +464,7 @@ final class TransparencySettingsPageTest extends ModuleTestCase
             ->fillForm(['show_board' => 'public', 'show_fees' => 'public', 'introduction' => 'Hola', PortalSettingsDTO::TAKE_PROPOSALS => true])
             ->call('save')
             ->assertHasFormErrors(['board_names_go_public' => 'accepted'])
-            ->assertNotified(Notification::make('transparency-settings-not-saved')
+            ->assertNotified(Notification::make()
                 ->title('No se ha guardado nada')
                 ->body('Revisa esto y vuelve a guardar: "Junta directiva".')
                 ->danger()
@@ -491,11 +487,64 @@ final class TransparencySettingsPageTest extends ModuleTestCase
                 AssociationDetails::SCOPE => str_repeat('a', AssociationDetails::SCOPE_MAX_LENGTH + 1),
             ])
             ->call('save')
-            ->assertNotified(Notification::make('transparency-settings-not-saved')
+            ->assertNotified(Notification::make()
                 ->title('No se ha guardado nada')
                 ->body('Revisa esto y vuelve a guardar: "Junta directiva", "Subvenciones y ayudas públicas", "Texto de presentación", "Ámbito territorial".')
                 ->danger()
                 ->seconds(15));
+    }
+
+    /**
+     * Beside "Ajustes guardados", or any other answer, it would say the opposite of what happened
+     */
+    public function test_saving_again_takes_the_notice_away_whatever_comes_of_it(): void
+    {
+        $this->actingAsPanelAdmin();
+        $settings = app(PortalSettingsInterface::class);
+        $refused = static fn (): Testable => Livewire::test(TransparencySettings::class)
+            ->fillForm(['show_board' => 'public', 'introduction' => 'Hola'])
+            ->call('save')
+            ->assertNotified('No se ha guardado nada');
+
+        // Saved
+        $page = $refused();
+        $this->saveAgain($page->fillForm(['board_names_go_public' => true]), 'Ajustes guardados');
+        // With nothing left to withdraw
+        $page->call('save')->assertNotDispatched('close-notification');
+        $settings->save(new PortalSettingsDTO);
+
+        // Without changes
+        $this->saveAgain($refused()->fillForm(['show_board' => 'members', 'introduction' => '']), 'No hay cambios que guardar');
+
+        // Changed by somebody else
+        $page = $refused();
+        $settings->save(new PortalSettingsDTO(introduction: 'De otra persona'));
+        $this->saveAgain($page->fillForm(['show_board' => 'members']), __('transparency::messages.settings.changed_meanwhile', ['fields' => '"Texto de presentación"']));
+        $settings->save(new PortalSettingsDTO);
+
+        // Settings that cannot be read
+        $page = $refused();
+        $this->breakTheSettings();
+        $this->saveAgain($page->fillForm(['show_board' => 'members']), __('transparency::messages.settings.unreadable.heading'));
+    }
+
+    /**
+     * Under the same id the browser keeps the notice there was, with what is left of its time
+     */
+    public function test_failing_again_replaces_the_notice_by_another_one(): void
+    {
+        $this->actingAsPanelAdmin();
+        $page = Livewire::test(TransparencySettings::class)->fillForm(['show_board' => 'public'])->call('save');
+        $first = $this->noticeOf($page);
+        $this->assertNotNull($first);
+        $this->assertSame([$first], $this->noticesShown());
+
+        $page->call('save')->assertDispatched('close-notification', id: $first);
+
+        $second = $this->noticeOf($page);
+        $this->assertNotNull($second);
+        $this->assertNotSame($first, $second);
+        $this->assertSame([$second], $this->noticesShown());
     }
 
     /**
@@ -706,5 +755,60 @@ final class TransparencySettingsPageTest extends ModuleTestCase
         }
 
         return ['body' => $sent->getBody(), 'urls' => $urls];
+    }
+
+    private function breakTheSettings(): void
+    {
+        $this->broken = true;
+        DB::connection()->beforeExecuting(function (string $query, array $bindings): void {
+            if ($this->broken && str_starts_with($query, 'select') && in_array('module_settings:transparency', $bindings, true)) {
+                throw new RuntimeException('Connection lost');
+            }
+        });
+    }
+
+    /**
+     * @param  Testable<TransparencySettings>  $page  after a save that kept nothing
+     */
+    private function saveAgain(Testable $page, string $says): void
+    {
+        $notice = $this->noticeOf($page);
+        $this->assertNotNull($notice, $says);
+
+        $page->call('save')->assertDispatched('close-notification', id: $notice);
+
+        $titles = array_map(static fn (Notification $notification): mixed => $notification->getTitle(), $this->notifications());
+        $this->assertContains($says, $titles);
+        $this->assertNotContains('No se ha guardado nada', $titles);
+        $this->assertNull($this->noticeOf($page));
+    }
+
+    /**
+     * @param  Testable<TransparencySettings>  $page
+     */
+    private function noticeOf(Testable $page): ?string
+    {
+        return $page->instance()->notSavedNotice;
+    }
+
+    /**
+     * @return list<string> ids of the notifications sent since they were last looked at
+     */
+    private function noticesShown(): array
+    {
+        return array_map(static fn (Notification $notification): string => $notification->getId(), $this->notifications());
+    }
+
+    /**
+     * @return list<Notification>
+     */
+    private function notifications(): array
+    {
+        app(NotificationMailbox::class)->flush();
+        $sent = new Notifications;
+        $sent->mount();
+        $sent->pullNotifications();
+
+        return array_values(array_filter($sent->notifications->all(), static fn (mixed $notification): bool => $notification instanceof Notification));
     }
 }
