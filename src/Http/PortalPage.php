@@ -36,14 +36,15 @@ use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Domain\Enums\PortalReader;
 use Modules\Transparency\Domain\Enums\RuleKind;
 use Modules\Transparency\Domain\LatestDay;
+use Modules\Transparency\Domain\PartsForMembers;
 use Modules\Transparency\Domain\ProposalRules;
 use Modules\Transparency\Domain\ValueObjects\RequestText;
 
 /**
  * The blocks of `/transparencia` as the page gets them. A block the person does not read
  * (PortalAccessInterface) is neither worked out nor sent. Whoever is not a member gets instead, in
- * `membersOnly`, the names of what the board keeps for members, taken from the settings alone: never
- * whether there is anything in it. The proposals for the agenda have a switch of their own.
+ * `membersOnly`, a couple of names of what the board keeps for members, taken from the settings alone:
+ * never whether there is anything in it. The proposals for the agenda have a switch of their own.
  * `updates` holds, by block, the day of the last change to what the person sees in it; the figures
  * have none, since they are today's, and what is public of the rules and the grants neither, since
  * theirs also moves with what only members read.
@@ -54,7 +55,7 @@ final readonly class PortalPage
 
     private const string PROPOSALS = 'proposals';
 
-    /** The two figures of «Socios en cifras», each with its audience, are drawn as one block */
+    /** The number of members and the fees, each with its audience, are drawn as one block */
     private const string FIGURES = 'figures';
 
     /** A block that sends nothing: no props and no day */
@@ -149,20 +150,23 @@ final readonly class PortalPage
     }
 
     /**
-     * «Solo para socios»: what members have besides, by name and in the page's order, and how this
-     * person gets in. The introduction is left out: it greets, it is not something to come in for.
+     * The strip that tells what members have besides, by name, and how this person gets in.
      *
-     * @return array{parts: list<string>, reader: string, url: string|null}
+     * @return array{parts: list<string>, more: bool, reader: string, url: string|null}
      */
     private function membersOnly(PortalReader $reader): array
     {
-        $parts = array_filter(
-            PortalBlock::cases(),
-            fn (PortalBlock $block): bool => $block !== PortalBlock::Introduction && $this->settings->audienceOf($block) === PortalAudience::Members,
+        $parts = PartsForMembers::of(
+            array_values(array_filter(
+                PortalBlock::cases(),
+                fn (PortalBlock $block): bool => $this->settings->audienceOf($block) === PortalAudience::Members,
+            )),
+            $this->settings->takesAgendaProposals(),
         );
 
         return [
-            'parts' => [...array_column($parts, 'value'), ...($this->settings->takesAgendaProposals() ? [self::PROPOSALS] : [])],
+            'parts' => $parts->named,
+            'more' => $parts->more,
             'reader' => $reader->value,
             'url' => match ($reader) {
                 PortalReader::Visitor => route('transparency.sign-in', absolute: false),

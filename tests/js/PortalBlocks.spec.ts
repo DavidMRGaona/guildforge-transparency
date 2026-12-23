@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 import AssociationSection from '../../resources/js/components/AssociationSection.vue';
 import MembershipFigures from '../../resources/js/components/MembershipFigures.vue';
 import Index from '../../resources/js/pages/Transparency/Index.vue';
@@ -57,6 +57,10 @@ function plain(text: string): string {
     return text.replace(/[\u00a0\u202f]/g, ' ');
 }
 
+function headings(wrapper: VueWrapper): string[] {
+    return wrapper.findAll('h2, h3').map((heading) => heading.text());
+}
+
 describe('AssociationSection', () => {
     it('lists only the facts somebody wrote, as text', () => {
         const wrapper = mount(AssociationSection, { props: { facts } });
@@ -112,6 +116,7 @@ describe('MembershipFigures', () => {
         );
         expect(wrapper.text()).toContain('Según las cuentas de la web con el rol de socio');
         expect(wrapper.text()).not.toContain('Cuotas vigentes');
+        expect(headings(wrapper)).toEqual(['Número de socios']);
     });
 
     it('shows the fees alone when the members cannot be counted, never a zero', () => {
@@ -120,7 +125,43 @@ describe('MembershipFigures', () => {
         });
 
         expect(wrapper.find('[data-testid="transparency-figures-members"]').exists()).toBe(false);
-        expect(wrapper.text()).toContain('Cuotas vigentes');
+        // Once: the section is already about the fees
+        expect(headings(wrapper)).toEqual(['Cuotas vigentes']);
+    });
+
+    it('is titled after both figures only with both of them', () => {
+        const wrapper = mount(MembershipFigures, { props: { figures } });
+
+        expect(headings(wrapper)).toEqual(['Socios en cifras', 'Cuotas vigentes']);
+    });
+
+    it.each([
+        ['Cuota de socio regular', 'Regular', false],
+        ['CUOTA DE SOCIO JÓVEN', 'joven', false],
+        ['Cuota (socio familiar) 2027', 'Socio familiar', false],
+        ['Regular', 'Regular', false],
+        ['Cuota irregular', 'Regular', true],
+        ['Cuota de socio', 'Socio familiar', true],
+        ['Cuota familiar de socio', 'Socio familiar', true],
+        ['Cuota ordinaria', 'Regular', true],
+        ['Cuota C', 'C++', true],
+        ['Cuota C', 'C#', true],
+        ['Cuota C#', 'C#', false],
+        ['Cuota joven/estudiante', 'Estudiante', false],
+        ['Cuota ordinaria', '...', true],
+    ])('says who "%s" is for (%s) unless its name does', (label, memberType, said) => {
+        const wrapper = mount(MembershipFigures, {
+            props: {
+                figures: {
+                    ...figures,
+                    fees: [
+                        { label, memberType, amountCents: 100, currency: 'EUR', period: 'Al año' },
+                    ],
+                },
+            },
+        });
+
+        expect(wrapper.text().includes(`Para: ${memberType}`)).toBe(said);
     });
 });
 

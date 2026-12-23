@@ -20,7 +20,7 @@ El portal de transparencia reúne la información de la asociación que la junta
 - **Asambleas celebradas**: las anteriores, con sus actas.
 - **Datos de la asociación**: su denominación, su CIF, su registro, su domicilio y sus fines.
 - **Junta directiva**: quién ocupa cada cargo y desde cuándo.
-- **Socios en cifras**: cuántos socios sois y las cuotas vigentes.
+- **Socios en cifras**: cuántos socios sois y las cuotas vigentes. Si solo sale uno de los dos datos, se llama **Número de socios** o **Cuotas vigentes**.
 - **Subvenciones y ayudas públicas**: las que ha recibido la asociación, por año.
 - **Documentos**: las actas, las convocatorias, las cuentas, los presupuestos, las memorias y lo demás que publique la junta, agrupado por tipos.
 - **Preguntar a la junta**: para pedirle un documento que no está publicado o información sobre la asociación.

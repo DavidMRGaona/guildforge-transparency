@@ -74,6 +74,7 @@ export default {
         },
         figures: {
             title: 'Membership in figures',
+            count: 'Number of members',
             asOf: 'As of today, {date}.',
             members: 'members | member | members',
             sources: {
@@ -240,70 +241,27 @@ export default {
             home: 'Back to the home page',
         },
         membersOnlyParts: {
-            title: 'For members only',
-            intro: 'Members also have these sections.',
-            how: {
-                visitor: 'If you are a member, sign in to see them.',
-                noSignIn: 'These sections are only for the members of the association.',
-                account:
-                    'Your account has no access to these sections: they are only for the members of the association.',
-                unverified:
-                    'Verify your email. Then, if you are a member, you can see these sections.',
-            },
+            one: 'Members can also see {first}.',
+            two: 'Members can also see {first} and {second}.',
+            more: 'Members can also see {first}, {second} and other sections.',
+            verify: 'If you are a member, you have to verify your email first.',
             enter: {
                 visitor: 'Sign in',
                 account: '',
                 unverified: 'Verify my email',
             },
             parts: {
-                statutes: {
-                    name: 'Statutes',
-                    about: 'The whole text, by article and with a search box.',
-                },
-                internal_rules: {
-                    name: 'Internal rules',
-                    about: 'How the association runs from day to day, by article.',
-                },
-                assembly: {
-                    name: 'Next assembly',
-                    about: 'When and where it is, and its agenda.',
-                },
-                held_assemblies: {
-                    name: 'Past assemblies',
-                    about: 'The earlier ones, with their minutes.',
-                },
-                association: {
-                    name: 'About the association',
-                    about: 'Its name, its registration, its address and its purposes.',
-                },
-                board: {
-                    name: 'Board of directors',
-                    about: 'Who holds each position and since when.',
-                },
-                member_count: {
-                    name: 'Number of members',
-                    about: 'How many people make up the association.',
-                },
-                fees: {
-                    name: 'Fees',
-                    about: 'The ones in force and who each of them applies to.',
-                },
-                grants: {
-                    name: 'Grants and public aid',
-                    about: 'What the association receives, by year.',
-                },
-                documents: {
-                    name: 'Documents',
-                    about: 'The minutes, the accounts, the budgets and whatever else the board publishes.',
-                },
-                requests: {
-                    name: 'Ask the board',
-                    about: 'To ask for a document or for information, with a written answer.',
-                },
-                proposals: {
-                    name: 'Propose an item for the agenda',
-                    about: 'To suggest to the board something to deal with at an assembly.',
-                },
+                assemblies: 'the assemblies',
+                documents: 'the documents',
+                board: 'the board of directors',
+                statutes: 'the statutes',
+                internal_rules: 'the internal rules',
+                association: 'the details of the association',
+                member_count: 'the number of members',
+                fees: 'the fees',
+                grants: 'the grants',
+                requests: 'the form to ask the board',
+                proposals: 'the form to propose items for the agenda',
             },
         },
     },

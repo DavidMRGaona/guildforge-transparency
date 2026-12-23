@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * `/transparencia` (EnsurePortalPartIsOpen decides before this runs): the introduction, the
  * association's rules, the next assembly, who the association is, its board, its members in figures,
  * the grants received, the published documents and the member's requests. Whoever is not a member
- * gets the blocks the board makes public and the names of the rest.
+ * gets the blocks the board makes public and, of the rest, two names at most and whether there is more.
  */
 final class TransparencyPortalController extends Controller
 {
