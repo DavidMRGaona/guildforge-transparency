@@ -28,6 +28,10 @@ return [
         'saved' => 'Settings saved',
         'nothing_to_save' => 'There are no changes to save',
         'changed_meanwhile' => 'Somebody else has changed :fields while you had the page open, so nothing has been saved. Check the current value and save again.',
+        'not_saved' => [
+            'heading' => 'Nothing was saved',
+            'description' => 'Check this and save again: :fields.',
+        ],
         'quoted' => '":text"',
         'unreadable' => [
             'heading' => 'The saved settings cannot be read',
@@ -252,11 +256,11 @@ return [
     ],
 
     'document_types' => [
-        'navigation' => 'Document types',
+        'navigation' => 'Portal document types',
         'subheading' => 'The order of the list is the one of the portal, the form and the filters. The types of the platform can be renamed, but they keep doing the same.',
         'model' => [
             'singular' => 'document type',
-            'plural' => 'document types',
+            'plural' => 'portal document types',
         ],
         'create' => 'Create document type',
         'behaviours' => [
@@ -282,6 +286,7 @@ return [
         'fields' => [
             'name' => 'Name',
             'group_name' => 'Group name',
+            'description' => 'Description',
             'sorting' => 'Sort its documents',
         ],
         'sorting' => [
@@ -291,6 +296,7 @@ return [
         'helpers' => [
             'name' => 'Singular, for the panel and the notices. For example: Meeting record.',
             'group_name' => 'Plural, for the portal. For example: Meeting records.',
+            'description' => 'Optional. What it is for, for whoever uploads documents. It is only seen in the panel: never in the portal, the notices or the media library.',
             'sorting' => 'By fiscal year, each document asks for the year it covers and the portal lists them by year. Once it has documents it cannot be changed.',
             'sorting_locked' => 'It cannot be changed because the type already has documents.',
             'sorting_of_the_platform' => 'It cannot be changed in the types of the platform.',

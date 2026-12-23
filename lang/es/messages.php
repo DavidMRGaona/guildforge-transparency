@@ -28,6 +28,10 @@ return [
         'saved' => 'Ajustes guardados',
         'nothing_to_save' => 'No hay cambios que guardar',
         'changed_meanwhile' => 'Otra persona ha cambiado :fields mientras tenías la página abierta y no se ha guardado nada. Revisa el valor actual y vuelve a guardar.',
+        'not_saved' => [
+            'heading' => 'No se ha guardado nada',
+            'description' => 'Revisa esto y vuelve a guardar: :fields.',
+        ],
         'quoted' => '":text"',
         'unreadable' => [
             'heading' => 'No se pueden leer los ajustes guardados',
@@ -252,11 +256,11 @@ return [
     ],
 
     'document_types' => [
-        'navigation' => 'Tipos de documento',
+        'navigation' => 'Tipos de documento del portal',
         'subheading' => 'El orden de la lista es el del portal, el del formulario y el de los filtros. A los tipos de la plataforma se les puede cambiar el nombre, pero siguen haciendo lo mismo.',
         'model' => [
             'singular' => 'tipo de documento',
-            'plural' => 'tipos de documento',
+            'plural' => 'tipos de documento del portal',
         ],
         'create' => 'Crear tipo de documento',
         'behaviours' => [
@@ -282,6 +286,7 @@ return [
         'fields' => [
             'name' => 'Nombre',
             'group_name' => 'Nombre del grupo',
+            'description' => 'Descripción',
             'sorting' => 'Ordenar sus documentos',
         ],
         'sorting' => [
@@ -291,6 +296,7 @@ return [
         'helpers' => [
             'name' => 'En singular, para el panel y los avisos. Por ejemplo: Acta de reunión.',
             'group_name' => 'En plural, para el portal. Por ejemplo: Actas de reuniones.',
+            'description' => 'Opcional. Para qué sirve, para quien suba documentos. Solo se ve en el panel: no sale en el portal, en los avisos ni en la biblioteca de medios.',
             'sorting' => 'Por ejercicio, cada documento pide el año al que corresponde y el portal los separa por años. Con documentos ya no se puede cambiar.',
             'sorting_locked' => 'No se puede cambiar porque ya tiene documentos.',
             'sorting_of_the_platform' => 'En los tipos de la plataforma no se puede cambiar.',

@@ -37,6 +37,8 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\LegalFactDTO;
@@ -103,6 +105,10 @@ final class TransparencySettings extends Page implements HasForms
      */
     #[Locked]
     public array $loaded = [];
+
+    /** Id of the notice that nothing was saved, while it may still be on screen */
+    #[Locked]
+    public ?string $notSavedNotice = null;
 
     public static function getNavigationLabel(): string
     {
@@ -227,6 +233,7 @@ final class TransparencySettings extends Page implements HasForms
     {
         // Livewire methods can be called without the page's button
         abort_unless(self::canAccess(), 403);
+        $this->withdrawNotSavedNotice();
 
         if ($this->unreadable) {
             $this->notifyUnreadable();
@@ -280,6 +287,45 @@ final class TransparencySettings extends Page implements HasForms
                 ->persistent()
                 ->actions($this->menuActions())
                 ->send();
+        }
+    }
+
+    /**
+     * Said also apart from the fields: far down the page the error by one is easy to miss, and nothing
+     * of the rest was kept either. Each one has its own id: under the same one the browser would keep
+     * the notice it had, with what was left of its time.
+     */
+    protected function onValidationError(ValidationException $exception): void
+    {
+        parent::onValidationError($exception);
+
+        // Filament reports the same failure twice: InteractsWithForms wraps what the page already does.
+        // Saving starts by withdrawing the last notice, so one there now is of this same failure
+        if ($this->notSavedNotice !== null) {
+            return;
+        }
+
+        $keys = array_map(static function (int|string $path): string {
+            $key = Str::after((string) $path, 'data.');
+
+            return $key === self::BOARD_CONFIRMATION ? PortalBlock::Board->settingKey() : $key;
+        }, array_keys($exception->errors()));
+
+        $notification = Notification::make()
+            ->title(__('transparency::messages.settings.not_saved.heading'))
+            ->body(__('transparency::messages.settings.not_saved.description', ['fields' => $this->labels(array_values(array_unique($keys)))]))
+            ->danger()
+            ->seconds(15)
+            ->send();
+        $this->notSavedNotice = $notification->getId();
+    }
+
+    /** Whatever comes of saving again, the notice of the last time is no longer true */
+    private function withdrawNotSavedNotice(): void
+    {
+        if ($this->notSavedNotice !== null) {
+            $this->dispatch('close-notification', id: $this->notSavedNotice);
+            $this->notSavedNotice = null;
         }
     }
 

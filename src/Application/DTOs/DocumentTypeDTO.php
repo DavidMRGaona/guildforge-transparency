@@ -26,10 +26,36 @@ final readonly class DocumentTypeDTO
         public ?DocumentType $platform = null,
         /** One of the platform's under another name */
         public bool $renamed = false,
+        /** What the association says one of its own is for, for the panel alone */
+        public ?string $description = null,
     ) {}
 
     public function is(DocumentType $type): bool
     {
         return $this->platform === $type;
+    }
+
+    /**
+     * What the panel says under its name: what one of the platform's does or, of an own one, what it
+     * is for and that it goes by fiscal year. Never for the members.
+     */
+    public function about(): ?string
+    {
+        if ($this->platform instanceof DocumentType) {
+            return $this->platform->behaviour();
+        }
+
+        if (! $this->byFiscalYear) {
+            return $this->description;
+        }
+
+        $byFiscalYear = (string) __('transparency::messages.document_types.behaviours.own_by_fiscal_year');
+
+        if ($this->description === null) {
+            return $byFiscalYear;
+        }
+
+        // Written with a full stop or without it, the next sentence starts apart
+        return $this->description.(preg_match('/[.!?…]$/u', $this->description) === 1 ? '' : '.').' '.$byFiscalYear;
     }
 }

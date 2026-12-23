@@ -37,6 +37,7 @@ final readonly class DocumentTypeService implements DocumentTypeServiceInterface
                 'key' => $key,
                 'name' => $data->name,
                 'group_name' => $data->groupName,
+                'description' => $data->description,
                 'by_fiscal_year' => $data->byFiscalYear,
                 'position' => $this->placeForAnother(array_last($types)),
             ]);
@@ -68,7 +69,12 @@ final readonly class DocumentTypeService implements DocumentTypeServiceInterface
                 $this->assertWithoutDocuments($key, DocumentTypeRefusal::SortingLocked);
             }
 
-            $this->row($key)->fill(['name' => $data->name, 'group_name' => $data->groupName, 'by_fiscal_year' => $data->byFiscalYear])->save();
+            $this->row($key)->fill([
+                'name' => $data->name,
+                'group_name' => $data->groupName,
+                'description' => $data->description,
+                'by_fiscal_year' => $data->byFiscalYear,
+            ])->save();
         });
     }
 

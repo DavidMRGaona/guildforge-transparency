@@ -37,7 +37,7 @@ final class ListHeadingsTest extends ModuleTestCase
     public static function resources(): iterable
     {
         yield 'documents' => [TransparencyDocumentResource::class, 'Documentos de transparencia'];
-        yield 'types' => [DocumentTypeResource::class, 'Tipos de documento'];
+        yield 'types' => [DocumentTypeResource::class, 'Tipos de documento del portal'];
         yield 'rules' => [RuleVersionResource::class, 'Versiones de las normas'];
         yield 'board' => [BoardMemberResource::class, 'Cargos de la junta'];
         yield 'assemblies' => [AssemblyResource::class, 'Asambleas'];
@@ -59,7 +59,7 @@ final class ListHeadingsTest extends ModuleTestCase
 
     public function test_long_field_names_are_short_as_column_headings(): void
     {
-        $this->registerOnAdminPanel([TransparencyDocumentResource::class, BoardMemberResource::class]);
+        $this->registerOnAdminPanel([TransparencyDocumentResource::class, DocumentTypeResource::class, BoardMemberResource::class]);
         $this->actingAsPanelAdmin();
 
         $documents = Livewire::test(ListTransparencyDocuments::class)->instance();

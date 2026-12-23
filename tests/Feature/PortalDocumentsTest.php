@@ -123,6 +123,19 @@ final class PortalDocumentsTest extends ModuleTestCase
                 ->where('documents.2.documents.1.title', 'Convenio de 2024'));
     }
 
+    /** What a type is for is the panel's: the members read the name of its group */
+    public function test_what_a_type_is_for_never_reaches_the_members(): void
+    {
+        $this->document(['type' => $this->ownType('Convenio', 'Convenios', description: 'Frase del panel')]);
+        $this->actingAs($this->member());
+
+        foreach (['/transparencia', '/transparencia/documentos'] as $url) {
+            $content = (string) $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('Convenios', $content);
+            $this->assertStringNotContainsString('Frase del panel', $content);
+        }
+    }
+
     public function test_a_document_of_an_unknown_type_is_among_the_other_ones(): void
     {
         $this->document(['title' => 'Otro', 'type' => DocumentType::Other->value, 'document_date' => '2026-01-01']);

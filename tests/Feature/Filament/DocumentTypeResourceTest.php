@@ -39,7 +39,7 @@ use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
- * «Asociación → Transparencia → Tipos de documento»: every type, the platform's without a row
+ * «Catálogos → Tipos de documento del portal»: every type, the platform's without a row
  * included, in the association's order.
  */
 final class DocumentTypeResourceTest extends ModuleTestCase
@@ -64,11 +64,13 @@ final class DocumentTypeResourceTest extends ModuleTestCase
         $this->actingAs($this->panelAccountWith([TransparencyPermissions::MANAGE]));
     }
 
-    public function test_it_hangs_from_transparency_and_only_who_manages_the_portal_opens_it(): void
+    public function test_it_is_a_catalogue_and_only_who_manages_the_portal_opens_it(): void
     {
-        $this->assertSame(PanelNavigationGroup::Association->getLabel(), DocumentTypeResource::getNavigationGroup());
-        $this->assertSame(TransparencyDocumentResource::getNavigationLabel(), DocumentTypeResource::getNavigationParentItem());
-        $this->assertSame('Tipos de documento', DocumentTypeResource::getNavigationLabel());
+        $this->assertSame(PanelNavigationGroup::Catalogues->getLabel(), DocumentTypeResource::getNavigationGroup());
+        $this->assertNull(DocumentTypeResource::getNavigationParentItem());
+        $this->assertSame(70, DocumentTypeResource::getNavigationSort());
+        $this->assertSame('Tipos de documento del portal', DocumentTypeResource::getNavigationLabel());
+        $this->assertStringEndsWith('/admin/tipos-de-documento', DocumentTypeResource::getUrl('index'));
 
         $this->get(DocumentTypeResource::getUrl('index'))->assertOk()->assertSee('Se vincula a una asamblea y se aprueba.');
 
@@ -112,6 +114,50 @@ final class DocumentTypeResourceTest extends ModuleTestCase
         $type = $this->typeOf(DocumentTypeModel::query()->where('name', 'Convenio')->sole()->key);
         $this->assertSame('Convenios', $type->groupName);
         $this->assertTrue($type->byFiscalYear);
+    }
+
+    public function test_an_own_type_says_what_it_is_for(): void
+    {
+        $this->list()
+            ->callAction('create', data: ['name' => 'Convenio', 'group_name' => 'Convenios', 'description' => 'Con <b>otras</b> entidades', 'sorting' => DocumentTypeResource::BY_FISCAL_YEAR])
+            ->assertHasNoFormErrors();
+        $key = DocumentTypeModel::query()->where('name', 'Convenio')->sole()->key;
+
+        // Drawn as text, and after it what the type does
+        $list = $this->list()
+            ->assertTableColumnHasDescription('name', 'Con <b>otras</b> entidades. Va por ejercicio.', $this->row($key))
+            ->assertSee('Con <b>otras</b> entidades')
+            ->assertDontSeeHtml('<b>otras</b>');
+
+        $list->mountAction(TestAction::make('edit')->table($this->row($key)))
+            ->assertSchemaStateSet(['description' => 'Con <b>otras</b> entidades'])
+            ->fillForm(['description' => ''])
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+        $this->assertNull($this->typeOf($key)->description);
+        $this->assertSame('Convenio', $this->typeOf($key)->name);
+    }
+
+    public function test_a_description_is_short_and_has_something_to_see(): void
+    {
+        foreach ([str_repeat('a', DocumentTypeRules::DESCRIPTION_MAX_LENGTH + 1), "\u{200B}"] as $description) {
+            $this->list()
+                ->callAction('create', data: ['name' => 'Convenio', 'group_name' => 'Convenios', 'description' => $description, 'sorting' => DocumentTypeResource::BY_DATE])
+                ->assertHasFormErrors(['description']);
+        }
+
+        $this->assertSame(0, DocumentTypeModel::query()->where('name', 'Convenio')->count());
+    }
+
+    public function test_the_platforms_types_have_no_description_to_write(): void
+    {
+        $this->list()
+            ->mountAction(TestAction::make('edit')->table($this->row('budget')))
+            ->assertFormFieldHidden('description');
+
+        $this->list()
+            ->mountAction(TestAction::make('edit')->table($this->row($this->ownType())))
+            ->assertFormFieldVisible('description');
     }
 
     public function test_the_names_are_needed_seen_free_and_short(): void

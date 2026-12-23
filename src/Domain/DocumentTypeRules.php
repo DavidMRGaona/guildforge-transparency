@@ -17,6 +17,9 @@ final class DocumentTypeRules
     /** Characters (code points) at most of a name and of a group's name */
     public const int NAME_MAX_LENGTH = 60;
 
+    /** Characters (code points) at most of what an own type is said to be for */
+    public const int DESCRIPTION_MAX_LENGTH = 120;
+
     /** What the key of an own type starts with, so it never meets one the platform brings later */
     public const string OWN_KEY_PREFIX = 'own_';
 

@@ -21,6 +21,7 @@ use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Enums\MinutesApproval;
+use Modules\Transparency\Filament\Resources\DocumentTypeResource;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\CreateTransparencyDocument;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource\Pages\EditTransparencyDocument;
@@ -57,7 +58,7 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
         parent::setUp();
 
         $this->travelTo(Carbon::parse('2027-04-10 12:00:00', 'UTC'));
-        $this->registerOnAdminPanel([TransparencyDocumentResource::class]);
+        $this->registerOnAdminPanel([TransparencyDocumentResource::class, DocumentTypeResource::class]);
         $this->actingAs($this->userWith(TransparencyPermissions::MANAGE));
     }
 

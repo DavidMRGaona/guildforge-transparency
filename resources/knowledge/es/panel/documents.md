@@ -18,7 +18,7 @@ Los documentos de la asociación se suben en **Asociación** → **Transparencia
 1. En el menú lateral, abre **Asociación** y elige **Transparencia**.
 2. Pulsa **Crear documento de transparencia**.
 3. Escribe el **Título**, tal como quieres que lo lean los socios.
-4. Elige el **Tipo**: **Acta de asamblea**, **Convocatoria**, **Cuentas anuales**, **Presupuesto**, **Memoria de actividades**, **Otro documento** o uno de los vuestros. Para añadir más, ve a **Tipos de documento**, en el mismo menú.
+4. Elige el **Tipo**: **Acta de asamblea**, **Convocatoria**, **Cuentas anuales**, **Presupuesto**, **Memoria de actividades**, **Otro documento** o uno de los vuestros. Debajo sale para qué sirve el que elijas, si lo dice. Para añadir más, ve a **Catálogos** → **Tipos de documento del portal**, o pulsa ese botón en la lista de documentos.
 5. Elige la **Fecha del documento**: la de la asamblea, la convocatoria o la aprobación, no la del día en que lo subes.
 6. En las cuentas, los presupuestos, las memorias y los demás tipos que vayan por ejercicio, escribe el **Ejercicio**: el año al que corresponden.
 7. Si quieres, añade una **Descripción** de una frase. Sale debajo del título.
@@ -38,7 +38,7 @@ Se admiten ficheros PDF, XLSX, ODS y CSV de hasta 10 MB. No se admiten hojas de 
 3. Déjala sin marcar para que reciban un aviso. Márcala si no hace falta, por ejemplo con un documento antiguo.
 4. Pulsa **Guardar cambios**.
 
-En el portal, los documentos salen agrupados por tipo, en el orden que tengan en **Tipos de documento**, y los más recientes primero. Los tipos que van por ejercicio se agrupan además por años.
+En el portal, los documentos salen agrupados por tipo, en el orden que tengan en **Tipos de documento del portal**, y los más recientes primero. Los tipos que van por ejercicio se agrupan además por años.
 
 Cuando hay más de diez publicados, el portal enseña solo los cinco más recientes, por la fecha del documento, y cuántos hay de cada tipo. Los demás están en una página aparte, donde los socios los buscan por título y descripción y los filtran por tipo y por año. Un título claro y una buena descripción ayudan a encontrarlos.
 
@@ -67,7 +67,7 @@ Si era la resolución de una subvención, o la convocatoria o el acta de una asa
 
 - **No se admite el fichero**: comprueba el formato y el tamaño. El tipo se mira por el contenido, así que cambiar la extensión del nombre no sirve. Si es un documento de texto, guárdalo antes como PDF.
 - **Falta el campo Ejercicio**: solo sale en **Cuentas anuales**, **Presupuesto**, **Memoria de actividades** y los tipos vuestros que se ordenan por ejercicio.
-- **No sale el tipo que buscas**: puede que ya no se use. Míralo en **Tipos de documento**.
+- **No sale el tipo que buscas**: puede que ya no se use. Míralo en **Catálogos** → **Tipos de documento del portal**.
 - **No se ha podido abrir el fichero**: el almacén de ficheros no ha respondido. Prueba más tarde.
 - **Está publicado y los socios no lo ven**: comprueba que el bloque **Documentos** no está oculto en los ajustes.
 

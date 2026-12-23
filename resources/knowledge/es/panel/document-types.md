@@ -5,22 +5,25 @@ summary: Crea los tipos que use tu asociación, cámbiales el nombre o el orden 
 category: association
 audience: panel
 order: 125
-keywords: [tipo, tipos, tipo de documento, tipos de documento, crear tipo, grupo, grupos, clasificar, clasificación, categoría, categorías, carpeta, carpetas, ordenar, orden, renombrar, cambiar nombre, dejar de usar, borrar tipo, otros documentos, convenio, seguro, protocolo, inventario, acta de reunión, ejercicio]
+keywords: [catálogo, catálogos, descripción, para qué sirve, tipo, tipos, tipo de documento, tipos de documento, crear tipo, grupo, grupos, clasificar, clasificación, categoría, categorías, carpeta, carpetas, ordenar, orden, renombrar, cambiar nombre, dejar de usar, borrar tipo, otros documentos, convenio, seguro, protocolo, inventario, acta de reunión, ejercicio]
 related: [transparency.panel.documents, transparency.panel.minutes, transparency.panel.overview]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
 ---
-Cada documento tiene un tipo, y en el portal los documentos salen agrupados por él. Los tipos se llevan en **Asociación** → **Transparencia** → **Tipos de documento**. Hay seis que trae la plataforma, y puedes crear los vuestros: convenios, seguros, protocolos, actas de otras reuniones o lo que guardéis.
+Cada documento tiene un tipo, y en el portal los documentos salen agrupados por él. Los tipos se llevan en **Catálogos** → **Tipos de documento del portal**. Hay seis que trae la plataforma, y puedes crear los vuestros: convenios, seguros, protocolos, actas de otras reuniones o lo que guardéis.
 
 ## Crear un tipo
 
-1. En el menú lateral, abre **Asociación** → **Transparencia** y elige **Tipos de documento**.
+1. En el menú lateral, abre **Catálogos** y elige **Tipos de documento del portal**. También puedes llegar desde la lista de documentos, con el botón **Tipos de documento del portal**.
 2. Pulsa **Crear tipo de documento**.
 3. Escribe el **Nombre**, en singular. Se ve en el panel y en los avisos. Por ejemplo, "Acta de reunión".
 4. Escribe el **Nombre del grupo**, en plural. Es el título de su grupo en el portal. Por ejemplo, "Actas de reuniones".
-5. En **Ordenar sus documentos**, elige **Por fecha** o **Por ejercicio**. Por ejercicio, cada documento pide el año al que corresponde y el portal los separa por años.
-6. Pulsa **Crear**.
+5. Si quieres, escribe en **Descripción** para qué sirve, en una frase de hasta 120 caracteres. Por ejemplo, "Reuniones de la junta y de los grupos de trabajo".
+6. En **Ordenar sus documentos**, elige **Por fecha** o **Por ejercicio**. Por ejercicio, cada documento pide el año al que corresponde y el portal los separa por años.
+7. Pulsa **Crear**.
+
+La descripción es para quien sube documentos: sale debajo del nombre en la lista de tipos y bajo el campo **Tipo** al elegirlo. Los socios no la ven, ni en el portal ni en los avisos. Tampoco sale en la biblioteca de medios.
 
 Desde ese momento lo puedes elegir en el **Tipo** de cualquier documento. En el portal, su grupo sale cuando tiene algún documento publicado.
 
@@ -28,7 +31,7 @@ Dos tipos no pueden llamarse igual, y puede haber 30 como máximo, contando los 
 
 ## Los tipos de la plataforma
 
-Puedes cambiarles el nombre, pero siguen haciendo lo mismo:
+Puedes cambiarles el nombre, pero siguen haciendo lo mismo. Por eso no tienen **Descripción**: en su lugar sale siempre una frase que dice lo que hacen.
 
 | Tipo | Qué hace |
 |---|---|
@@ -42,9 +45,9 @@ Puedes cambiarles el nombre, pero siguen haciendo lo mismo:
 
 Para deshacer un cambio de nombre, abre el menú **⋯** del tipo y pulsa **Volver al nombre original**. Los tipos de la plataforma no se pueden borrar.
 
-## Cambiar el nombre
+## Cambiar el nombre o la descripción
 
-Abre el menú **⋯** del tipo, pulsa **Editar**, cambia los nombres y guarda. Cambia también en los documentos que ya lo tienen. No avisa a los socios ni cambia la fecha **Actualizado el** del portal.
+Abre el menú **⋯** del tipo, pulsa **Editar**, cambia lo que necesites y guarda. El nombre cambia también en los documentos que ya lo tienen. No avisa a los socios ni cambia la fecha **Actualizado el** del portal.
 
 Cómo se ordenan sus documentos solo se puede cambiar mientras el tipo no tenga ninguno, contando los borradores.
 

@@ -105,6 +105,67 @@ final class DocumentTypesTest extends ModuleTestCase
         }
     }
 
+    public function test_an_own_type_may_say_what_it_is_for(): void
+    {
+        $key = $this->ownType(description: "  Reuniones de los\u{200B} \n grupos de trabajo ");
+        $this->assertSame('Reuniones de los grupos de trabajo', $this->typeOf($key)->description);
+
+        $this->types()->update($key, DocumentTypeDataDTO::fromInput('Acta de reunión', 'Actas de reuniones', false, str_repeat('á', DocumentTypeRules::DESCRIPTION_MAX_LENGTH + 1)));
+        $this->assertSame(str_repeat('á', 120), $this->typeOf($key)->description);
+
+        foreach ([null, '', " \u{200B} "] as $nothing) {
+            $this->types()->update($key, DocumentTypeDataDTO::fromInput('Acta de reunión', 'Actas de reuniones', false, $nothing));
+            $this->assertNull($this->typeOf($key)->description);
+        }
+    }
+
+    public function test_what_a_type_is_said_to_be_for_ends_with_its_fiscal_year(): void
+    {
+        $said = fn (bool $byFiscalYear, ?string $description): ?string => new DocumentTypeDTO('own_x', 'Póliza', 'Seguros', $byFiscalYear, true, description: $description)->about();
+
+        $this->assertNull($said(false, null));
+        $this->assertSame('Va por ejercicio.', $said(true, null));
+        $this->assertSame('Pólizas del local', $said(false, 'Pólizas del local'));
+        $this->assertSame('Pólizas del local. Va por ejercicio.', $said(true, 'Pólizas del local'));
+        $this->assertSame('Pólizas del local. Va por ejercicio.', $said(true, 'Pólizas del local.'));
+        $this->assertSame('¿Pólizas? Va por ejercicio.', $said(true, '¿Pólizas?'));
+        $this->assertSame('Pólizas (local). Va por ejercicio.', $said(true, 'Pólizas (local)'));
+    }
+
+    /** What it does is what it says: neither a forged call nor a row written by hand changes it */
+    public function test_a_platform_type_keeps_its_own_sentence(): void
+    {
+        $this->types()->update('budget', DocumentTypeDataDTO::fromInput('Presupuesto anual', 'Presupuestos', true, 'Lo que sea'));
+        $this->assertNull(DocumentTypeModel::query()->findOrFail('budget')->description);
+
+        DocumentTypeModel::query()->whereKey('budget')->update(['description' => 'Lo que sea']);
+        app(DocumentTypesInterface::class)->reload();
+        $this->assertNull($this->typeOf('budget')->description);
+        $this->assertSame('Va por ejercicio.', $this->typeOf('budget')->about());
+    }
+
+    public function test_types_saved_before_there_were_descriptions_keep_everything(): void
+    {
+        $key = $this->ownType('Convenio', 'Convenios', byFiscalYear: true, description: 'Con otras entidades');
+        $this->types()->update('minutes', DocumentTypeDataDTO::fromInput('Acta general', 'Actas generales', false));
+        $this->types()->stopUsing($key);
+        $stored = static fn (): array => DB::table('transparency_document_types')->orderBy('key')->get(['key', 'name', 'group_name', 'by_fiscal_year', 'position', 'in_use'])->map(static fn (object $row): array => (array) $row)->all();
+        $before = $stored();
+        $migration = require __DIR__.'/../../database/migrations/2026_12_23_200001_add_description_to_transparency_document_types_table.php';
+        $this->assertIsObject($migration);
+        $this->assertTrue(method_exists($migration, 'up') && method_exists($migration, 'down'));
+
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('transparency_document_types', 'description'));
+        $this->assertSame($before, $stored());
+
+        $migration->up();
+        app(DocumentTypesInterface::class)->reload();
+        $this->assertSame($before, $stored());
+        $this->assertNull($this->typeOf($key)->description);
+        $this->assertSame('Convenio', $this->typeOf($key)->name);
+    }
+
     public function test_two_types_never_share_a_name_whatever_the_capitals(): void
     {
         $key = $this->ownType('Convenio', 'Convenios');
@@ -373,7 +434,7 @@ final class DocumentTypesTest extends ModuleTestCase
         $this->assertSame(0, $counts['minutes']);
     }
 
-    public function test_renaming_and_sorting_types_tell_nobody_and_change_no_document(): void
+    public function test_renaming_describing_and_sorting_types_tell_nobody_and_change_no_document(): void
     {
         $key = $this->ownType();
         $document = $this->document(['type' => $key]);
@@ -382,6 +443,7 @@ final class DocumentTypesTest extends ModuleTestCase
         Queue::fake();
 
         $this->types()->update($key, DocumentTypeDataDTO::fromInput('Acta', 'Actas', false));
+        $this->types()->update($key, DocumentTypeDataDTO::fromInput('Acta', 'Actas', false, 'Reuniones de grupo'));
         $this->types()->reorder([$key, ...self::PLATFORM]);
 
         $this->assertSame($before, $document->refresh()->getAttributes());
@@ -398,7 +460,7 @@ final class DocumentTypesTest extends ModuleTestCase
         $this->app->instance(MediaIndexerInterface::class, $indexer);
 
         // Only the name of a document is shown there
-        $this->types()->update($key, DocumentTypeDataDTO::fromInput('Acta de reunión', 'Reuniones', false));
+        $this->types()->update($key, DocumentTypeDataDTO::fromInput('Acta de reunión', 'Reuniones', false, 'De los grupos'));
         $this->types()->stopUsing($key);
         $this->assertSame([], $indexer->refreshed);
 

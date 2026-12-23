@@ -91,6 +91,7 @@ En *Sistema → Configuración → Transparencia*, con el permiso **Gestionar el
 - Un ajuste que falta o no se puede leer cuenta como **Solo socios**, y también una opción que esa parte no admite. Se guarda como `false` (oculto), `true` (solo socios) o `public`, así que lo guardado antes de poder elegir sigue valiendo. Quien ocultó **Socios en cifras** cuando era un solo ajuste conserva ocultos los dos datos hasta que elija.
 - **Recibir propuestas de los socios** es al revés: está apagado hasta que la junta lo enciende, también en los sitios que ya tenían el módulo, y solo cuenta como encendido un sí claro.
 - Al guardar solo se escribe lo que se ha cambiado en esa página. Si otra persona ha cambiado ese mismo ajuste desde que se abrió, no se guarda nada y la página avisa y muestra el valor actual.
+- Si falta algo por rellenar o hay un dato que no vale, no se guarda nada. Además del error junto a cada campo, una notificación lo dice y nombra los campos que hay que revisar.
 - Si no se pueden leer los ajustes guardados, la página lo dice y no deja guardar.
 
 En el código, `PortalSettingsInterface::shows(PortalBlock $block)` dice si los socios ven un bloque, `audienceOf()`, para quién es, y `takesAgendaProposals()`, si se reciben propuestas. `save()` recibe los ajustes y, como segundo parámetro, los que devolvió `current()` al abrir el formulario. Sin ese segundo parámetro escribe todo lo que recibe.
@@ -107,10 +108,10 @@ En el panel, *Asociación → Transparencia*, quien tiene el permiso **Gestionar
 
 ### Tipos de documento
 
-En *Asociación → Transparencia → Tipos de documento*, con el mismo permiso, cada asociación crea sus propios tipos: convenios, seguros, protocolos, actas de otras reuniones.
+En *Catálogos → Tipos de documento del portal*, con el mismo permiso y un botón que lleva allí desde la lista de documentos, cada asociación crea sus propios tipos: convenios, seguros, protocolos, actas de otras reuniones.
 
-- **Tipos propios**: un nombre en singular, para el panel y los avisos, el nombre de su grupo en el portal y cómo se ordenan sus documentos, por fecha o por ejercicio. Lo último solo se puede cambiar mientras no tengan ninguno.
-- **Tipos de la plataforma**: los seis de siempre. Se les puede cambiar el nombre y volver al original, y siguen haciendo lo mismo: el acta de asamblea se vincula a una asamblea y se aprueba, la convocatoria se enlaza desde la suya, y las cuentas, los presupuestos y las memorias van por ejercicio. No se borran.
+- **Tipos propios**: un nombre en singular, para el panel y los avisos, el nombre de su grupo en el portal y cómo se ordenan sus documentos, por fecha o por ejercicio. Lo último solo se puede cambiar mientras no tengan ninguno. También una descripción opcional, de una línea y hasta 120 caracteres, que dice para qué sirve el tipo a quien sube documentos. Sale en la lista y bajo el campo **Tipo**, y nunca fuera del panel: ni en el portal, ni en los avisos, ni en la biblioteca de medios.
+- **Tipos de la plataforma**: los seis de siempre. Se les puede cambiar el nombre y volver al original, y siguen haciendo lo mismo: el acta de asamblea se vincula a una asamblea y se aprueba, la convocatoria se enlaza desde la suya, y las cuentas, los presupuestos y las memorias van por ejercicio. En lugar de la descripción llevan una frase fija que dice lo que hacen. No se borran.
 - No puede haber dos con el mismo nombre, sin distinguir mayúsculas, ni más de 30 en total, contando los de la plataforma y los que ya no se usan. Los nombres se escriben en un solo idioma. Los de la plataforma, mientras no se cambien, siguen traducidos.
 - El orden se cambia arrastrando, y es el del portal, el del formulario y el de los filtros.
 - **Dejar de usar** un tipo lo quita del formulario. Los documentos que ya lo tienen lo conservan, se siguen viendo en el portal y se editan sin cambiarles el tipo. **Otro documento** está siempre en uso. Mientras no se use el acta de asamblea, no sale **Añadir acta** en las asambleas.

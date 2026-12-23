@@ -17,6 +17,7 @@ use Modules\Transparency\Domain\Enums\DocumentType;
  * @property string $key
  * @property string|null $name null for one of the platform's as it came
  * @property string|null $group_name null for one of the platform's as it came
+ * @property string|null $description what an own one is for; null for the platform's
  * @property bool|null $by_fiscal_year null for the platform's
  * @property int|null $position null while it keeps the place it came with
  * @property bool $in_use
@@ -41,7 +42,7 @@ final class DocumentTypeModel extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['key', 'name', 'group_name', 'by_fiscal_year', 'position', 'in_use'];
+    protected $fillable = ['key', 'name', 'group_name', 'description', 'by_fiscal_year', 'position', 'in_use'];
 
     /**
      * @var array<string, mixed>
