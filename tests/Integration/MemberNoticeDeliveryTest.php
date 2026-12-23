@@ -22,11 +22,15 @@ use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
 use Modules\Transparency\Application\Services\AssemblyNoticesInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PublicationNoticesInterface;
+use Modules\Transparency\Application\Services\PublishedDocumentsInterface;
 use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
 use Modules\Transparency\Domain\Enums\AnnouncedThing;
 use Modules\Transparency\Domain\Enums\AssemblyNoticeKind;
@@ -52,6 +56,7 @@ use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\RunsMemberNotices;
 use Modules\Transparency\TransparencyServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Symfony\Component\Mime\Email;
 use Tests\Support\Modules\ModuleTestCase;
@@ -174,6 +179,145 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
         $rows = $this->bell();
         $this->assertCount(1, $rows);
         $this->assertSame('2 avisos de novedades en el portal de transparencia', $rows[0]->title);
+    }
+
+    /** Up to ten the portal shows them all, and from eleven on only the most recent */
+    #[TestWith([10, '/transparencia'])]
+    #[TestWith([11, '/transparencia/documentos?tipo=budget&anio=2019'])]
+    public function test_the_notice_of_a_document_leads_to_where_it_is_seen(int $published, string $destination): void
+    {
+        $this->wantsMail(true);
+        $this->archive($published - 1);
+        $this->publishDocument(['title' => 'Presupuesto antiguo', 'type' => 'budget', 'document_date' => '2018-12-01', 'fiscal_year' => 2019]);
+        $this->after(10);
+
+        $this->assertSame([$destination], $this->bellUrls());
+        $this->assertStringContainsString('href="'.e(url($destination)).'"', (string) $this->mails()[0]->getHtmlBody());
+        // What the browser opens is the row of the bell
+        $row = $this->bell()[0];
+        $this->actingAs($this->member)->get('/avisos/'.$row->id)->assertRedirect($destination);
+
+        if ($published > 10) {
+            $this->get($destination)->assertInertia(fn (Assert $page): Assert => $page
+                ->where('documents.total', 1)
+                ->where('documents.years.0.documents.0.title', 'Presupuesto antiguo'));
+        }
+    }
+
+    public function test_the_daily_digest_leads_there_too(): void
+    {
+        $this->wantsMail(MailDelivery::Digest);
+        $this->archive(10);
+        $key = $this->ownType();
+        // Without a fiscal year, the one of its date
+        $this->publishDocument(['title' => 'Acta antigua', 'type' => $key, 'document_date' => '2016-05-01']);
+        $this->after(10);
+
+        $this->assertDatabaseHas('user_mail_digest_items', [
+            'user_id' => $this->member->id,
+            'url' => route('transparency.documents.index', ['tipo' => $key, 'anio' => 2016]),
+        ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $documents
+     */
+    #[DataProvider('publishedTogether')]
+    public function test_a_notice_of_several_leads_to_what_they_share(array $documents, bool $rules, string $destination): void
+    {
+        $this->archive(10);
+        array_walk($documents, fn (array $document) => $this->publishDocument($document));
+
+        if ($rules) {
+            app(RuleVersionServiceInterface::class)->propose($this->draft(RuleKind::Statutes), new DateTimeImmutable('2027-03-01'));
+        }
+
+        $this->after(10);
+
+        $this->assertSame([$destination], $this->bellUrls());
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>, bool, string}>
+     */
+    public static function publishedTogether(): iterable
+    {
+        $minutes = ['type' => 'minutes', 'document_date' => '2016-05-01'];
+
+        yield 'of the same type' => [[$minutes, [...$minutes, 'document_date' => '2015-05-01']], false, '/transparencia/documentos?tipo=minutes'];
+        yield 'of several types' => [[$minutes, ['type' => 'notices']], false, '/transparencia'];
+        yield 'with rules' => [[$minutes], true, '/transparencia'];
+        yield 'only rules' => [[], true, '/transparencia'];
+    }
+
+    public function test_one_taken_down_meanwhile_does_not_count_for_the_destination(): void
+    {
+        $this->archive(11);
+        $minutes = $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-05-01']);
+        $gone = $this->publishDocument(['type' => 'notices']);
+        $gone->update(['status' => DocumentStatus::Draft]);
+        $this->after(10);
+
+        $this->assertSame(['/transparencia/documentos?tipo=minutes&anio=2016'], $this->bellUrls());
+        $this->assertSame(DocumentStatus::Published, $minutes->refresh()->status);
+    }
+
+    /**
+     * Unread, a second notice joins the first one's row, which leads to what both share
+     *
+     * @param  array<string, mixed>  $second
+     */
+    #[TestWith([['type' => 'minutes', 'document_date' => '2016-09-01'], '/transparencia/documentos?tipo=minutes&anio=2016'])]
+    #[TestWith([['type' => 'minutes', 'document_date' => '2012-09-01'], '/transparencia/documentos?tipo=minutes'])]
+    #[TestWith([['type' => 'notices', 'document_date' => '2016-09-01'], '/transparencia'])]
+    public function test_the_row_that_gathers_several_notices_leads_to_what_they_share(array $second, string $destination): void
+    {
+        $this->archive(10);
+        $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-05-01']);
+        $this->after(10);
+        $this->publishDocument($second);
+        $this->after(10);
+        $this->assertSame([$destination], $this->bellUrls());
+
+        // A third one narrows nothing that was already wide
+        $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-06-01']);
+        $this->after(10);
+        $this->assertSame([$destination], $this->bellUrls());
+
+        // Read, the next one starts a row of its own
+        app(SiteNotificationServiceInterface::class)->markAllRead($this->member);
+        $this->publishDocument(['type' => 'budget', 'fiscal_year' => 2014]);
+        $this->after(10);
+        $this->assertSame('/transparencia/documentos?tipo=budget&anio=2014', $this->bellUrls()[0]);
+    }
+
+    public function test_a_row_from_before_that_led_to_the_portal_still_does(): void
+    {
+        $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-05-01']);
+        $this->after(10);
+        $this->archive(10);
+        $this->publishDocument(['type' => 'minutes', 'document_date' => '2016-05-02']);
+        $this->after(10);
+
+        $this->assertSame(['/transparencia'], $this->bellUrls());
+    }
+
+    public function test_a_destination_that_cannot_be_worked_out_is_the_portal_and_costs_no_notice(): void
+    {
+        $this->wantsMail(true);
+        $this->archive(10);
+        $this->publishDocument(['title' => 'Acta secreta', 'type' => 'minutes', 'document_date' => '2016-05-01']);
+        $documents = Mockery::mock(PublishedDocumentsInterface::class);
+        $documents->shouldReceive('searchFor')->andThrow(new RuntimeException('Acta secreta'));
+        $this->app->instance(PublishedDocumentsInterface::class, $documents);
+        $log = Log::spy();
+        $this->after(10);
+
+        $this->assertSame(['/transparencia'], $this->bellUrls());
+        $this->assertStringContainsString('href="'.route('transparency.index').'"', (string) $this->mails()[0]->getHtmlBody());
+        // Once a day, with the class of the exception and never what it says
+        $log->shouldHaveReceived('warning')->once()->withArgs(static fn (string $message, array $context): bool => ($context['exception'] ?? null) === RuntimeException::class
+            && ! str_contains($message.json_encode($context), 'secreta'));
     }
 
     public function test_deleting_a_document_takes_its_notices_and_digest_lines_away(): void
@@ -768,6 +912,22 @@ final class MemberNoticeDeliveryTest extends ModuleTestCase
     private function bell(?UserModel $account = null): array
     {
         return app(SiteNotificationServiceInterface::class)->latest($account ?? $this->member, 10);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function bellUrls(): array
+    {
+        return array_map(static fn (SiteNotificationItemDTO $row): string => $row->url, $this->bell());
+    }
+
+    /** Documents published without telling anybody, of this year and of other types than those told */
+    private function archive(int $howMany): void
+    {
+        for ($i = 0; $i < $howMany; $i++) {
+            $this->document(['type' => DocumentType::Other->value, 'document_date' => '2026-12-01']);
+        }
     }
 
     /**

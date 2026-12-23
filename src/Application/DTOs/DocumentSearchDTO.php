@@ -13,6 +13,15 @@ use Modules\Transparency\Domain\ValueObjects\OneLineText;
  */
 final readonly class DocumentSearchDTO
 {
+    /** The parameters of the address, which the page writes too (documentsAddress.ts) */
+    private const string TEXT = 'buscar';
+
+    private const string TYPE = 'tipo';
+
+    private const string YEAR = 'anio';
+
+    private const string PAGE = 'pagina';
+
     private function __construct(
         /** Empty for any text */
         public string $text,
@@ -32,5 +41,34 @@ final readonly class DocumentSearchDTO
             // Beyond an integer the cast stays at the largest one: a page after the last like any other
             page: is_string($page) && ctype_digit($page) ? max(1, (int) $page) : 1,
         );
+    }
+
+    /** Only filtered, from the first page */
+    public static function filtered(string $type, ?int $year): self
+    {
+        return new self('', $type, $year, 1);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $query  as an address brings it
+     */
+    public static function fromQuery(array $query): self
+    {
+        return self::fromInput($query[self::TEXT] ?? null, $query[self::TYPE] ?? null, $query[self::YEAR] ?? null, $query[self::PAGE] ?? null);
+    }
+
+    /**
+     * What the address says, leaving out what is not asked for
+     *
+     * @return array<string, int|string>
+     */
+    public function toQuery(): array
+    {
+        return array_filter([
+            self::TEXT => $this->text,
+            self::TYPE => $this->type,
+            self::YEAR => $this->year,
+            self::PAGE => $this->page > 1 ? $this->page : null,
+        ], static fn (int|string|null $asked): bool => $asked !== null && $asked !== '');
     }
 }

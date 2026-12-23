@@ -30,15 +30,8 @@ final class TransparencyDocumentsController extends Controller
     ): Response {
         abort_unless($settings->shows(PortalBlock::Documents), 404);
 
-        $search = DocumentSearchDTO::fromInput(
-            text: $request->query('buscar'),
-            type: $request->query('tipo'),
-            year: $request->query('anio'),
-            page: $request->query('pagina'),
-        );
-
         return Inertia::render('Transparency/Documents', [
-            'documents' => $documents->search($search)->toArray(),
+            'documents' => $documents->search(DocumentSearchDTO::fromQuery($request->query->all()))->toArray(),
             'pageUrl' => route('transparency.documents.index', absolute: false),
             'portalUrl' => route('transparency.index', absolute: false),
             'seo' => $seo->forPage(new SeoPageDTO(

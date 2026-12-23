@@ -11,7 +11,7 @@ conditions:
   permissions:
     all: ['transparency:transparency.manage']
 ---
-El portal avisa solo a los socios de lo que publicas. El aviso lleva a `/transparencia`, y nunca incluye ficheros ni el enlace para asistir en línea a una asamblea.
+El portal avisa solo a los socios de lo que publicas. El aviso lleva a `/transparencia` y, si hay más de diez documentos publicados, el de un documento lleva a la página donde se ve, con su tipo y su año ya elegidos. Nunca incluye ficheros ni el enlace para asistir en línea a una asamblea.
 
 > [!WARNING]
 > Estos avisos no sustituyen a la convocatoria que marquen vuestros estatutos. Cada socio puede apagarlos, así que no sirven para demostrar que se le ha convocado.

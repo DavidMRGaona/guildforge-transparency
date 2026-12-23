@@ -31,6 +31,15 @@ interface PublishedDocumentsInterface
     public function search(DocumentSearchDTO $search): DocumentPageDTO;
 
     /**
+     * How the page of the documents shows these: by their type, and by the year too when it is only
+     * one. Null when the portal does as well: it lists every document, they are of several types or
+     * none of them is published now.
+     *
+     * @param  list<string>  $ids
+     */
+    public function searchFor(array $ids): ?DocumentSearchDTO;
+
+    /**
      * The published document with that id; null when there is none, it is a draft or the id is
      * malformed, all alike.
      */

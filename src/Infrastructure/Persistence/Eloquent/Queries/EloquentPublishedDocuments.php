@@ -51,7 +51,7 @@ final readonly class EloquentPublishedDocuments implements PublishedDocumentsInt
             $counted->pluck('changed')->all(),
         ));
 
-        if ($total <= PortalDocumentsRules::ALL_IN_PORTAL) {
+        if (PortalDocumentsRules::portalShowsAll($total)) {
             return new PortalDocumentsDTO($total === 0 ? [] : $this->groups(), null, $updatedOn);
         }
 
@@ -95,6 +95,20 @@ final readonly class EloquentPublishedDocuments implements PublishedDocumentsInt
         $shown = $this->newestFirst($found->orderByRaw(self::YEAR.' desc'))->forPage($page, PortalDocumentsRules::PER_PAGE)->get();
 
         return new DocumentPageDTO($total, $page, $pages, $this->byYear($shown), $types, $years, $search->text, $type?->key, $year);
+    }
+
+    public function searchFor(array $ids): ?DocumentSearchDTO
+    {
+        if ($ids === [] || PortalDocumentsRules::portalShowsAll($this->published()->count())) {
+            return null;
+        }
+
+        $documents = $this->published()->whereKey($ids)->get(['id', 'type', 'document_date', 'fiscal_year']);
+        $types = array_values(array_unique($documents->map(fn (TransparencyDocumentModel $document): string => $this->types->of($document->type)->key)->all()));
+
+        return count($types) === 1
+            ? DocumentSearchDTO::filtered($types[0], $documents->count() === 1 ? $this->yearOf($documents->sole()) : null)
+            : null;
     }
 
     public function find(string $id): ?DownloadableDocumentDTO
@@ -251,10 +265,16 @@ final readonly class EloquentPublishedDocuments implements PublishedDocumentsInt
         $years = [];
 
         foreach ($documents as $document) {
-            $years[$document->fiscal_year ?? (int) $document->document_date->format('Y')][] = $this->toPortalWithType($document);
+            $years[$this->yearOf($document)][] = $this->toPortalWithType($document);
         }
 
         return array_map(static fn (int $year, array $ofYear): array => ['year' => $year, 'documents' => $ofYear], array_keys($years), array_values($years));
+    }
+
+    /** The same as YEAR, of one already read */
+    private function yearOf(TransparencyDocumentModel $document): int
+    {
+        return $document->fiscal_year ?? (int) $document->document_date->format('Y');
     }
 
     private function toPortalWithType(TransparencyDocumentModel $document): PortalDocumentDTO
