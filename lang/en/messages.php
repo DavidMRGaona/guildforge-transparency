@@ -238,6 +238,7 @@ return [
             'budget' => 'It goes by fiscal year.',
             'activity_report' => 'It goes by fiscal year.',
             'other' => 'For whatever fits nowhere else. It is always in use.',
+            'own_by_fiscal_year' => 'It goes by fiscal year.',
         ],
         'of_the_platform' => 'It is a type of the platform, and what it does stays the same under any name: :behaviour',
         'full' => 'There are :max types already, the most there can be.',

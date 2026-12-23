@@ -97,11 +97,14 @@ final class EloquentDocumentTypes implements DocumentTypesInterface
     private function rows(): array
     {
         if ($this->rows === null) {
-            $this->rows = [];
+            $rows = [];
 
             foreach (DocumentTypeModel::query()->orderBy('key')->get() as $row) {
-                $this->rows[$row->key] = $row;
+                $rows[$row->key] = $row;
             }
+
+            // Only once read: a query that fails is asked again
+            $this->rows = $rows;
         }
 
         return $this->rows;

@@ -80,7 +80,7 @@ function fileLabel(document: PortalDocument): string {
             >
                 <h3
                     :id="`transparency-documents-${group.type}`"
-                    class="border-b border-default px-4 py-3 text-lg font-semibold text-base-primary sm:px-6"
+                    class="break-words border-b border-default px-4 py-3 text-lg font-semibold text-base-primary sm:px-6"
                 >
                     {{ group.label }}
                 </h3>

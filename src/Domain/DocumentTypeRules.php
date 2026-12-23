@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Domain;
 
+use Normalizer;
+
 /**
  * Limits of the types of document.
  */
@@ -21,6 +23,15 @@ final class DocumentTypeRules
     /** A name to compare it with others: two that read the same, whatever their capitals, are one */
     public static function comparable(string $name): string
     {
-        return mb_strtolower(VisibleText::withoutUndrawn($name));
+        return mb_strtolower(VisibleText::withoutUndrawn(self::composed($name)));
+    }
+
+    /** Each accent in one character with its letter (NFC), however it was written */
+    public static function composed(string $name): string
+    {
+        $name = mb_scrub($name, 'UTF-8');
+        $composed = Normalizer::normalize($name, Normalizer::FORM_C);
+
+        return $composed === false ? $name : $composed;
     }
 }

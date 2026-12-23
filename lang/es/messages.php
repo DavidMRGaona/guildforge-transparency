@@ -238,6 +238,7 @@ return [
             'budget' => 'Va por ejercicio.',
             'activity_report' => 'Va por ejercicio.',
             'other' => 'Para lo que no encaja en ningún otro. Siempre está en uso.',
+            'own_by_fiscal_year' => 'Va por ejercicio.',
         ],
         'of_the_platform' => 'Es un tipo de la plataforma, y lo que hace no cambia con el nombre: :behaviour',
         'full' => 'Ya hay :max tipos, que es el máximo.',

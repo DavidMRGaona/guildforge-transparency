@@ -15,7 +15,9 @@ use Filament\Actions\Testing\TestAction;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
@@ -207,6 +209,51 @@ final class DocumentTypeResourceTest extends ModuleTestCase
         }
     }
 
+    public function test_a_deleted_type_leaves_the_list_at_once_and_nothing_in_the_log(): void
+    {
+        $key = $this->ownType('Convenio', 'Convenios');
+        $log = Log::spy();
+
+        $list = $this->list()
+            ->callAction(TestAction::make('delete')->table($this->row($key)), data: ['confirmation' => true])
+            ->assertHasNoFormErrors()
+            ->assertDontSee('Convenio')
+            ->assertCanNotSeeTableRecords([$this->row($key)]);
+
+        $this->assertSame(self::PLATFORM, $this->shown($list));
+        $log->shouldNotHaveReceived('warning');
+    }
+
+    public function test_a_type_somebody_else_deleted_meanwhile_leaves_the_list(): void
+    {
+        $log = Log::spy();
+
+        foreach (['edit' => [], 'delete' => ['confirmation' => true], DocumentTypeResource::STOP_USING_ACTION => []] as $action => $data) {
+            $key = $this->ownType('Convenio', 'Convenios');
+            $list = $this->list()->mountAction(TestAction::make($action)->table($this->row($key)));
+
+            if ($data !== []) {
+                $list->fillForm($data);
+            }
+
+            app(DocumentTypeServiceInterface::class)->delete($key);
+            $list->callMountedAction();
+
+            $this->assertSame(self::PLATFORM, $this->shown($list), $action);
+            $log->shouldNotHaveReceived('warning');
+        }
+    }
+
+    public function test_an_own_type_by_fiscal_year_says_so_in_the_list(): void
+    {
+        $byYear = $this->ownType('Póliza de seguro', 'Seguros', byFiscalYear: true);
+        $byDate = $this->ownType('Convenio', 'Convenios');
+
+        $this->list()
+            ->assertTableColumnHasDescription('name', 'Va por ejercicio.', $this->row($byYear))
+            ->assertTableColumnDoesNotHaveDescription('name', 'Va por ejercicio.', $this->row($byDate));
+    }
+
     public function test_with_documents_the_dialog_says_how_many_and_offers_to_stop_using_it(): void
     {
         $key = $this->ownType();
@@ -231,6 +278,8 @@ final class DocumentTypeResourceTest extends ModuleTestCase
             ->assertNotified('El tipo ya no se ofrece');
         $this->assertNull($list->instance()->getMountedAction());
         $this->assertFalse($this->typeOf($key)->inUse);
+        $list->assertTableColumnStateSet('in_use', 'Sin usar', $this->row($key));
+        $this->assertContains($key, $this->shown($list));
 
         // Not offered twice
         $list = $this->list()->mountAction(TestAction::make('delete')->table($this->row($key)));
@@ -356,6 +405,26 @@ final class DocumentTypeResourceTest extends ModuleTestCase
     private function list(): Testable
     {
         return Livewire::test(ListDocumentTypes::class);
+    }
+
+    /**
+     * The keys of the rows on show, as the page holds them after what was just done
+     *
+     * @param  Testable<ListDocumentTypes>  $list
+     * @return list<string>
+     */
+    private function shown(Testable $list): array
+    {
+        $records = $list->instance()->getTableRecords();
+        $this->assertInstanceOf(Collection::class, $records);
+        $keys = [];
+
+        foreach ($records as $record) {
+            $this->assertInstanceOf(DocumentTypeModel::class, $record);
+            $keys[] = $record->key;
+        }
+
+        return $keys;
     }
 
     private function row(string $key): DocumentTypeModel

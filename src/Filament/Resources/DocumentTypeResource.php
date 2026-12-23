@@ -169,7 +169,7 @@ final class DocumentTypeResource extends BaseResource
                 TextColumn::make('name')
                     ->label(self::text('fields.name'))
                     ->state(static fn (DocumentTypeModel $record): string => self::typeOf($record)->name)
-                    ->description(static fn (DocumentTypeModel $record): ?string => self::typeOf($record)->platform?->behaviour())
+                    ->description(static fn (DocumentTypeModel $record): ?string => self::behaviourOf($record))
                     ->searchable()
                     ->wrap(),
 
@@ -378,6 +378,14 @@ final class DocumentTypeResource extends BaseResource
         return app(DocumentTypesInterface::class)->of($record->key);
     }
 
+    /** What sets a type apart, said under its name */
+    private static function behaviourOf(DocumentTypeModel $record): ?string
+    {
+        $type = self::typeOf($record);
+
+        return $type->platform?->behaviour() ?? ($type->byFiscalYear ? self::text('behaviours.own_by_fiscal_year') : null);
+    }
+
     private static function documentsOf(DocumentTypeModel $record): int
     {
         return $record->documents;
@@ -453,7 +461,8 @@ final class DocumentTypeResource extends BaseResource
 
     /**
      * What the service refuses is said in a notification and leaves the dialog as it was: somebody
-     * else changed the types meanwhile.
+     * else changed the types meanwhile. Either way the list is worked out again: finding the row of
+     * the action filled it with the types there were.
      *
      * @param  Closure(DocumentTypeServiceInterface): void  $change
      */
@@ -466,6 +475,12 @@ final class DocumentTypeResource extends BaseResource
             // Halting leaves the dialog open and sends nothing by itself
             $action->sendFailureNotification();
             $action->halt();
+        } finally {
+            $list = $action->getLivewire();
+
+            if ($list instanceof ListDocumentTypes) {
+                $list->flushCachedTableRecords();
+            }
         }
     }
 

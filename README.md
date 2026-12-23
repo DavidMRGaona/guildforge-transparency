@@ -92,7 +92,7 @@ En *Asociación → Transparencia → Tipos de documento*, con el mismo permiso,
 - **Borrar** un tipo propio pide una casilla y solo se puede sin documentos, contando los borradores. Con documentos, la ventana dice cuántos y ofrece dejar de usarlo.
 - Cambiar los tipos no avisa a los socios ni mueve la fecha **Actualizado el** del bloque.
 
-Cada documento guarda la clave de su tipo, que no cambia nunca. Lo que hace un tipo depende de esa clave y no del nombre. La tabla `transparency_document_types` guarda los tipos propios y, de los de la plataforma, solo lo que se ha cambiado: sin filas, todo es como viene. En el código, los tipos se leen con `DocumentTypesInterface` y se cambian con `DocumentTypeServiceInterface`. Un documento con una clave que no existe se muestra entre los otros documentos y queda en el registro de la aplicación.
+Cada documento guarda la clave de su tipo, que no cambia nunca. Lo que hace un tipo depende de esa clave y no del nombre. La tabla `transparency_document_types` guarda los tipos propios y, de los de la plataforma, solo lo que se ha cambiado: sin filas, todo es como viene. En el código, los tipos se leen con `DocumentTypesInterface` y se cambian con `DocumentTypeServiceInterface`. Un documento con una clave que no existe se muestra entre los otros documentos y queda en el registro de la aplicación. Al volver a una versión anterior a los tipos propios (deshaciendo la migración), sus documentos pasan a **Otro documento** y pierden el ejercicio, porque esa versión no sabría leerlos.
 
 ### Actas y su aprobación
 

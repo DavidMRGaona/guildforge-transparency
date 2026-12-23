@@ -24,8 +24,8 @@ final readonly class DocumentTypeDataDTO
      */
     public static function fromInput(?string $name, ?string $groupName, bool $byFiscalYear): self
     {
-        $name = OneLineText::clean($name, DocumentTypeRules::NAME_MAX_LENGTH);
-        $groupName = OneLineText::clean($groupName, DocumentTypeRules::NAME_MAX_LENGTH);
+        $name = OneLineText::clean(DocumentTypeRules::composed($name ?? ''), DocumentTypeRules::NAME_MAX_LENGTH);
+        $groupName = OneLineText::clean(DocumentTypeRules::composed($groupName ?? ''), DocumentTypeRules::NAME_MAX_LENGTH);
 
         if ($name === '' || $groupName === '') {
             throw new InvalidArgumentException('A type of document needs both its names.');

@@ -6,8 +6,11 @@ namespace Modules\Transparency\Tests\Integration;
 
 use App\Application\Media\Services\MediaIndexerInterface;
 use App\Application\PrivateFiles\Services\PrivateFileStoreInterface;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
 use Modules\Transparency\Application\DTOs\DocumentTypeDataDTO;
@@ -114,6 +117,61 @@ final class DocumentTypesTest extends ModuleTestCase
         // Its own name is not taken by itself
         $this->types()->update($key, DocumentTypeDataDTO::fromInput('CONVENIO', 'Convenios', false));
         $this->assertSame('CONVENIO', $this->typeOf($key)->name);
+    }
+
+    /** The accent written apart ("o" + U+0301), as some keyboards and files give it, reads the same */
+    public function test_two_ways_of_writing_an_accent_are_one_name(): void
+    {
+        $key = $this->ownType("Acta de reunio\u{301}n", "Actas de comisio\u{301}n");
+
+        $this->assertSame('Acta de reunión', $this->typeOf($key)->name);
+        $this->assertSame('Actas de comisión', $this->typeOf($key)->groupName);
+        $this->assertSame(DocumentTypeRules::comparable('REUNIÓN'), DocumentTypeRules::comparable("reunio\u{301}n"));
+        $this->assertRefused(DocumentTypeRefusal::NameTaken, fn (): string => $this->ownType('Acta de reunión', 'Otras actas'));
+        $this->assertRefused(DocumentTypeRefusal::NameTaken, fn (): string => $this->ownType("Acta de reunio\u{301}n", 'Otras actas'));
+    }
+
+    public function test_a_failed_reading_is_tried_again_in_the_same_request(): void
+    {
+        $key = $this->ownType('Convenio', 'Convenios');
+        $types = app(DocumentTypesInterface::class);
+        $types->reload();
+        Schema::rename('transparency_document_types', 'transparency_document_types_away');
+
+        try {
+            DB::transaction(static fn (): ?DocumentTypeDTO => $types->find($key));
+            $this->fail('The table was not there.');
+        } catch (QueryException) {
+            // As a connection lost for a moment
+        }
+
+        Schema::rename('transparency_document_types_away', 'transparency_document_types');
+        $this->assertSame('Convenio', $types->find($key)?->name);
+    }
+
+    /** The version before knows the platform's six types only and fails on any other */
+    public function test_taking_the_module_back_leaves_no_document_of_a_type_it_cannot_read(): void
+    {
+        $byYear = $this->ownType('Póliza de seguro', 'Seguros', byFiscalYear: true);
+        $byDate = $this->ownType('Convenio', 'Convenios');
+        $insurance = $this->document(['type' => $byYear, 'fiscal_year' => 2026]);
+        $agreement = $this->document(['type' => $byDate, 'status' => DocumentStatus::Draft->value]);
+        $budget = $this->document(['type' => 'budget', 'fiscal_year' => 2026]);
+        $migration = require __DIR__.'/../../database/migrations/2026_12_23_100001_create_transparency_document_types_table.php';
+        $this->assertIsObject($migration);
+        $this->assertTrue(method_exists($migration, 'up') && method_exists($migration, 'down'));
+
+        $migration->down();
+
+        $this->assertFalse(Schema::hasTable('transparency_document_types'));
+        $stored = static fn (TransparencyDocumentModel $document): array => (array) DB::table('transparency_documents')->where('id', $document->id)->first(['type', 'fiscal_year', 'status']);
+        $this->assertSame(['type' => 'other', 'fiscal_year' => null, 'status' => 'published'], $stored($insurance));
+        $this->assertSame(['type' => 'other', 'fiscal_year' => null, 'status' => 'draft'], $stored($agreement));
+        $this->assertSame(['type' => 'budget', 'fiscal_year' => 2026, 'status' => 'published'], $stored($budget));
+
+        $migration->up();
+        app(DocumentTypesInterface::class)->reload();
+        $this->assertSame(self::PLATFORM, $this->keys());
     }
 
     public function test_there_are_thirty_types_at_most_counting_the_platforms(): void
