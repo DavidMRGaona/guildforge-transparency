@@ -34,7 +34,13 @@ final readonly class EnsurePortalPartIsOpen
         return $blocks === [] ? self::class : self::class.':'.implode(',', array_column($blocks, 'value'));
     }
 
-    /** Who is asking; nobody in particular on a request that did not go through here */
+    /** Goes with the request, for what comes after to decide over the same answer */
+    public static function remember(Request $request, PortalReader $reader): void
+    {
+        $request->attributes->set(self::READER, $reader);
+    }
+
+    /** Who is asking; nobody in particular on a request nobody has checked */
     public static function readerOf(Request $request): PortalReader
     {
         $reader = $request->attributes->get(self::READER);
@@ -53,7 +59,7 @@ final readonly class EnsurePortalPartIsOpen
             return $this->refusal->to($request, $reader);
         }
 
-        $request->attributes->set(self::READER, $reader);
+        self::remember($request, $reader);
 
         return $next($request);
     }

@@ -20,6 +20,7 @@ use Modules\Transparency\Http\Middleware\EnsureAssociationMember;
 use Modules\Transparency\Http\Middleware\EnsurePortalPartIsOpen;
 use Modules\Transparency\Http\Middleware\EnsureProposalsAreTaken;
 use Modules\Transparency\Http\Middleware\EnsureRequestsAreTaken;
+use Modules\Transparency\Http\Middleware\KeepOutOfBrowserHistory;
 use Modules\Transparency\Http\Middleware\LetSearchEnginesIn;
 use Modules\Transparency\TransparencyServiceProvider;
 
@@ -33,12 +34,13 @@ use Modules\Transparency\TransparencyServiceProvider;
 | `auth`: EnsurePortalPartIsOpen lets through whoever reads something of them
 | and answers the rest as a page for members. Everything else asks for a
 | member, whatever is public. Every answer is kept out of search engines, but
-| a public page while the settings let them in (LetSearchEnginesIn).
+| a public page while the settings let them in (LetSearchEnginesIn), and the
+| pages a member reads out of the browser's history (KeepOutOfBrowserHistory).
 |
 */
 
 Route::get('transparencia', TransparencyPortalController::class)
-    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for()])
+    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for(), KeepOutOfBrowserHistory::class])
     ->name('transparency.index');
 
 // The way in from the public page: `auth` asks to sign in and comes back here, and here to the portal
@@ -54,6 +56,7 @@ Route::get('transparencia/documentos', TransparencyDocumentsController::class)
         KeepOutOfSearchEngines::class,
         EnsureAssociationMember::class,
         ThrottleWhereListed::class.':'.TransparencyServiceProvider::DOCUMENT_LISTS_LIMITER,
+        KeepOutOfBrowserHistory::class,
     ])
     ->name('transparency.documents.index');
 
@@ -98,12 +101,12 @@ Route::post('transparencia/propuestas', [AgendaProposalController::class, 'store
 // The statutes and the internal rules, each on its own page (`?version=` for another published one)
 Route::get('transparencia/estatutos', RuleBookController::class)
     ->defaults('kind', RuleKind::Statutes->value)
-    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for(PortalBlock::Statutes)])
+    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for(PortalBlock::Statutes), KeepOutOfBrowserHistory::class])
     ->name(RuleKind::Statutes->routeName());
 
 Route::get('transparencia/normas-de-regimen-interno', RuleBookController::class)
     ->defaults('kind', RuleKind::InternalRules->value)
-    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for(PortalBlock::InternalRules)])
+    ->middleware([LetSearchEnginesIn::class, EnsurePortalPartIsOpen::for(PortalBlock::InternalRules), KeepOutOfBrowserHistory::class])
     ->name(RuleKind::InternalRules->routeName());
 
 // The PDF of a published version's certified copy: the same checks and limit as the documents

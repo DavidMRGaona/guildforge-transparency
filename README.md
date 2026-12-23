@@ -78,7 +78,7 @@ En los ajustes, cada parte del portal es para nadie, solo para los socios o para
 - **Enlace del menú**: el módulo no lo cambia. Mientras haya algo público y el enlace siga siendo solo para los socios, los ajustes lo avisan y llevan al menú.
 - Cambiar quién ve una parte no avisa a nadie.
 
-En el código, `PortalAccessInterface` es el único sitio que decide quién lee cada parte, y lo usan el portal, las páginas de normas y la búsqueda. `EnsurePortalPartIsOpen` protege las rutas que pueden ser públicas, sin `auth`, y `EnsureAssociationMember`, las demás.
+En el código, `PortalAccessInterface` es el único sitio que decide quién lee cada parte, y lo usan el portal, las páginas de normas y la búsqueda. `EnsurePortalPartIsOpen` protege las rutas que pueden ser públicas, sin `auth`, y `EnsureAssociationMember`, las demás. `KeepOutOfBrowserHistory` hace que el navegador no guarde las páginas que lee un socio, para que en un ordenador compartido el botón Atrás no las enseñe después de cerrar sesión.
 
 ### Ajustes
 

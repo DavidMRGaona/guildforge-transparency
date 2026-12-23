@@ -29,6 +29,12 @@ final readonly class EnsureAssociationMember
     {
         $reader = $this->access->readerOf($request->user());
 
-        return $reader->isMember() ? $next($request) : $this->refusal->to($request, $reader);
+        if (! $reader->isMember()) {
+            return $this->refusal->to($request, $reader);
+        }
+
+        EnsurePortalPartIsOpen::remember($request, $reader);
+
+        return $next($request);
     }
 }
