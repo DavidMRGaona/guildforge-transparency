@@ -30,6 +30,8 @@ use Modules\Transparency\Application\Services\AssociationFactsInterface;
 use Modules\Transparency\Application\Services\BoardRosterInterface;
 use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Application\Services\DocumentTypeServiceInterface;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Application\Services\MembershipFiguresInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
@@ -52,6 +54,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AgendaPropos
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentRequestModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentTypeModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
@@ -69,7 +72,9 @@ use Modules\Transparency\Infrastructure\Services\AnonymizedAccountsSweep;
 use Modules\Transparency\Infrastructure\Services\CoreMembershipFigures;
 use Modules\Transparency\Infrastructure\Services\DocumentRequestService;
 use Modules\Transparency\Infrastructure\Services\DocumentService;
+use Modules\Transparency\Infrastructure\Services\DocumentTypeService;
 use Modules\Transparency\Infrastructure\Services\EloquentBoardRoster;
+use Modules\Transparency\Infrastructure\Services\EloquentDocumentTypes;
 use Modules\Transparency\Infrastructure\Services\EloquentPortalAssemblies;
 use Modules\Transparency\Infrastructure\Services\EloquentRuleBookReader;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
@@ -79,6 +84,7 @@ use Modules\Transparency\Policies\AgendaProposalPolicy;
 use Modules\Transparency\Policies\AssemblyPolicy;
 use Modules\Transparency\Policies\BoardMemberPolicy;
 use Modules\Transparency\Policies\DocumentRequestPolicy;
+use Modules\Transparency\Policies\DocumentTypePolicy;
 use Modules\Transparency\Policies\GrantPolicy;
 use Modules\Transparency\Policies\RuleVersionPolicy;
 use Modules\Transparency\Policies\TransparencyDocumentPolicy;
@@ -152,6 +158,9 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(AssociationFactsInterface::class, SiteAssociationFacts::class);
         $this->app->bind(MembershipFiguresInterface::class, CoreMembershipFigures::class);
         $this->app->bind(DocumentServiceInterface::class, DocumentService::class);
+        // Scoped: every document shown asks for its type, and they are read once
+        $this->app->scoped(DocumentTypesInterface::class, EloquentDocumentTypes::class);
+        $this->app->bind(DocumentTypeServiceInterface::class, DocumentTypeService::class);
         $this->app->bind(PublishedDocumentsInterface::class, EloquentPublishedDocuments::class);
         $this->app->bind(PublishedGrantsInterface::class, EloquentPublishedGrants::class);
         $this->app->bind(BoardRosterInterface::class, EloquentBoardRoster::class);
@@ -248,6 +257,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     {
         return [
             TransparencyDocumentModel::class => TransparencyDocumentPolicy::class,
+            DocumentTypeModel::class => DocumentTypePolicy::class,
             BoardMemberModel::class => BoardMemberPolicy::class,
             AssemblyModel::class => AssemblyPolicy::class,
             GrantModel::class => GrantPolicy::class,
@@ -510,6 +520,22 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         TransparencyDocumentModel::created($always->saved(...));
         TransparencyDocumentModel::updated($whenShownChanges->saved(...));
         TransparencyDocumentModel::deleted($always->deleted(...));
+
+        // A type under another name names all its files again
+        $documentsOf = new RefreshMediaUsagesObserver(
+            TransparencyDocumentMediaSource::TYPE,
+            static fn (Model $type): array => array_values(TransparencyDocumentModel::query()->where('type', $type->getKey())->pluck('id')->all()),
+        );
+        DocumentTypeModel::created(static function (DocumentTypeModel $type) use ($documentsOf): void {
+            if ($type->name !== null) {
+                $documentsOf->saved($type);
+            }
+        });
+        DocumentTypeModel::updated(static function (DocumentTypeModel $type) use ($documentsOf): void {
+            if ($type->wasChanged('name')) {
+                $documentsOf->saved($type);
+            }
+        });
 
         $copies = new RefreshMediaUsagesObserver(
             RuleVersionCopyMediaSource::TYPE,

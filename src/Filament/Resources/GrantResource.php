@@ -23,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\GrantRules;
 use Modules\Transparency\Domain\ValueObjects\Euros;
@@ -295,10 +296,10 @@ final class GrantResource extends BaseResource
         };
     }
 
-    /** «Acta de marzo · Actas de asamblea · 15/03/2026 (borrador)» */
+    /** «Acta de marzo · Acta de asamblea · 15/03/2026 (borrador)» */
     private static function documentLabel(TransparencyDocumentModel $document): string
     {
-        $label = $document->title.' · '.$document->type->label().' · '.$document->document_date->format('d/m/Y');
+        $label = $document->title.' · '.app(DocumentTypesInterface::class)->of($document->type)->name.' · '.$document->document_date->format('d/m/Y');
 
         return $document->status === DocumentStatus::Published ? $label : $label.' ('.self::text('draft').')';
     }

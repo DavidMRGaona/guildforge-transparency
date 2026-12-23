@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\Enums\DocumentRefusal;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
@@ -41,22 +42,22 @@ final class CreateTransparencyDocument extends CreateRecord
     }
 
     /**
-     * Anybody can write an address: only a kind that exists is chosen, and only an assembly the
+     * Anybody can write an address: only a type in use is chosen, and only an assembly the
      * field itself offers. Saving checks both again.
      */
     protected function afterFill(): void
     {
         $type = request()->query(self::TYPE_PARAMETER);
-        $type = is_string($type) ? DocumentType::tryFrom($type) : null;
+        $type = is_string($type) ? app(DocumentTypesInterface::class)->find($type) : null;
 
-        if (! $type instanceof DocumentType) {
+        if ($type?->inUse !== true) {
             return;
         }
 
-        $this->data['type'] = $type->value;
+        $this->data['type'] = $type->key;
         $assembly = request()->query(self::ASSEMBLY_PARAMETER);
 
-        if ($type !== DocumentType::Minutes || $assembly === null) {
+        if (! $type->is(DocumentType::Minutes) || $assembly === null) {
             return;
         }
 

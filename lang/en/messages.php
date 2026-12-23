@@ -9,7 +9,7 @@ return [
 
     'permissions' => [
         'manage' => 'Manage the transparency portal',
-        'manage_description' => 'Manage the documents, the association rules (statutes and internal rules), the board of directors, the assemblies, the requests from members, the proposals for the agenda and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
+        'manage_description' => 'Manage the documents and their types, the association rules (statutes and internal rules), the board of directors, the assemblies, the requests from members, the proposals for the agenda and the settings of the transparency portal from the panel, drafts included. Reading the portal needs no permission: only association members can.',
     ],
 
     'portal' => [
@@ -134,7 +134,7 @@ return [
         ],
         'helpers' => [
             'document_date' => 'The date of the document itself: the meeting, the notice or the approval.',
-            'fiscal_year' => 'The year the accounts, the budget or the report cover.',
+            'fiscal_year' => 'The year the document covers.',
             'description' => 'Optional. One sentence of plain text shown below the title.',
             'status' => 'A draft is only seen in the panel. You can unpublish a document without deleting it.',
             'file' => ':kinds, up to :size. Spreadsheets with macros are not accepted. The file name is not kept: members download it with the document title.',
@@ -213,10 +213,91 @@ return [
             'file_replaced_meanwhile' => 'Somebody replaced the file of the minutes while you were approving them. Check it and approve them again.',
             'approved_file_locked' => 'The minutes are approved: their file can no longer change.',
             'approved_type_locked' => 'Approved minutes stay minutes.',
+            'type_gone' => 'That type no longer exists. Choose another one.',
+            'type_not_in_use' => 'That type is no longer used. Choose another one.',
+            'type_changed_meanwhile' => 'The type changed while you were filling in the document. Choose it again.',
         ],
         'media' => [
             'source' => 'Transparency documents',
             'role' => 'File',
+        ],
+    ],
+
+    'document_types' => [
+        'navigation' => 'Document types',
+        'subheading' => 'The order of the list is the one of the portal, the form and the filters. The types of the platform can be renamed, but they keep doing the same.',
+        'model' => [
+            'singular' => 'document type',
+            'plural' => 'document types',
+        ],
+        'create' => 'Create document type',
+        'behaviours' => [
+            'minutes' => 'It is linked to an assembly and approved.',
+            'notices' => 'It is linked from its assembly.',
+            'annual_accounts' => 'It goes by fiscal year.',
+            'budget' => 'It goes by fiscal year.',
+            'activity_report' => 'It goes by fiscal year.',
+            'other' => 'For whatever fits nowhere else. It is always in use.',
+            'own_by_fiscal_year' => 'It goes by fiscal year.',
+        ],
+        'of_the_platform' => 'It is a type of the platform, and what it does stays the same under any name: :behaviour',
+        'full' => 'There are :max types already, the most there can be.',
+        'columns' => [
+            'documents' => 'Documents',
+            'sorting' => 'Order',
+            'in_use' => 'Status',
+        ],
+        'in_use' => [
+            'yes' => 'In use',
+            'no' => 'Not in use',
+        ],
+        'fields' => [
+            'name' => 'Name',
+            'group_name' => 'Group name',
+            'sorting' => 'Sort its documents',
+        ],
+        'sorting' => [
+            'date' => 'By date',
+            'fiscal_year' => 'By fiscal year',
+        ],
+        'helpers' => [
+            'name' => 'Singular, for the panel and the notices. For example: Meeting record.',
+            'group_name' => 'Plural, for the portal. For example: Meeting records.',
+            'sorting' => 'By fiscal year, each document asks for the year it covers and the portal lists them by year. Once it has documents it cannot be changed.',
+            'sorting_locked' => 'It cannot be changed because the type already has documents.',
+            'sorting_of_the_platform' => 'It cannot be changed in the types of the platform.',
+        ],
+        'restore' => [
+            'label' => 'Back to the original name',
+            'submit' => 'Change the name',
+            'description' => 'It will be called ":name" again and, in the portal, ":group".',
+            'done' => 'The type has its original name again',
+        ],
+        'stop_using' => [
+            'label' => 'Stop using',
+            'heading' => 'Stop using ":name"',
+            'description' => 'It will no longer be offered when adding documents. Those that have it keep it and are still shown in the portal. You can use it again whenever you like.',
+            'done' => 'The type is no longer offered',
+        ],
+        'use_again' => [
+            'label' => 'Use again',
+            'done' => 'The type is offered again',
+        ],
+        'delete' => [
+            'description' => '{0} The type goes from the list. It has no documents.|{1} It has one document, drafts included, and cannot be deleted. You can stop using it: it will not be offered when adding documents and the one that has it keeps it.|[2,*] It has :count documents, drafts included, and cannot be deleted. You can stop using it: it will not be offered when adding documents and those that have it keep it.',
+            'description_not_used' => '{0} The type goes from the list. It has no documents.|{1} It has one document, drafts included, and cannot be deleted. It is no longer offered when adding documents.|[2,*] It has :count documents, drafts included, and cannot be deleted. It is no longer offered when adding documents.',
+            'confirmation' => 'I understand that the type is deleted for good',
+        ],
+        'refusals' => [
+            'name_taken' => 'There is already a type with that name.',
+            'group_name_taken' => 'There is already a type with that group name.',
+            'too_many' => 'There are :max types already, the most there can be.',
+            'gone' => 'This type no longer exists.',
+            'of_the_platform' => 'The types of the platform cannot be deleted nor sorted another way.',
+            'has_documents' => '{1} It has one document, drafts included, and cannot be deleted.|[2,*] It has :count documents, drafts included, and cannot be deleted.',
+            'sorting_locked' => 'Its order cannot be changed because it already has documents.',
+            'always_in_use' => 'This type is always in use.',
+            'list_changed' => 'The types changed while you were sorting them. Sort them again.',
         ],
     ],
 

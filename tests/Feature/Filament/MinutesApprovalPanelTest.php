@@ -243,7 +243,7 @@ final class MinutesApprovalPanelTest extends ModuleTestCase
 
         $minutes->refresh();
         $this->assertSame($path, $minutes->file_path);
-        $this->assertSame(DocumentType::Minutes, $minutes->type);
+        $this->assertSame(DocumentType::Minutes->value, $minutes->type);
         $this->assertSame([], $this->privateStore()->released);
 
         Livewire::test(EditTransparencyDocument::class, ['record' => $minutes->getKey()])

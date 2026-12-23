@@ -14,9 +14,9 @@ use Modules\Transparency\Application\DTOs\PortalDocumentGroupDTO;
 interface PublishedDocumentsInterface
 {
     /**
-     * Grouped by kind in the order of DocumentType, newest first: minutes, notices and other
-     * documents by date, accounts, budgets and activity reports by fiscal year (then date). Kinds
-     * without published documents are left out.
+     * Grouped by type in the association's order (DocumentTypesInterface), newest first: by date, or
+     * by fiscal year (then date) the types that go by it. Those without published documents are left
+     * out, and a document of an unknown type is among the other ones.
      *
      * @return list<PortalDocumentGroupDTO>
      */

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
+use Modules\Transparency\Application\DTOs\DocumentTypeDataDTO;
+use Modules\Transparency\Application\Services\DocumentTypeServiceInterface;
 use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
@@ -84,6 +86,19 @@ final class AssemblyMinutesPanelTest extends ModuleTestCase
         }
     }
 
+    public function test_it_is_offered_under_any_name_and_only_while_the_minutes_are_used(): void
+    {
+        $assembly = $this->assembly(['held_at' => '2027-04-01 17:00:00', 'status' => AssemblyStatus::Held->value]);
+        $inTable = TestAction::make(AssemblyResource::ADD_MINUTES_ACTION)->table($assembly);
+        $types = app(DocumentTypeServiceInterface::class);
+
+        $types->update('minutes', DocumentTypeDataDTO::fromInput('Libro', 'Libros', false));
+        Livewire::test(ListAssemblies::class)->assertActionVisible($inTable)->assertActionHasUrl($inTable, $this->addressFor($assembly));
+
+        $types->stopUsing('minutes');
+        Livewire::test(ListAssemblies::class)->assertActionHidden($inTable);
+    }
+
     public function test_it_is_offered_only_to_whoever_may_add_documents(): void
     {
         $assembly = $this->assembly(['held_at' => '2027-04-01 17:00:00', 'status' => AssemblyStatus::Held->value]);
@@ -113,7 +128,7 @@ final class AssemblyMinutesPanelTest extends ModuleTestCase
             ->assertHasNoFormErrors();
 
         $minutes = TransparencyDocumentModel::query()->sole();
-        $this->assertSame(DocumentType::Minutes, $minutes->type);
+        $this->assertSame(DocumentType::Minutes->value, $minutes->type);
         $this->assertSame($assembly->id, $minutes->assembly_id);
         $this->assertSame(DocumentStatus::Draft, $minutes->status);
     }

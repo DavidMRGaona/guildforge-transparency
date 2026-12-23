@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Modules\Transparency\Domain\Enums;
 
 /**
- * What a document of the archive is: a closed list. The order of the cases is the portal's order.
- * Accounts, budgets and activity reports belong to a fiscal year, and the portal lists them by it.
+ * The types of document the platform brings, with what each one does: minutes record an assembly and
+ * are approved, notices are linked from theirs, and accounts, budgets and activity reports belong to
+ * a fiscal year. Its value is the key stored with each document, and what a type does follows from
+ * that key, never from its name, which an association may change. The order of the cases is the one
+ * they come in. The association's own types are only rows (DocumentTypesInterface).
  */
 enum DocumentType: string
 {
-    /** Actas de asamblea */
+    /** Acta de asamblea */
     case Minutes = 'minutes';
-    /** Convocatorias */
+    /** Convocatoria */
     case Notices = 'notices';
     /** Cuentas anuales */
     case AnnualAccounts = 'annual_accounts';
@@ -20,7 +23,7 @@ enum DocumentType: string
     case Budget = 'budget';
     /** Memoria de actividades */
     case ActivityReport = 'activity_report';
-    /** Otros documentos */
+    /** Otro documento: always in use, and where a document of an unknown type is shown */
     case Other = 'other';
 
     public function requiresFiscalYear(): bool
@@ -31,29 +34,21 @@ enum DocumentType: string
         };
     }
 
-    /** The singular name, for the panel */
-    public function label(): string
+    /** The singular name it comes with */
+    public function originalName(): string
     {
         return (string) __('transparency::messages.documents.types.'.$this->value);
     }
 
-    /** The heading of its group in the portal */
-    public function groupLabel(): string
+    /** The heading its group comes with in the portal */
+    public function originalGroupName(): string
     {
         return (string) __('transparency::messages.documents.groups.'.$this->value);
     }
 
-    /**
-     * @return array<string, string>
-     */
-    public static function options(): array
+    /** What it does, for whoever is about to rename it */
+    public function behaviour(): string
     {
-        $options = [];
-
-        foreach (self::cases() as $type) {
-            $options[$type->value] = $type->label();
-        }
-
-        return $options;
+        return (string) __('transparency::messages.document_types.behaviours.'.$this->value);
     }
 }

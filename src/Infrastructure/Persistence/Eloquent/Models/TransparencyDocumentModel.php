@@ -23,7 +23,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVis
  *
  * @property string $id
  * @property string $title
- * @property DocumentType $type
+ * @property string $type the key of its type (DocumentTypesInterface), never the name
  * @property Carbon $document_date
  * @property int|null $fiscal_year
  * @property string|null $description
@@ -75,7 +75,7 @@ final class TransparencyDocumentModel extends Model
         self::updated(static function (self $document): void {
             if ($document->wasChanged('assembly_id')
                 && $document->assembly_id !== null
-                && $document->type === DocumentType::Minutes
+                && $document->type === DocumentType::Minutes->value
                 && $document->status === DocumentStatus::Published) {
                 AssemblyModel::query()
                     ->whereKey($document->assembly_id)
@@ -92,7 +92,6 @@ final class TransparencyDocumentModel extends Model
     protected function casts(): array
     {
         return [
-            'type' => DocumentType::class,
             'document_date' => 'date:Y-m-d',
             'fiscal_year' => 'integer',
             'status' => DocumentStatus::class,
@@ -107,7 +106,7 @@ final class TransparencyDocumentModel extends Model
      */
     public function approval(): ?MinutesApproval
     {
-        if ($this->type !== DocumentType::Minutes) {
+        if ($this->type !== DocumentType::Minutes->value) {
             return null;
         }
 

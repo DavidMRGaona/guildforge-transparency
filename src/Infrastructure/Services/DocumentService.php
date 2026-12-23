@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Transparency\Application\DTOs\DocumentDataDTO;
+use Modules\Transparency\Application\DTOs\DocumentTypeDTO;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\PublicationNoticesInterface;
 use Modules\Transparency\Domain\DocumentRules;
@@ -25,6 +26,7 @@ use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 use Modules\Transparency\Domain\Notices\Publication;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
+use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\DocumentTypeModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 use Throwable;
 
@@ -39,10 +41,12 @@ final readonly class DocumentService implements DocumentServiceInterface
     public function create(DocumentDataDTO $data, string $localFile, bool $silently = false): string
     {
         $this->assertAssemblyExists($data->assemblyId);
+        $this->assertTypeTakes($data->type);
         $stored = $this->storeFile($localFile);
 
         try {
             return DB::transaction(function () use ($data, $stored, $silently): string {
+                $this->assertTypeTakes($data->type);
                 $document = TransparencyDocumentModel::query()->create([...$this->attributes($data), ...$this->fileAttributes($stored)]);
                 $this->announce($document, $silently);
 
@@ -65,6 +69,11 @@ final readonly class DocumentService implements DocumentServiceInterface
         if ($data->assemblyId !== $current->assembly_id) {
             $this->assertAssemblyExists($data->assemblyId);
         }
+
+        if ($data->type->key !== $current->type) {
+            $this->assertTypeTakes($data->type);
+        }
+
         $stored = $localFile !== null ? $this->storeFile($localFile) : null;
 
         try {
@@ -72,6 +81,11 @@ final readonly class DocumentService implements DocumentServiceInterface
                 $document = $this->find($id, lock: true);
                 // Again under the lock: it may have been approved since the first look
                 $this->assertChangeAllowed($document, $data, $stored instanceof StoredPrivateFileDTO);
+
+                if ($data->type->key !== $document->type) {
+                    $this->assertTypeTakes($data->type);
+                }
+
                 $previous = $document->file_path;
                 $document->fill($this->attributes($data));
 
@@ -113,7 +127,7 @@ final readonly class DocumentService implements DocumentServiceInterface
     {
         $document = $this->find($id);
 
-        if ($document->type !== DocumentType::Minutes) {
+        if ($document->type !== DocumentType::Minutes->value) {
             throw new DocumentRefusedException(DocumentRefusal::NotMinutes);
         }
 
@@ -183,7 +197,7 @@ final readonly class DocumentService implements DocumentServiceInterface
 
         return match (true) {
             ! $document instanceof TransparencyDocumentModel => DocumentNotFoundException::withId($id),
-            $document->type !== DocumentType::Minutes => new DocumentRefusedException(DocumentRefusal::NotMinutes),
+            $document->type !== DocumentType::Minutes->value => new DocumentRefusedException(DocumentRefusal::NotMinutes),
             $document->approved_on !== null => new DocumentRefusedException(DocumentRefusal::AlreadyApproved),
             $seenFilePath !== null && $document->file_path !== $seenFilePath => new DocumentRefusedException(DocumentRefusal::FileReplacedMeanwhile),
             default => new DocumentRefusedException(DocumentRefusal::AlreadyApproved),
@@ -236,8 +250,35 @@ final readonly class DocumentService implements DocumentServiceInterface
             throw new DocumentRefusedException(DocumentRefusal::ApprovedFileLocked);
         }
 
-        if ($data->type !== DocumentType::Minutes) {
+        if (! $data->type->is(DocumentType::Minutes)) {
             throw new DocumentRefusedException(DocumentRefusal::ApprovedTypeLocked);
+        }
+    }
+
+    /**
+     * A type a document may be given now: still there, in use and sorted as when the document was
+     * written. Its row stays locked to the end of the transaction: whoever deletes it, or changes how
+     * it sorts, waits and counts this document (DocumentTypeService). One of the platform's nobody
+     * changed has no row, and can never go.
+     */
+    private function assertTypeTakes(DocumentTypeDTO $type): void
+    {
+        $row = DocumentTypeModel::query()->whereKey($type->key)->sharedLock()->first();
+
+        if (! $row instanceof DocumentTypeModel) {
+            if (! $type->platform instanceof DocumentType) {
+                throw new DocumentRefusedException(DocumentRefusal::TypeGone);
+            }
+
+            return;
+        }
+
+        if (! $row->in_use) {
+            throw new DocumentRefusedException(DocumentRefusal::TypeNotInUse);
+        }
+
+        if (! $type->platform instanceof DocumentType && $row->by_fiscal_year !== $type->byFiscalYear) {
+            throw new DocumentRefusedException(DocumentRefusal::TypeChangedMeanwhile);
         }
     }
 
@@ -319,7 +360,7 @@ final readonly class DocumentService implements DocumentServiceInterface
     {
         return [
             'title' => $data->title,
-            'type' => $data->type->value,
+            'type' => $data->type->key,
             'document_date' => $data->documentDate,
             'fiscal_year' => $data->fiscalYear,
             'description' => $data->description,

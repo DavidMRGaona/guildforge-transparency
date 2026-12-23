@@ -28,6 +28,8 @@ use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\EditBoardM
 use Modules\Transparency\Filament\Resources\BoardMemberResource\Pages\ListBoardMembers;
 use Modules\Transparency\Filament\Resources\DocumentRequestResource;
 use Modules\Transparency\Filament\Resources\DocumentRequestResource\Pages\ListDocumentRequests;
+use Modules\Transparency\Filament\Resources\DocumentTypeResource;
+use Modules\Transparency\Filament\Resources\DocumentTypeResource\Pages\ListDocumentTypes;
 use Modules\Transparency\Filament\Resources\GrantResource;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\CreateGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\EditGrant;
@@ -68,6 +70,7 @@ final class TransparencyGuidesTest extends ModuleTestCase
     private const array PANEL_GUIDES = [
         'transparency.panel.assemblies',
         'transparency.panel.board',
+        'transparency.panel.document-types',
         'transparency.panel.documents',
         'transparency.panel.grants',
         'transparency.panel.member-notices',
@@ -98,6 +101,7 @@ final class TransparencyGuidesTest extends ModuleTestCase
 
         $this->registerOnAdminPanel([
             TransparencyDocumentResource::class,
+            DocumentTypeResource::class,
             RuleVersionResource::class,
             BoardMemberResource::class,
             AssemblyResource::class,
@@ -158,8 +162,9 @@ final class TransparencyGuidesTest extends ModuleTestCase
         $pages = [
             [ListTransparencyDocuments::class, [], 'transparency.panel.documents'],
             [CreateTransparencyDocument::class, [], 'transparency.panel.documents'],
-            [EditTransparencyDocument::class, ['record' => $this->document(['type' => DocumentType::Budget])->getRouteKey()], 'transparency.panel.documents'],
-            [EditTransparencyDocument::class, ['record' => $this->document(['type' => DocumentType::Minutes])->getRouteKey()], 'transparency.panel.minutes'],
+            [EditTransparencyDocument::class, ['record' => $this->document(['type' => DocumentType::Budget->value])->getRouteKey()], 'transparency.panel.documents'],
+            [EditTransparencyDocument::class, ['record' => $this->document(['type' => DocumentType::Minutes->value])->getRouteKey()], 'transparency.panel.minutes'],
+            [ListDocumentTypes::class, [], 'transparency.panel.document-types'],
             [ListRuleVersions::class, [], 'transparency.panel.rules'],
             [CreateRuleVersion::class, [], 'transparency.panel.rules'],
             [EditRuleVersion::class, ['record' => $this->draft(RuleKind::Statutes)], 'transparency.panel.rules'],

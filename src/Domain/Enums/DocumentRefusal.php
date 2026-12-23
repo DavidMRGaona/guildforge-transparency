@@ -43,6 +43,15 @@ enum DocumentRefusal: string
     /** Approved minutes stay minutes */
     case ApprovedTypeLocked = 'approved_type_locked';
 
+    /** Its type was deleted meanwhile */
+    case TypeGone = 'type_gone';
+
+    /** A type no longer used takes no more documents */
+    case TypeNotInUse = 'type_not_in_use';
+
+    /** The type started or stopped going by fiscal year since the document was written */
+    case TypeChangedMeanwhile = 'type_changed_meanwhile';
+
     /** What the panel says, translated */
     public function message(): string
     {

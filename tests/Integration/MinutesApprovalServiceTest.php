@@ -17,6 +17,7 @@ use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
+use Modules\Transparency\Tests\Support\BuildsDocumentTypes;
 use Modules\Transparency\Tests\Support\CreatesAssemblies;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\StoreRunningAfterStoring;
@@ -31,6 +32,7 @@ use Tests\Support\PrivateFiles\PrivateFileFixtures;
  */
 final class MinutesApprovalServiceTest extends ModuleTestCase
 {
+    use BuildsDocumentTypes;
     use CreatesAssemblies;
     use CreatesTransparencyDocuments;
     use PrivateFileFixtures;
@@ -304,7 +306,7 @@ final class MinutesApprovalServiceTest extends ModuleTestCase
 
         $this->service()->update($minutes->id, $this->data(status: DocumentStatus::Draft));
         $minutes->refresh();
-        $this->assertSame(DocumentType::Minutes, $minutes->type);
+        $this->assertSame(DocumentType::Minutes->value, $minutes->type);
         $this->assertSame(DocumentStatus::Draft, $minutes->status);
         $this->assertSame(MinutesApproval::Approved, $minutes->approval());
     }
@@ -367,6 +369,6 @@ final class MinutesApprovalServiceTest extends ModuleTestCase
 
     private function data(DocumentType $type = DocumentType::Minutes, DocumentStatus $status = DocumentStatus::Published, ?string $assemblyId = null): DocumentDataDTO
     {
-        return DocumentDataDTO::fromInput('Acta de la asamblea', $type, '2027-03-15', null, null, $status, 2027, $assemblyId);
+        return DocumentDataDTO::fromInput('Acta de la asamblea', self::platformType($type), '2027-03-15', null, null, $status, 2027, $assemblyId);
     }
 }

@@ -13,6 +13,7 @@ use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Domain\Exceptions\DocumentRefusedException;
@@ -42,12 +43,28 @@ final class EditTransparencyDocument extends EditRecord
         ]);
     }
 
+    /**
+     * A document of a type that does not exist is shown among the other ones, and saving it puts it
+     * there.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        if (is_string($data['type'] ?? null)) {
+            $data['type'] = app(DocumentTypesInterface::class)->of($data['type'])->key;
+        }
+
+        return $data;
+    }
+
     /** Minutes have a guide of their own, on their approval */
     private function isMinutes(): bool
     {
         $record = $this->getRecord();
 
-        return $record instanceof TransparencyDocumentModel && $record->type === DocumentType::Minutes;
+        return $record instanceof TransparencyDocumentModel && $record->type === DocumentType::Minutes->value;
     }
 
     /**
@@ -60,7 +77,7 @@ final class EditTransparencyDocument extends EditRecord
     {
         // Approved minutes show their type locked, and a locked field sends nothing: they stay minutes
         if ($record instanceof TransparencyDocumentModel && ! isset($data['type'])) {
-            $data['type'] = $record->type->value;
+            $data['type'] = $record->type;
         }
 
         try {

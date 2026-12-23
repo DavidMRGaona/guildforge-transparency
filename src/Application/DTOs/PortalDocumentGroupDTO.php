@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Application\DTOs;
 
-use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\LatestDay;
 
 /**
- * The published documents of one kind, newest first. A kind without documents has no group.
+ * The published documents of one type, newest first. A type without documents has no group.
  */
 final readonly class PortalDocumentGroupDTO
 {
@@ -16,7 +15,7 @@ final readonly class PortalDocumentGroupDTO
      * @param  list<PortalDocumentDTO>  $documents
      */
     public function __construct(
-        public DocumentType $type,
+        public DocumentTypeDTO $type,
         public array $documents,
     ) {}
 
@@ -26,9 +25,9 @@ final readonly class PortalDocumentGroupDTO
     public function toArray(): array
     {
         return [
-            'type' => $this->type->value,
-            'label' => $this->type->groupLabel(),
-            'byFiscalYear' => $this->type->requiresFiscalYear(),
+            'type' => $this->type->key,
+            'label' => $this->type->groupName,
+            'byFiscalYear' => $this->type->byFiscalYear,
             'documents' => array_map(static fn (PortalDocumentDTO $document): array => $document->toArray(), $this->documents),
         ];
     }

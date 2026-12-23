@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Infrastructure\Notices;
 
 use Modules\Transparency\Application\DTOs\PublishedItemDTO;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Application\Services\PublishedItemsInterface;
 use Modules\Transparency\Domain\Enums\AnnouncedThing;
@@ -17,7 +18,10 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\Transparency
 
 final readonly class EloquentPublishedItems implements PublishedItemsInterface
 {
-    public function __construct(private PortalSettingsInterface $settings) {}
+    public function __construct(
+        private PortalSettingsInterface $settings,
+        private DocumentTypesInterface $types,
+    ) {}
 
     public function stillReadable(array $publications): array
     {
@@ -72,7 +76,7 @@ final readonly class EloquentPublishedItems implements PublishedItemsInterface
         $found = [];
 
         foreach (TransparencyDocumentModel::query()->whereKey($ids)->where('status', DocumentStatus::Published->value)->get(['id', 'type', 'title']) as $document) {
-            $found[$document->id] = [$document->type->label(), $document->title];
+            $found[$document->id] = [$this->types->of($document->type)->name, $document->title];
         }
 
         return $found;

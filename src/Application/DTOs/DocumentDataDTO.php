@@ -21,7 +21,7 @@ final readonly class DocumentDataDTO
 {
     private function __construct(
         public string $title,
-        public DocumentType $type,
+        public DocumentTypeDTO $type,
         /** Calendar day, `Y-m-d` */
         public string $documentDate,
         public ?int $fiscalYear,
@@ -40,7 +40,7 @@ final readonly class DocumentDataDTO
      */
     public static function fromInput(
         ?string $title,
-        DocumentType $type,
+        DocumentTypeDTO $type,
         string $documentDate,
         ?int $fiscalYear,
         ?string $description,
@@ -60,10 +60,10 @@ final readonly class DocumentDataDTO
             title: $title,
             type: $type,
             documentDate: self::day($documentDate),
-            fiscalYear: $type->requiresFiscalYear() ? self::fiscalYear($fiscalYear, DocumentRules::latestFiscalYear($currentYear)) : null,
+            fiscalYear: $type->byFiscalYear ? self::fiscalYear($fiscalYear, DocumentRules::latestFiscalYear($currentYear)) : null,
             description: $description !== '' ? $description : null,
             status: $status,
-            assemblyId: $type === DocumentType::Minutes ? self::assembly($assemblyId) : null,
+            assemblyId: $type->is(DocumentType::Minutes) ? self::assembly($assemblyId) : null,
         );
     }
 

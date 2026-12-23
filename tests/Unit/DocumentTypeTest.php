@@ -10,12 +10,13 @@ use ReflectionEnum;
 use ReflectionEnumBackedCase;
 
 /**
- * The closed list of document kinds. Accounts, budgets and activity reports belong to a fiscal year;
- * the case order is the portal's order.
+ * The platform's own types, which every association has besides those it writes itself. Accounts,
+ * budgets and activity reports belong to a fiscal year. The case order is the portal's until the
+ * association chooses another.
  */
 final class DocumentTypeTest extends TestCase
 {
-    public function test_the_list_is_closed_and_in_the_portal_order(): void
+    public function test_the_platform_brings_six_types_in_the_portal_order(): void
     {
         // Read through reflection: what the enum holds, not what the analyser infers from it
         $values = array_map(

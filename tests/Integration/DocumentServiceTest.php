@@ -18,6 +18,7 @@ use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Domain\Exceptions\DocumentNotFoundException;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
+use Modules\Transparency\Tests\Support\BuildsDocumentTypes;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\StoreRunningAfterStoring;
 use RuntimeException;
@@ -31,6 +32,7 @@ use Tests\Support\PrivateFiles\PrivateFileFixtures;
  */
 final class DocumentServiceTest extends ModuleTestCase
 {
+    use BuildsDocumentTypes;
     use CreatesTransparencyDocuments;
     use PrivateFileFixtures;
 
@@ -51,7 +53,7 @@ final class DocumentServiceTest extends ModuleTestCase
 
         $document = TransparencyDocumentModel::query()->findOrFail($id);
         $this->assertSame('Cuentas anuales', $document->title);
-        $this->assertSame(DocumentType::AnnualAccounts, $document->type);
+        $this->assertSame(DocumentType::AnnualAccounts->value, $document->type);
         $this->assertSame(2025, $document->fiscal_year);
         $this->assertSame('2026-03-15', $document->document_date->format('Y-m-d'));
         $this->assertStringStartsWith(DocumentRules::FOLDER, $document->file_path);
@@ -251,7 +253,7 @@ final class DocumentServiceTest extends ModuleTestCase
     {
         return DocumentDataDTO::fromInput(
             $type === DocumentType::AnnualAccounts ? 'Cuentas anuales' : 'Acta de la asamblea',
-            $type,
+            self::platformType($type),
             '2026-03-15',
             $fiscalYear,
             null,

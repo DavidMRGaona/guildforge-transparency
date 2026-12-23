@@ -8,8 +8,8 @@ use App\Infrastructure\Media\Sources\EloquentColumnMediaSource;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Modules\Transparency\Application\Services\DocumentTypesInterface;
 use Modules\Transparency\Domain\DocumentRules;
-use Modules\Transparency\Domain\Enums\DocumentType;
 use Modules\Transparency\Filament\Resources\TransparencyDocumentResource;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
@@ -74,7 +74,7 @@ final class TransparencyDocumentMediaSource extends EloquentColumnMediaSource
         $date = $record->getAttribute('document_date');
 
         return implode(' · ', array_filter([
-            $type instanceof DocumentType ? $type->label() : null,
+            is_string($type) ? app(DocumentTypesInterface::class)->of($type)->name : null,
             $date instanceof DateTimeInterface ? $date->format('d/m/Y') : null,
         ]));
     }

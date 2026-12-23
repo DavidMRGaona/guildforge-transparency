@@ -6,7 +6,7 @@ category: association
 audience: panel
 order: 120
 keywords: [documento, documentos, subir, subir fichero, subir archivo, pdf, excel, xlsx, ods, csv, publicar, publicado, despublicar, borrador, cuentas, cuentas anuales, balance, presupuesto, memoria, memoria de actividades, convocatoria, acta, ejercicio, sustituir, cambiar fichero, borrar documento, archivo]
-related: [transparency.panel.minutes, transparency.panel.member-notices, transparency.panel.overview, transparency.panel.grants]
+related: [transparency.panel.document-types, transparency.panel.minutes, transparency.panel.member-notices, transparency.panel.overview, transparency.panel.grants]
 conditions:
   permissions:
     all: ['transparency:transparency.manage']
@@ -18,9 +18,9 @@ Los documentos de la asociación se suben en **Asociación** → **Transparencia
 1. En el menú lateral, abre **Asociación** y elige **Transparencia**.
 2. Pulsa **Crear documento de transparencia**.
 3. Escribe el **Título**, tal como quieres que lo lean los socios.
-4. Elige el **Tipo**: **Acta de asamblea**, **Convocatoria**, **Cuentas anuales**, **Presupuesto**, **Memoria de actividades** u **Otro documento**.
+4. Elige el **Tipo**: **Acta de asamblea**, **Convocatoria**, **Cuentas anuales**, **Presupuesto**, **Memoria de actividades**, **Otro documento** o uno de los vuestros. Para añadir más, ve a **Tipos de documento**, en el mismo menú.
 5. Elige la **Fecha del documento**: la de la asamblea, la convocatoria o la aprobación, no la del día en que lo subes.
-6. En las cuentas, los presupuestos y las memorias, escribe el **Ejercicio**: el año al que corresponden.
+6. En las cuentas, los presupuestos, las memorias y los demás tipos que vayan por ejercicio, escribe el **Ejercicio**: el año al que corresponden.
 7. Si quieres, añade una **Descripción** de una frase. Sale debajo del título.
 8. Elige el **Estado**. Empieza en **Borrador**. Si lo publicas ya, lee antes el apartado siguiente.
 9. En **Fichero**, sube el documento.
@@ -38,7 +38,7 @@ Se admiten ficheros PDF, XLSX, ODS y CSV de hasta 10 MB. No se admiten hojas de 
 3. Déjala sin marcar para que reciban un aviso. Márcala si no hace falta, por ejemplo con un documento antiguo.
 4. Pulsa **Guardar cambios**.
 
-En el portal, los documentos salen agrupados por tipo, los más recientes primero. Las cuentas, los presupuestos y las memorias se agrupan además por ejercicio.
+En el portal, los documentos salen agrupados por tipo, en el orden que tengan en **Tipos de documento**, y los más recientes primero. Los tipos que van por ejercicio se agrupan además por años.
 
 ## Retirarlo sin borrarlo
 
@@ -64,7 +64,8 @@ Si era la resolución de una subvención, o la convocatoria o el acta de una asa
 ## Si algo no sale bien
 
 - **No se admite el fichero**: comprueba el formato y el tamaño. El tipo se mira por el contenido, así que cambiar la extensión del nombre no sirve. Si es un documento de texto, guárdalo antes como PDF.
-- **Falta el campo Ejercicio**: solo sale en **Cuentas anuales**, **Presupuesto** y **Memoria de actividades**.
+- **Falta el campo Ejercicio**: solo sale en **Cuentas anuales**, **Presupuesto**, **Memoria de actividades** y los tipos vuestros que se ordenan por ejercicio.
+- **No sale el tipo que buscas**: puede que ya no se use. Míralo en **Tipos de documento**.
 - **No se ha podido abrir el fichero**: el almacén de ficheros no ha respondido. Prueba más tarde.
 - **Está publicado y los socios no lo ven**: comprueba que el bloque **Documentos** no está oculto en los ajustes.
 
