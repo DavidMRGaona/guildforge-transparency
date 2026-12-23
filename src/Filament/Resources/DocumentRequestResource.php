@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Filament\Resources;
 
+use App\Domain\Profiles\PublicName;
 use App\Filament\Actions\RowDetailsAction;
 use App\Filament\Resources\BaseResource;
 use App\Filament\Support\PanelNavigationGroup;
@@ -281,9 +282,7 @@ final class DocumentRequestResource extends BaseResource
 
     private static function publicName(UserModel $user): string
     {
-        $name = $user->display_name;
-
-        return is_string($name) && $name !== '' ? $name : self::text('unknown_member');
+        return PublicName::isMissing($user->display_name) ? self::text('unknown_member') : (string) $user->display_name;
     }
 
     private static function text(string $key): string
