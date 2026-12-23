@@ -194,11 +194,28 @@ describe('UpcomingAssembly', () => {
             .findAll('[data-testid="transparency-assembly-notice"]')
             .map((link) => link.text());
         expect(new Set(names).size).toBe(2);
-        expect(items[1]?.attributes('aria-labelledby')).toBe(items[1]?.get('h3').attributes('id'));
+        expect(items[1]?.attributes('aria-labelledby')).toBe(
+            [
+                items[1]?.get('h3').attributes('id'),
+                items[1]?.get('[data-testid="transparency-assembly-when"]').attributes('id'),
+            ].join(' ')
+        );
         // A line between them, never above the first
         expect(items.map((item) => item.classes('border-t'))).toEqual([false, true]);
         expect(items[1]?.get('[data-testid="transparency-assembly-when"]').text()).toContain(
             '20:30'
+        );
+    });
+
+    it('leaves neither an empty heading nor a box alone on the right without an agenda', () => {
+        const wrapper = mount(UpcomingAssembly, {
+            props: { assemblies: [{ ...assembly, agenda: [] }] },
+        });
+
+        expect(wrapper.text()).not.toContain('Orden del día');
+        expect(wrapper.find('h4').exists()).toBe(false);
+        expect(wrapper.get('[data-testid="transparency-assembly-box"]').classes()).not.toContain(
+            'lg:col-start-2'
         );
     });
 

@@ -255,6 +255,9 @@ export interface HeldAssembly {
     minutes: AssemblyMinutes[];
 }
 
+/** What an assembly shows alike, whether it is still to come or already held */
+export type AssemblyBasics = Pick<HeldAssembly, 'id' | 'title' | 'place' | 'agenda' | 'notice'>;
+
 /** The latest assembly held and the earlier ones by year, newest first (`HeldAssembliesDTO`) */
 export interface HeldAssemblies {
     latest: HeldAssembly;
