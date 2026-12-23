@@ -1,7 +1,7 @@
 {
   "name": "transparency",
   "displayName": "Transparencia",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "repository": "DavidMRGaona/guildforge-transparency",
   "namespace": "Modules\\Transparency",
   "provider": "TransparencyServiceProvider",
