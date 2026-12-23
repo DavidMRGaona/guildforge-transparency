@@ -40,7 +40,7 @@ import type {
  * members the association's rules are always there; any other block arrives only while the board
  * shows it in the settings and, but for the documents and the requests, only with something in it.
  * Whoever is not a member gets the blocks the board makes public, drawn alike, and `membersOnly`
- * with the names of the rest.
+ * with a couple of names of the rest.
  */
 withDefaults(
     defineProps<{

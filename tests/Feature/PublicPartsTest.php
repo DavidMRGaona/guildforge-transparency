@@ -134,7 +134,7 @@ final class PublicPartsTest extends ModuleTestCase
 
         $this->assertSame($props, array_values(array_intersect(self::PROPS, array_keys($sent))));
         $this->assertSame([], array_values(array_diff(array_keys((array) $sent['updates']), [$block->value])));
-        $this->assertNotContains($block->value, $sent['membersOnly']['parts']);
+        $this->assertSame(['assemblies', 'documents'], $sent['membersOnly']['parts']);
         $this->assertStringNotContainsString('Secreto', (string) $response->getContent());
         $this->assertStringNotContainsString('/transparencia/documentos', (string) $response->getContent());
     }
@@ -161,20 +161,23 @@ final class PublicPartsTest extends ModuleTestCase
     }
 
     /**
-     * Written by hand in the settings row, or by a version that never existed: these are never public
+     * Written by hand in the settings row, or by a version that never existed: these are never public.
+     * With the rest hidden or public, it is the one part left to name.
      */
     #[DataProvider('memberBlocksForOutsiders')]
     public function test_what_can_never_be_public_stays_the_members_whatever_is_stored(PortalBlock $block, string $who): void
     {
         $this->fillThePortal();
-        $this->publish(PortalBlock::Introduction);
+        app(PortalSettingsInterface::class)->save($this->forMembersOnly($block));
         config(['modules.settings.transparency.'.$block->settingKey() => 'public']);
         $this->lookAs($who);
 
         $sent = $this->props($this->get('/transparencia')->assertOk());
 
-        $this->assertSame(['introduction'], array_values(array_intersect(self::PROPS, array_keys($sent))));
-        $this->assertContains($block->value, $sent['membersOnly']['parts']);
+        $this->assertSame(['introduction', 'rules', 'rulesSearchUrl'], array_values(array_intersect(self::PROPS, array_keys($sent))));
+        $name = in_array($block, [PortalBlock::Assembly, PortalBlock::HeldAssemblies], true) ? 'assemblies' : $block->value;
+        $this->assertSame([$name], $sent['membersOnly']['parts']);
+        $this->assertFalse($sent['membersOnly']['more']);
     }
 
     /**
@@ -327,7 +330,7 @@ final class PublicPartsTest extends ModuleTestCase
         ]], $sent['rules']);
         // It would also move with the copy and with the proposal, which are the members'
         $this->assertSame([], (array) $sent['updates']);
-        $this->assertContains('internal_rules', $sent['membersOnly']['parts']);
+        $this->assertSame(['assemblies', 'documents'], $sent['membersOnly']['parts']);
         $this->assertStringNotContainsString('Secreto', (string) $response->getContent());
     }
 
@@ -473,28 +476,61 @@ final class PublicPartsTest extends ModuleTestCase
         yield 'nobody can tell' => ['unknown', 'account'];
     }
 
-    #[DataProvider('waysIn')]
-    public function test_the_page_lists_what_members_have_and_how_to_get_in(string $who, string $reader): void
+    /**
+     * @return iterable<string, array{string, string, list<PortalBlock>, list<string>, bool}> each of them with none, one, two and more parts for members
+     */
+    public static function partsForMembers(): iterable
     {
-        $settings = new PortalSettingsDTO(
-            introduction: 'Hola',
-            hidden: [PortalBlock::Grants, PortalBlock::HeldAssemblies],
-            takesAgendaProposals: true,
-            public: [PortalBlock::Statutes, PortalBlock::Fees],
-        );
-        app(PortalSettingsInterface::class)->save($settings);
+        $parts = [
+            'none' => [[], [], false],
+            'one' => [[PortalBlock::Board], ['board'], false],
+            'two' => [[PortalBlock::Board, PortalBlock::Documents], ['documents', 'board'], false],
+            'more' => [[PortalBlock::Statutes, PortalBlock::Board, PortalBlock::HeldAssemblies, PortalBlock::Documents], ['assemblies', 'documents'], true],
+        ];
+
+        foreach (self::waysIn() as $name => [$who, $reader]) {
+            foreach ($parts as $howMany => $expected) {
+                yield $howMany.' for '.$name => [$who, $reader, ...$expected];
+            }
+        }
+    }
+
+    /**
+     * @param  list<PortalBlock>  $blocks
+     * @param  list<string>  $named
+     */
+    #[DataProvider('partsForMembers')]
+    public function test_the_page_names_two_parts_for_members_at_most_and_how_to_get_in(string $who, string $reader, array $blocks, array $named, bool $more): void
+    {
+        app(PortalSettingsInterface::class)->save($this->forMembersOnly(...$blocks));
         $this->lookAs($who);
+
+        $this->assertSame([
+            'parts' => $named,
+            'more' => $more,
+            'reader' => $reader,
+            'url' => match ($reader) {
+                'visitor' => '/transparencia/entrar',
+                'unverified' => route('verification.notice', absolute: false),
+                default => null,
+            },
+        ], $this->props($this->get('/transparencia')->assertOk())['membersOnly']);
+    }
+
+    public function test_taking_proposals_is_a_part_for_members_too(): void
+    {
+        $settings = $this->forMembersOnly(PortalBlock::Fees);
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(
+            introduction: $settings->introduction,
+            hidden: $settings->hidden,
+            takesAgendaProposals: true,
+            public: $settings->public,
+        ));
 
         $membersOnly = $this->props($this->get('/transparencia')->assertOk())['membersOnly'];
 
-        // In the page's order; what is hidden is not told, and the introduction is no section
-        $this->assertSame(['internal_rules', 'assembly', 'association', 'board', 'member_count', 'documents', 'requests', 'proposals'], $membersOnly['parts']);
-        $this->assertSame($reader, $membersOnly['reader']);
-        $this->assertSame(match ($reader) {
-            'visitor' => '/transparencia/entrar',
-            'unverified' => route('verification.notice', absolute: false),
-            default => null,
-        }, $membersOnly['url']);
+        $this->assertSame(['fees', 'proposals'], $membersOnly['parts']);
+        $this->assertFalse($membersOnly['more']);
     }
 
     public function test_signing_in_from_the_portal_leads_back_to_it(): void
@@ -639,6 +675,19 @@ final class PublicPartsTest extends ModuleTestCase
     private function assetVersion(): string
     {
         return (string) app(HandleInertiaRequests::class)->version(request());
+    }
+
+    /** The settings with these parts for members, and the rest hidden or, those never hidden, public */
+    private function forMembersOnly(PortalBlock ...$blocks): PortalSettingsDTO
+    {
+        $public = [PortalBlock::Introduction, PortalBlock::Statutes, PortalBlock::InternalRules];
+        $rest = array_filter(PortalBlock::cases(), static fn (PortalBlock $block): bool => ! in_array($block, $blocks, true));
+
+        return new PortalSettingsDTO(
+            introduction: 'Hola',
+            hidden: array_values(array_filter($rest, static fn (PortalBlock $block): bool => ! in_array($block, $public, true))),
+            public: array_values(array_filter($rest, static fn (PortalBlock $block): bool => in_array($block, $public, true))),
+        );
     }
 
     /** As if its PDF had been attached: what the portal offers is worked out from the path alone */

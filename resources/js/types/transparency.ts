@@ -364,27 +364,29 @@ export interface MembershipFigures {
     fees: MembershipFee[];
 }
 
-/** The parts of the portal that can be for members only, by their name in the settings */
+/** The parts of the portal that can be for members only, by the name the strip gives them */
 export type MembersOnlyPart =
+    | 'assemblies'
+    | 'documents'
+    | 'board'
     | 'statutes'
     | 'internal_rules'
-    | 'assembly'
-    | 'held_assemblies'
     | 'association'
-    | 'board'
     | 'member_count'
     | 'fees'
     | 'grants'
-    | 'documents'
     | 'requests'
     | 'proposals';
 
 /**
- * What whoever is not a member gets with the public blocks: the names of what members have besides,
- * who they are to the portal and where they go to get in, when there is somewhere to go.
+ * What whoever is not a member gets with the public blocks: two names at most of what members have
+ * besides, who they are to the portal and where they go to get in, when there is somewhere to go.
  */
 export interface MembersOnly {
+    /** Empty with nothing for members only */
     parts: MembersOnlyPart[];
+    /** Whether there are others besides the ones named */
+    more: boolean;
     /** Not signed in, signed in and not a member, or with the email still to verify */
     reader: 'visitor' | 'account' | 'unverified';
     url: string | null;

@@ -28,7 +28,7 @@ Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparenc
 | **Asambleas celebradas** | **Asambleas**, y sus actas en **Transparencia** |
 | **Datos de la asociación** | En los ajustes y en **Páginas legales** |
 | **Junta directiva** | **Junta directiva** |
-| **Socios en cifras** | Se calcula solo |
+| **Socios en cifras**, o **Número de socios** o **Cuotas vigentes** si solo sale uno de los dos datos | Se calcula solo |
 | **Subvenciones y ayudas públicas** | **Subvenciones** |
 | **Documentos** | **Transparencia**, y sus grupos en **Tipos de documento** |
 | **Preguntar a la junta** | **Solicitudes** |
@@ -36,7 +36,7 @@ Todo se lleva desde el grupo **Asociación** del menú lateral, en **Transparenc
 
 La mayoría de los bloques solo aparecen cuando tienen algo que mostrar. **Normas de la asociación**, **Documentos** y **Preguntar a la junta** les salen siempre a los socios, aunque los dos últimos se pueden ocultar en los ajustes. **Proponer un punto para el orden del día** solo sale si lo activáis en los ajustes. Si más adelante desactivas las solicitudes o las propuestas, cada socio sigue viendo las suyas.
 
-Casi todos los bloques dicen cuándo se actualizaron por última vez. Cuenta lo que ven los socios: guardar un borrador no cambia esa fecha. **Socios en cifras** muestra siempre los datos de hoy.
+Casi todos los bloques dicen cuándo se actualizaron por última vez. Cuenta lo que ven los socios: guardar un borrador no cambia esa fecha. El número de socios y las cuotas son siempre los de hoy.
 
 ## A quién dar el permiso
 

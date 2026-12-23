@@ -27,7 +27,8 @@ export const HIGHLIGHT_PARAMETER = 'resaltar';
 
 const LETTER = /\p{L}/u;
 
-function fold(text: string): string {
+/** Without case nor accents, to compare texts people wrote */
+export function fold(text: string): string {
     return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
 }
 

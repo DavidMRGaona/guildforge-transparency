@@ -74,6 +74,7 @@ export default {
         },
         figures: {
             title: 'Socios en cifras',
+            count: 'Número de socios',
             asOf: 'A día de hoy, {date}.',
             members: 'socios | socio | socios',
             sources: {
@@ -240,70 +241,27 @@ export default {
             home: 'Volver a la portada',
         },
         membersOnlyParts: {
-            title: 'Solo para socios',
-            intro: 'Los socios tienen además estos apartados.',
-            how: {
-                visitor: 'Si eres socio, inicia sesión para verlos.',
-                noSignIn: 'Estos apartados son solo para los socios de la asociación.',
-                account:
-                    'Tu cuenta no tiene acceso a estos apartados: son solo para los socios de la asociación.',
-                unverified:
-                    'Verifica tu correo. Después, si eres socio, podrás ver estos apartados.',
-            },
+            one: 'Los socios pueden ver también {first}.',
+            two: 'Los socios pueden ver también {first} y {second}.',
+            more: 'Los socios pueden ver también {first}, {second} y otros apartados.',
+            verify: 'Si eres socio, antes tienes que verificar tu correo.',
             enter: {
                 visitor: 'Iniciar sesión',
                 account: '',
                 unverified: 'Verificar mi correo',
             },
             parts: {
-                statutes: {
-                    name: 'Estatutos',
-                    about: 'El texto completo, por artículos y con buscador.',
-                },
-                internal_rules: {
-                    name: 'Normas de régimen interno',
-                    about: 'Cómo se organiza la asociación en el día a día, por artículos.',
-                },
-                assembly: {
-                    name: 'Próxima asamblea',
-                    about: 'Cuándo y dónde es, y su orden del día.',
-                },
-                held_assemblies: {
-                    name: 'Asambleas celebradas',
-                    about: 'Las anteriores, con sus actas.',
-                },
-                association: {
-                    name: 'Datos de la asociación',
-                    about: 'Su denominación, su registro, su domicilio y sus fines.',
-                },
-                board: {
-                    name: 'Junta directiva',
-                    about: 'Quién ocupa cada cargo y desde cuándo.',
-                },
-                member_count: {
-                    name: 'Número de socios',
-                    about: 'Cuántas personas forman la asociación.',
-                },
-                fees: {
-                    name: 'Cuotas',
-                    about: 'Las que están vigentes y a quién se aplica cada una.',
-                },
-                grants: {
-                    name: 'Subvenciones y ayudas públicas',
-                    about: 'Las que recibe la asociación, por año.',
-                },
-                documents: {
-                    name: 'Documentos',
-                    about: 'Las actas, las cuentas, los presupuestos y lo demás que publica la junta.',
-                },
-                requests: {
-                    name: 'Preguntar a la junta',
-                    about: 'Para pedir un documento o información, con respuesta por escrito.',
-                },
-                proposals: {
-                    name: 'Proponer un punto para el orden del día',
-                    about: 'Para sugerir a la junta algo que tratar en una asamblea.',
-                },
+                assemblies: 'las asambleas',
+                documents: 'los documentos',
+                board: 'la junta directiva',
+                statutes: 'los estatutos',
+                internal_rules: 'las normas de régimen interno',
+                association: 'los datos de la asociación',
+                member_count: 'el número de socios',
+                fees: 'las cuotas',
+                grants: 'las subvenciones',
+                requests: 'el formulario para preguntar a la junta',
+                proposals: 'el formulario para proponer puntos del orden del día',
             },
         },
     },
