@@ -19,6 +19,8 @@ return new class extends Migration
             $table->unsignedBigInteger('returned_cents')->nullable();
             $table->string('source_module', 100)->nullable();
             $table->string('source_grant_id', 191)->nullable();
+            // What was received is said here, and not by the source
+            $table->boolean('received_by_hand')->default(false);
             // When its amounts were last read, though they were the same
             $table->timestamp('source_read_at')->nullable();
             // Since when the source says it is not awarded any more: out of the portal, and kept
@@ -34,7 +36,7 @@ return new class extends Migration
             $table->dropUnique('transparency_grants_source_unique');
         });
         Schema::table('transparency_grants', function (Blueprint $table): void {
-            $table->dropColumn(['returned_cents', 'source_module', 'source_grant_id', 'source_read_at', 'source_withdrawn_at']);
+            $table->dropColumn(['returned_cents', 'source_module', 'source_grant_id', 'received_by_hand', 'source_read_at', 'source_withdrawn_at']);
         });
     }
 };

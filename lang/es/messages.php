@@ -347,6 +347,7 @@ return [
             'year' => 'Año',
             'awarded' => 'Importe concedido',
             'received' => 'Importe cobrado',
+            'received_by_hand' => 'Escribir lo cobrado a mano',
             'returned' => 'Importe devuelto',
             'resolution' => 'Resolución',
         ],
@@ -356,6 +357,9 @@ return [
             'amount' => 'En euros, con coma o punto para los céntimos y sin separador de miles: 1234,56.',
             'received' => 'Opcional. Déjalo vacío si aún no se ha cobrado o no se sabe. No puede pasar del importe concedido.',
             'returned' => 'Opcional. Lo que se ha tenido que devolver, si algo ha sobrado o no se ha justificado.',
+            'received_of_the_treasury' => 'Lo pone la tesorería. Para escribirlo aquí, marca "Escribir lo cobrado a mano".',
+            'received_by_hand' => 'Todo lo cobrado hasta hoy, sin pasar del importe concedido. Si lo dejas vacío, el portal no dice nada de lo cobrado.',
+            'by_hand' => 'La tesorería deja de cambiarlo y, si cobráis más, tendrás que corregirlo tú. Sigue poniendo lo concedido y lo devuelto.',
             'of_the_treasury' => 'Lo pone la tesorería. Para escribirlo aquí, elige "Llevar a mano" en la lista.',
             'resolution' => 'Opcional. Un documento del archivo. Los socios solo ven el enlace cuando ese documento está publicado.',
         ],
@@ -384,7 +388,7 @@ return [
             ],
             'link' => [
                 'label' => 'Enlazar con la tesorería',
-                'description' => 'Elige cuál es en la tesorería ":purpose". Se conservan el organismo, la finalidad, el año y la resolución que ya tiene. Los importes pasan a ser los de la tesorería.',
+                'description' => 'Elige cuál es en la tesorería ":purpose". Se conservan el organismo, la finalidad, el año y la resolución que ya tiene. Los importes pasan a ser los de la tesorería, salvo lo cobrado si lo escribes a mano.',
                 'submit' => 'Enlazar',
                 'done' => 'La subvención ya sigue a la tesorería',
             ],
@@ -405,8 +409,14 @@ return [
             ],
             'standing' => [
                 'follows' => 'Importes de la tesorería',
+                'received_by_hand' => 'Importes de la tesorería, salvo lo cobrado',
                 'as_of' => 'Importes a :day',
                 'withdrawn' => 'No sale en el portal: la tesorería ya no la da por concedida',
+            ],
+            'received' => [
+                'heading' => 'Revisa lo cobrado',
+                'none' => 'Según la tesorería no se ha cobrado nada. No sabe lo que llegó antes de empezar a usarla. Si se cobró algo, marca "Escribir lo cobrado a mano".',
+                'less' => 'Aquí pone :written y la tesorería dice :received. Puede que no sepa lo que llegó antes de empezar a usarla. Se queda lo que ya pone, salvo que quites la marca de "Escribir lo cobrado a mano".',
             ],
             'choice' => [
                 'label' => 'Subvención de la tesorería',

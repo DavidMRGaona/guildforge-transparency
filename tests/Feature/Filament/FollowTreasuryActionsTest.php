@@ -162,6 +162,75 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->assertSame(['Otro texto', 300_000, 350_000], [$grant->purpose, $grant->awarded_cents, $grant->received_cents]);
     }
 
+    /** It is not known whether nothing came in, or it came in before the treasury was used */
+    public function test_nothing_received_is_told_and_may_be_written_by_hand(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', 'Premios', received: 0), $this->received('g-2', 'Mesas')];
+        $this->list()->mountAction('addFromTreasury')->fillForm(['grant' => 'g-2'])->assertMountedActionModalDontSee('Revisa lo cobrado');
+
+        $list = $this->list()
+            ->mountAction('addFromTreasury')
+            ->fillForm(['grant' => 'g-1'])
+            ->assertMountedActionModalSee('Revisa lo cobrado')
+            ->assertSchemaStateSet(['received_by_hand' => false])
+            ->assertFormFieldHidden('received_cents')
+            ->fillForm(['received_by_hand' => true, 'received_cents' => '3000,01'])
+            ->callMountedAction()
+            ->assertHasFormErrors(['received_cents']);
+        $list->fillForm(['received_cents' => '1500'])->callMountedAction()->assertHasNoFormErrors();
+
+        $grant = GrantModel::query()->sole();
+        $this->assertSame([true, 150_000], [$grant->received_by_hand, $grant->received_cents]);
+        $this->list()->assertSee('Importes de la tesorería, salvo lo cobrado');
+    }
+
+    public function test_linking_keeps_what_was_written_when_the_treasury_says_less(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 0), $this->received('g-2', received: 200_000)];
+        $kept = $this->grant('Ayto.', 2025, 100_000, ['received_cents' => 90_000]);
+        $taken = $this->grant('Ayto.', 2024, 100_000, ['received_cents' => 90_000]);
+
+        $this->list()
+            ->mountAction(TestAction::make('linkToTreasury')->table($kept))
+            ->fillForm(['grant' => 'g-2'])
+            ->assertSchemaStateSet(['received_by_hand' => false])
+            ->fillForm(['grant' => 'g-1'])
+            ->assertSchemaStateSet(['received_by_hand' => true, 'received_cents' => '900,00'])
+            ->assertMountedActionModalSee(['Revisa lo cobrado', '900,00'])
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+        $this->assertSame([true, 300_000, 90_000], [$kept->refresh()->received_by_hand, $kept->awarded_cents, $kept->received_cents]);
+
+        $this->list()->callAction(TestAction::make('linkToTreasury')->table($taken), data: ['grant' => 'g-2'])->assertHasNoFormErrors();
+        $this->assertSame([false, 200_000], [$taken->refresh()->received_by_hand, $taken->received_cents]);
+    }
+
+    public function test_what_was_received_is_taken_by_hand_and_given_back_in_the_form(): void
+    {
+        $grant = $this->followed();
+        $edit = Livewire::test(EditGrant::class, ['record' => $grant->getKey()])
+            ->fillForm(['received_by_hand' => true])
+            ->assertFormFieldEnabled('received_cents')
+            ->assertFormFieldDisabled('awarded_cents')
+            ->fillForm(['received_cents' => '3000,01'])
+            ->call('save')
+            ->assertHasFormErrors(['received_cents']);
+        $edit->fillForm(['received_cents' => ''])->call('save')->assertHasNoFormErrors();
+        $this->assertSame([true, null], [$grant->refresh()->received_by_hand, $grant->received_cents]);
+
+        Livewire::test(EditGrant::class, ['record' => $grant->getKey()])
+            ->fillForm(['received_by_hand' => false])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertSchemaStateSet(['received_cents' => '2000,00']);
+        $this->assertSame([false, 200_000], [$grant->refresh()->received_by_hand, $grant->received_cents]);
+    }
+
+    public function test_one_written_by_hand_has_no_box_for_it(): void
+    {
+        Livewire::test(CreateGrant::class)->assertFormFieldHidden('received_by_hand')->assertFormFieldEnabled('received_cents');
+    }
+
     public function test_the_list_says_how_each_one_stands(): void
     {
         $grant = $this->followed();

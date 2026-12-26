@@ -10,6 +10,7 @@ use Closure;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Modules\Transparency\Application\DTOs\GrantTextsDTO;
+use Modules\Transparency\Application\DTOs\ReceivedByHandDTO;
 use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Domain\Enums\GrantFollowRefusal;
@@ -120,6 +121,27 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->assertSame([300_000, 310_000, 0], [$grant->awarded_cents, $grant->received_cents, $grant->returned_cents]);
         $this->assertSame(['Ayuntamiento', 'Torneo juvenil', 2027], [$grant->grantor, $grant->purpose, $grant->year]);
         $this->assertSame('2027-05-02 08:00:00', $grant->visible_changed_at?->format('Y-m-d H:i:s'));
+    }
+
+    /** The treasury does not know what came in before it was used */
+    public function test_what_was_received_may_be_written_by_hand_and_the_rest_goes_on_following(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 0), $this->received('g-2', received: 0)];
+        $manual = $this->grant('Ayto.', 2025, 100_000, ['received_cents' => 90_000]);
+        $this->grants()->add('g-1', $this->texts(), new ReceivedByHandDTO(null));
+        $this->grants()->link($manual->id, 'g-2', new ReceivedByHandDTO(90_000));
+        $added = GrantModel::query()->where('source_grant_id', 'g-1')->sole();
+        $this->assertSame([300_000, null, 5_000], [$added->awarded_cents, $added->received_cents, $added->returned_cents]);
+
+        $this->treasury->grants = [$this->received('g-1', received: 10_000, returned: 7_000), $this->received('g-2', received: 10_000, returned: 7_000)];
+        $this->refreshAsScheduled();
+
+        $this->assertSame([null, 7_000], [$added->refresh()->received_cents, $added->returned_cents], 'Nothing is said of it');
+        $this->assertSame([300_000, 90_000, 7_000], [$manual->refresh()->awarded_cents, $manual->received_cents, $manual->returned_cents]);
+
+        $this->grants()->unlink($manual->id);
+        $this->grants()->link($manual->id, 'g-2');
+        $this->assertSame(10_000, $manual->refresh()->received_cents, 'Following it again starts anew');
     }
 
     public function test_reading_the_same_again_is_noted_without_saying_that_it_was_updated(): void

@@ -12,11 +12,13 @@ use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\Width;
 use Modules\Transparency\Application\DTOs\GrantTextsDTO;
+use Modules\Transparency\Application\DTOs\ReceivedByHandDTO;
 use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\PortalAudience;
@@ -51,6 +53,7 @@ final class TreasuryGrantActions
                 self::choice()
                     ->afterStateUpdated(static function (Set $set, ?string $state): void {
                         $grant = self::offered($state);
+                        self::fillReceived($set, $grant);
 
                         if ($grant instanceof ReceivedGrantDTO) {
                             $set('grantor', OneLineText::clean($grant->grantor, GrantRules::GRANTOR_MAX_LENGTH));
@@ -63,6 +66,7 @@ final class TreasuryGrantActions
                     ->warning()
                     ->visible(static fn (Get $get): bool => self::similarTo($get('grant')) !== []),
                 self::amounts(),
+                ...self::receivedFields(),
                 ...array_map(
                     static fn ($field) => $field->visible(static fn (Get $get): bool => self::offered($get('grant')) instanceof ReceivedGrantDTO),
                     GrantResource::wordFields(),
@@ -75,7 +79,7 @@ final class TreasuryGrantActions
             ])
             ->action(static function (array $data, Action $action): void {
                 self::run($action, static function (FollowedGrantsInterface $grants) use ($data): void {
-                    $grants->add((string) $data['grant'], new GrantTextsDTO((string) $data['grantor'], (string) $data['purpose'], (int) $data['year']));
+                    $grants->add((string) $data['grant'], new GrantTextsDTO((string) $data['grantor'], (string) $data['purpose'], (int) $data['year']), self::receivedByHand($data));
                 });
                 Notification::make()->success()->title(self::text('add.done'))->body(self::text('add.done_description'))->send();
             });
@@ -91,10 +95,17 @@ final class TreasuryGrantActions
             ->modalHeading(self::text('link.label'))
             ->modalDescription(static fn (GrantModel $record): string => self::text('link.description', ['purpose' => $record->purpose]))
             ->modalSubmitActionLabel(self::text('link.submit'))
-            ->schema([self::choice(), self::amounts()])
+            ->schema([
+                self::choice()
+                    ->afterStateUpdated(static function (Set $set, ?string $state, GrantModel $record): void {
+                        self::fillReceived($set, self::offered($state), $record);
+                    }),
+                self::amounts(),
+                ...self::receivedFields(),
+            ])
             ->action(static function (GrantModel $record, array $data, Action $action): void {
                 self::run($action, static function (FollowedGrantsInterface $grants) use ($record, $data): void {
-                    $grants->link($record->id, (string) $data['grant']);
+                    $grants->link($record->id, (string) $data['grant'], self::receivedByHand($data));
                 });
                 Notification::make()->success()->title(self::text('link.done'))->send();
             });
@@ -129,9 +140,14 @@ final class TreasuryGrantActions
                 if ($refresh->outcome === ReceivedGrantsOutcome::Read) {
                     Notification::make()->success()->title(self::text('refresh.done'))->body(self::choiceText('refresh.changed', $refresh->changed))->send();
                 } else {
-                    Notification::make()->warning()->title(self::text('unread.heading'))->body(self::text('unread.description'))->send();
+                    self::sayUnread();
                 }
             });
+    }
+
+    public static function sayUnread(): void
+    {
+        Notification::make()->warning()->title(self::text('unread.heading'))->body(self::text('unread.description'))->send();
     }
 
     /**
@@ -155,6 +171,7 @@ final class TreasuryGrantActions
             ! $record->followsTreasury() => null,
             $record->source_withdrawn_at !== null => self::text('standing.withdrawn'),
             $record->amountsAsOf() !== null => self::text('standing.as_of', ['day' => $record->amountsAsOf()]),
+            $record->received_by_hand => self::text('standing.received_by_hand'),
             default => self::text('standing.follows'),
         };
     }
@@ -189,6 +206,64 @@ final class TreasuryGrantActions
                 'returned' => self::money($grant->returnedCents),
             ]) : '';
         })->visible(static fn (Get $get): bool => self::offered($get('grant')) instanceof ReceivedGrantDTO);
+    }
+
+    /**
+     * What was received, when the treasury may not know it: it counts nothing that came in before it was
+     * used, and the portal would say that a grant was not received
+     *
+     * @return list<Component>
+     */
+    private static function receivedFields(): array
+    {
+        return [
+            Callout::make(self::text('received.heading'))
+                ->description(static fn (Get $get, ?GrantModel $record): ?string => self::receivedDoubt(self::offered($get('grant')), $record))
+                ->warning()
+                ->visible(static fn (Get $get, ?GrantModel $record): bool => self::receivedDoubt(self::offered($get('grant')), $record) !== null),
+            GrantResource::receivedByHandField()
+                ->visible(static fn (Get $get): bool => self::offered($get('grant')) instanceof ReceivedGrantDTO),
+            GrantResource::receivedField()
+                ->helperText((string) __('transparency::messages.grants.helpers.received_by_hand'))
+                ->rules([static fn (Get $get): Closure => GrantResource::notAboveAwarded(self::offered($get('grant'))?->awardedCents)])
+                ->visible(static fn (Get $get): bool => $get('received_by_hand') === true && self::offered($get('grant')) instanceof ReceivedGrantDTO),
+        ];
+    }
+
+    /**
+     * What somebody wrote is kept unless they say otherwise when the treasury says less
+     */
+    private static function fillReceived(Set $set, ?ReceivedGrantDTO $grant, ?GrantModel $record = null): void
+    {
+        $keeps = $grant instanceof ReceivedGrantDTO && self::saysLess($grant, $record);
+        $set('received_by_hand', $keeps);
+        $set('received_cents', $keeps ? Euros::ofCents((int) $record?->received_cents)->toFormText() : null);
+    }
+
+    private static function receivedDoubt(?ReceivedGrantDTO $grant, ?GrantModel $record): ?string
+    {
+        return match (true) {
+            ! $grant instanceof ReceivedGrantDTO => null,
+            self::saysLess($grant, $record) => self::text('received.less', [
+                'written' => self::money((int) $record?->received_cents),
+                'received' => self::money($grant->receivedCents),
+            ]),
+            $grant->receivedCents === 0 => self::text('received.none'),
+            default => null,
+        };
+    }
+
+    private static function saysLess(ReceivedGrantDTO $grant, ?GrantModel $record): bool
+    {
+        return $record?->received_cents > $grant->receivedCents;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function receivedByHand(array $data): ?ReceivedByHandDTO
+    {
+        return ($data['received_by_hand'] ?? false) === true ? new ReceivedByHandDTO($data['received_cents'] ?? null) : null;
     }
 
     /**

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Transparency\Application\DTOs\GrantOffersDTO;
 use Modules\Transparency\Application\DTOs\GrantRefreshDTO;
 use Modules\Transparency\Application\DTOs\GrantTextsDTO;
+use Modules\Transparency\Application\DTOs\ReceivedByHandDTO;
 use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Domain\Enums\GrantFollowRefusal;
 use Modules\Transparency\Domain\Exceptions\GrantFollowRefusedException;
@@ -59,7 +60,7 @@ final class FollowedGrants implements FollowedGrantsInterface
         return array_values($similar->map(static fn (GrantModel $grant): string => $grant->purpose.' ('.$grant->year.')')->all());
     }
 
-    public function add(string $grantId, GrantTextsDTO $texts): void
+    public function add(string $grantId, GrantTextsDTO $texts, ?ReceivedByHandDTO $received = null): void
     {
         [$module, $offered] = $this->offered($grantId);
 
@@ -67,17 +68,17 @@ final class FollowedGrants implements FollowedGrantsInterface
             'grantor' => $texts->grantor,
             'purpose' => $texts->purpose,
             'year' => $texts->year,
-        ]));
+        ]), $received);
     }
 
-    public function link(string $recordId, string $grantId): void
+    public function link(string $recordId, string $grantId, ?ReceivedByHandDTO $received = null): void
     {
         [$module, $offered] = $this->offered($grantId);
 
-        DB::transaction(function () use ($recordId, $module, $offered): void {
+        DB::transaction(function () use ($recordId, $module, $offered, $received): void {
             $record = GrantModel::query()->whereKey($recordId)->whereNull('source_module')->lockForUpdate()->first()
                 ?? throw new GrantFollowRefusedException(GrantFollowRefusal::RecordChanged);
-            $this->follow($module, $offered, $record);
+            $this->follow($module, $offered, $record, $received);
         });
     }
 
@@ -89,6 +90,7 @@ final class FollowedGrants implements FollowedGrantsInterface
                 'source_grant_id' => null,
                 'source_read_at' => null,
                 'source_withdrawn_at' => null,
+                'received_by_hand' => false,
             ])->save();
         });
     }
@@ -162,8 +164,10 @@ final class FollowedGrants implements FollowedGrantsInterface
         return [$read->module, $read->find($grantId) ?? throw new GrantFollowRefusedException(GrantFollowRefusal::NotOffered)];
     }
 
-    private function follow(string $module, ReceivedGrantDTO $grant, GrantModel $record): void
+    private function follow(string $module, ReceivedGrantDTO $grant, GrantModel $record, ?ReceivedByHandDTO $received): void
     {
+        $record->received_by_hand = $received instanceof ReceivedByHandDTO;
+        $record->received_cents = $received?->cents;
         $this->takeAmounts($record, $grant);
         $record->source_module = $module;
         $record->source_grant_id = $grant->id;
@@ -180,8 +184,11 @@ final class FollowedGrants implements FollowedGrantsInterface
     private function takeAmounts(GrantModel $record, ReceivedGrantDTO $grant): void
     {
         $record->awarded_cents = $grant->awardedCents;
-        $record->received_cents = $grant->receivedCents;
         $record->returned_cents = $grant->returnedCents;
+
+        if (! $record->received_by_hand) {
+            $record->received_cents = $grant->receivedCents;
+        }
     }
 
     private function read(): ReceivedGrantsResultDTO

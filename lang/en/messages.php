@@ -347,6 +347,7 @@ return [
             'year' => 'Year',
             'awarded' => 'Amount awarded',
             'received' => 'Amount received',
+            'received_by_hand' => 'Write the amount received by hand',
             'returned' => 'Amount returned',
             'resolution' => 'Resolution',
         ],
@@ -356,6 +357,9 @@ return [
             'amount' => 'In euros, with a comma or a point for the cents and no thousands separator: 1234.56.',
             'received' => 'Optional. Leave it empty if it has not been received yet or is unknown. It cannot exceed the amount awarded.',
             'returned' => 'Optional. What had to be given back, if something was left over or not justified.',
+            'received_of_the_treasury' => 'It comes from the treasury. To write it here, tick "Write the amount received by hand".',
+            'received_by_hand' => 'Everything received so far, up to the amount awarded. If you leave it empty, the portal says nothing of it.',
+            'by_hand' => 'The treasury stops changing it, so you will have to correct it if more comes in. The amounts awarded and returned are still the treasury\'s.',
             'of_the_treasury' => 'It is the treasury\'s. To write it here, choose "Keep by hand" in the list.',
             'resolution' => 'Optional. A document of the archive. Members only see the link once that document is published.',
         ],
@@ -384,7 +388,7 @@ return [
             ],
             'link' => [
                 'label' => 'Link to the treasury',
-                'description' => 'Choose which one of the treasury ":purpose" is. Its grantor, purpose, year and resolution stay as they are. The amounts become those of the treasury.',
+                'description' => 'Choose which one of the treasury ":purpose" is. Its grantor, purpose, year and resolution stay as they are. The amounts become those of the treasury, except the one received if you write it by hand.',
                 'submit' => 'Link',
                 'done' => 'The grant now follows the treasury',
             ],
@@ -405,8 +409,14 @@ return [
             ],
             'standing' => [
                 'follows' => 'Amounts of the treasury',
+                'received_by_hand' => 'Amounts of the treasury, except the one received',
                 'as_of' => 'Amounts as of :day',
                 'withdrawn' => 'Not in the portal: the treasury says it is not awarded any more',
+            ],
+            'received' => [
+                'heading' => 'Check the amount received',
+                'none' => 'The treasury says that nothing was received. It does not know what came in before it was used. If something did, tick "Write the amount received by hand".',
+                'less' => 'It says :written here and the treasury says :received. It may not know what came in before it was used. What it says here stays, unless you untick "Write the amount received by hand".',
             ],
             'choice' => [
                 'label' => 'Grant of the treasury',

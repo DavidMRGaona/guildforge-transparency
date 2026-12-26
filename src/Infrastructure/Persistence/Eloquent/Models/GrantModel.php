@@ -24,6 +24,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Concerns\RecordsVis
  * @property string|null $resolution_document_id
  * @property string|null $source_module the module whose grant it follows; none when it is written by hand
  * @property string|null $source_grant_id its id there
+ * @property bool $received_by_hand whether what was received is said here though the rest follows the treasury
  * @property Carbon|null $source_read_at when its amounts were last read
  * @property Carbon|null $source_withdrawn_at since when that module says it is not awarded any more
  * @property Carbon|null $visible_changed_at when what members read of it last changed
@@ -39,6 +40,11 @@ final class GrantModel extends Model
     /** What the treasury says of one that follows it */
     public const array AMOUNTS = ['awarded_cents', 'received_cents', 'returned_cents'];
 
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['received_by_hand' => false];
+
     protected $table = 'transparency_grants';
 
     protected $keyType = 'string';
@@ -48,7 +54,7 @@ final class GrantModel extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['grantor', 'purpose', 'year', 'awarded_cents', 'received_cents', 'returned_cents', 'resolution_document_id'];
+    protected $fillable = ['grantor', 'purpose', 'year', 'awarded_cents', 'received_cents', 'returned_cents', 'received_by_hand', 'resolution_document_id'];
 
     /**
      * @return array<string, string>
@@ -60,6 +66,7 @@ final class GrantModel extends Model
             'awarded_cents' => 'integer',
             'received_cents' => 'integer',
             'returned_cents' => 'integer',
+            'received_by_hand' => 'boolean',
             'source_read_at' => 'datetime',
             'source_withdrawn_at' => 'datetime',
         ];
