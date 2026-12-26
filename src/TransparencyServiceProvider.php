@@ -6,6 +6,7 @@ namespace Modules\Transparency;
 
 use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
+use App\Application\Legal\Contracts\PrivacyPolicyPiecesInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
@@ -50,6 +51,7 @@ use Modules\Transparency\Filament\Pages\TransparencySettings;
 use Modules\Transparency\Infrastructure\Console\RefreshGrantsCommand;
 use Modules\Transparency\Infrastructure\Console\ResumeNoticesCommand;
 use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
+use Modules\Transparency\Infrastructure\Legal\TransparencyPolicyPieces;
 use Modules\Transparency\Infrastructure\Notices\AssemblyNotices;
 use Modules\Transparency\Infrastructure\Notices\EloquentPublishedItems;
 use Modules\Transparency\Infrastructure\Notices\PublicationNotices;
@@ -323,6 +325,16 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
     public function registerPersonalDataSources(): array
     {
         return [DocumentRequestsPersonalDataSource::class, AgendaProposalsPersonalDataSource::class, BoardPositionsPersonalDataSource::class];
+    }
+
+    /**
+     * What the privacy policy says about the module (core >= 3.128, core#1278).
+     *
+     * @return array<class-string<PrivacyPolicyPiecesInterface>>
+     */
+    public function registerPrivacyPolicyPieces(): array
+    {
+        return [TransparencyPolicyPieces::class];
     }
 
     /**
