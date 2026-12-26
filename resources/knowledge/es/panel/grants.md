@@ -54,7 +54,7 @@ Si la web tiene la tesorería, no hace falta escribirlas dos veces. Puedes traer
 
 La tesorería no sabe lo que se cobró antes de empezar a usarla, y el portal diría que no se ha cobrado. Si es el caso, marca **Escribir lo cobrado a mano**, al traerla o al editarla, y pon todo lo cobrado hasta hoy. Si dejas el importe vacío, el portal no dice nada de lo cobrado.
 
-Desde entonces lo cobrado no cambia solo: corrígelo tú si llega más dinero. Lo concedido y lo devuelto siguen a la tesorería. Si quitas la marca, vuelve a poner lo cobrado la tesorería.
+Desde entonces lo cobrado no cambia solo: corrígelo tú si llega más dinero. Lo concedido y lo devuelto siguen a la tesorería. Si quitas la marca y guardas, lo cobrado vuelve a ser lo que diga la tesorería, aunque sea 0 €.
 
 ### Si la tesorería deja de responder
 
@@ -66,6 +66,7 @@ Abre el menú **⋯** de su fila, pulsa **Borrar**, marca **Entiendo que se borr
 
 ## Si algo no sale bien
 
+- **"Alguien ha cambiado o borrado esta subvención"**: otra persona la ha cambiado mientras la tenías abierta. No se ha guardado nada. Recarga la página, mira qué pone y repite el cambio.
 - **No se admite el importe**: quita los puntos de los miles y el símbolo del euro. Escribe `1234,56`, no `1.234,56 €`.
 - **El importe cobrado no puede ser mayor que el concedido**: revisa los dos importes.
 - **"No sale en el portal: la tesorería ya no la da por concedida"**: allí ha vuelto a **Solicitada**, está **Denegada** o se ha borrado. Si se corrige, vuelve a salir. Si no se concedió, bórrala también aquí. Si debe seguir, pulsa **Llevar a mano**.
