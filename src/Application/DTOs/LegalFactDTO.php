@@ -23,7 +23,7 @@ final readonly class LegalFactDTO
 
     public function isExample(): bool
     {
-        return mb_strtolower($this->value) === mb_strtolower($this->fact->example());
+        return in_array(mb_strtolower($this->value), array_map(mb_strtolower(...), $this->fact->examples()), true);
     }
 
     /** What members see: nothing while it is empty or still the example */

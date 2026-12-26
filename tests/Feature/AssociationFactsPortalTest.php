@@ -11,6 +11,7 @@ use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\BoardPay;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -94,6 +95,20 @@ final class AssociationFactsPortalTest extends ModuleTestCase
             ->where('association.taxId', null)
             ->where('association.registry', null)
             ->where('association.address', null));
+    }
+
+    /**
+     * A site keeps the example it was installed with: the core has changed that text since.
+     */
+    #[TestWith(['Inscrita en el Registro de Asociaciones con el número 000000'])]
+    #[TestWith(['Inscrita en el Registro de Asociaciones de Ejemplo con el número 000000'])]
+    public function test_the_example_of_the_register_is_known_whenever_the_site_was_installed(string $example): void
+    {
+        $this->legal(['legal_entity_name' => 'Asociación Lúdica de Ejemplo', 'legal_entity_registry' => $example]);
+
+        $this->actingAs($this->member())->get('/transparencia')->assertInertia(fn (Assert $page): Assert => $page
+            ->where('association.name', 'Asociación Lúdica de Ejemplo')
+            ->where('association.registry', null));
     }
 
     /**
