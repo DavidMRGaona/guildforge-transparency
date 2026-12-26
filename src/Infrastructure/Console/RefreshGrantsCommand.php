@@ -19,13 +19,12 @@ final class RefreshGrantsCommand extends Command
 
     public function handle(FollowedGrantsInterface $grants): int
     {
-        // Nobody keeping them any more is no failure: the portal goes on with the last ones
-        if ($grants->refresh()->outcome !== ReceivedGrantsOutcome::Unavailable) {
-            return self::SUCCESS;
+        // No failure in either case: the portal goes on with the last ones. The core warns once a day of
+        // a treasury that cannot be read, and a failed task would be an error of the site every hour.
+        if ($grants->refresh()->outcome === ReceivedGrantsOutcome::Unavailable) {
+            $this->components->warn('The grants of the treasury could not be read. The portal goes on with the last amounts. See the log.');
         }
 
-        $this->components->error('The grants of the treasury could not be read. The portal goes on with the last amounts. See the log.');
-
-        return self::FAILURE;
+        return self::SUCCESS;
     }
 }

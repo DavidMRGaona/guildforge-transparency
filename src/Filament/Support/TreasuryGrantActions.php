@@ -9,6 +9,7 @@ use App\Application\Association\Grants\Enums\ReceivedGrantsOutcome;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Callout;
@@ -99,13 +100,15 @@ final class TreasuryGrantActions
                 self::choice()
                     ->afterStateUpdated(static function (Set $set, ?string $state, GrantModel $record): void {
                         self::fillReceived($set, self::offered($state), $record);
+                        $set('written_seen', $record->received_cents);
                     }),
                 self::amounts(),
                 ...self::receivedFields(),
+                Hidden::make('written_seen'),
             ])
             ->action(static function (GrantModel $record, array $data, Action $action): void {
                 self::run($action, static function (FollowedGrantsInterface $grants) use ($record, $data): void {
-                    $grants->link($record->id, (string) $data['grant'], self::receivedByHand($data));
+                    $grants->link($record->id, (string) $data['grant'], $data['written_seen'] ?? null, self::receivedByHand($data));
                 });
                 Notification::make()->success()->title(self::text('link.done'))->send();
             });
@@ -121,8 +124,11 @@ final class TreasuryGrantActions
             ->requiresConfirmation()
             ->modalHeading(self::text('unlink.label'))
             ->modalDescription(static fn (GrantModel $record): string => self::text($record->source_withdrawn_at === null ? 'unlink.description' : 'unlink.description_withdrawn'))
-            ->action(static function (GrantModel $record): void {
-                app(FollowedGrantsInterface::class)->unlink($record->id);
+            ->schema([Hidden::make('withdrawn_seen')->default(static fn (GrantModel $record): bool => $record->source_withdrawn_at !== null)])
+            ->action(static function (GrantModel $record, array $data, Action $action): void {
+                self::run($action, static function (FollowedGrantsInterface $grants) use ($record, $data): void {
+                    $grants->unlink($record->id, ($data['withdrawn_seen'] ?? false) === true);
+                });
                 Notification::make()->success()->title(self::text('unlink.done'))->send();
             });
     }

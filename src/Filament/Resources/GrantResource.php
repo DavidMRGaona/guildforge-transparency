@@ -15,6 +15,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -134,7 +135,7 @@ final class GrantResource extends BaseResource
                                 ! self::followsTreasury($record) => $get('awarded_cents'),
                                 $get('received_by_hand') === true => $record?->awarded_cents,
                                 default => null,
-                            }),
+                            }, $record),
                         ]),
 
                     TextInput::make('returned_cents')
@@ -149,6 +150,15 @@ final class GrantResource extends BaseResource
 
                     self::receivedByHandField()
                         ->visible(self::followsTreasury(...))
+                        ->columnSpanFull(),
+
+                    Callout::make(self::text('treasury.received.heading'))
+                        ->description(static fn (?GrantModel $record): string => (string) __('transparency::messages.grants.treasury.received.given_back', [
+                            'written' => $record?->received_cents === null ? self::text('not_recorded') : self::money($record->received_cents),
+                        ]))
+                        ->warning()
+                        ->visible(static fn (Get $get, ?GrantModel $record): bool => self::followsTreasury($record)
+                            && $record?->received_by_hand === true && $get('received_by_hand') !== true)
                         ->columnSpanFull(),
 
                     Select::make('resolution_document_id')
@@ -369,16 +379,21 @@ final class GrantResource extends BaseResource
 
     /**
      * @param  mixed  $awarded  cents, or the text of the form
+     * @param  GrantModel|null  $kept  the grant edited: amounts that came so of the treasury do not keep its words from being mended
      */
-    public static function notAboveAwarded(mixed $awarded): Closure
+    public static function notAboveAwarded(mixed $awarded, ?GrantModel $kept = null): Closure
     {
-        return static function (string $attribute, mixed $value, Closure $fail) use ($awarded): void {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($awarded, $kept): void {
             $received = is_string($value) ? Euros::tryFromText($value) : null;
             $limit = match (true) {
                 is_int($awarded) => Euros::ofCents($awarded),
                 is_string($awarded) => Euros::tryFromText($awarded),
                 default => null,
             };
+
+            if ($kept instanceof GrantModel && [$received?->cents, $limit?->cents] === [$kept->received_cents, $kept->awarded_cents]) {
+                return;
+            }
 
             if ($received instanceof Euros && $limit instanceof Euros && $received->cents > $limit->cents) {
                 $fail(self::text('validation.received_above_awarded'));

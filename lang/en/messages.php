@@ -416,6 +416,7 @@ return [
             'received' => [
                 'heading' => 'Check the amount received',
                 'none' => 'The treasury says that nothing was received. It does not know what came in before it was used. If something did, tick "Write the amount received by hand".',
+                'given_back' => 'When you save, the amount received will be what the treasury says, even if it is 0 €. Here it says now: :written.',
                 'less' => 'It says :written here and the treasury says :received. It may not know what came in before it was used. What it says here stays, unless you untick "Write the amount received by hand".',
             ],
             'choice' => [

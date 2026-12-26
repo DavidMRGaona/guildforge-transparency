@@ -44,17 +44,22 @@ interface FollowedGrantsInterface
      * Makes one written by hand follow one of the treasury: it keeps its words, its year and its
      * resolution, and takes the amounts
      *
+     * @param  int|null  $writtenSeen  what was received of it, in cents, when somebody chose: refused when it says something else now
      * @param  ReceivedByHandDTO|null  $received  given, what was received is that and never follows the treasury
      *
      * @throws GrantFollowRefusedException
      */
-    public function link(string $recordId, string $grantId, ?ReceivedByHandDTO $received = null): void;
+    public function link(string $recordId, string $grantId, ?int $writtenSeen, ?ReceivedByHandDTO $received = null): void;
 
     /**
      * Back to being written by hand, as it is, whatever the treasury answers. One out of the portal
      * because the treasury had withdrawn it is shown again.
+     *
+     * @param  bool  $withdrawnSeen  whether somebody was told so: refused when it was withdrawn meanwhile
+     *
+     * @throws GrantFollowRefusedException
      */
-    public function unlink(string $recordId): void;
+    public function unlink(string $recordId, bool $withdrawnSeen): void;
 
     /** Whether any grant of the portal follows the treasury */
     public function anyFollowed(): bool;
