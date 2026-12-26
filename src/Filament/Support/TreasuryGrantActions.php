@@ -170,7 +170,7 @@ final class TreasuryGrantActions
         return match (true) {
             ! $record->followsTreasury() => null,
             $record->source_withdrawn_at !== null => self::text('standing.withdrawn'),
-            $record->amountsAsOf() !== null => self::text('standing.as_of', ['day' => $record->amountsAsOf()]),
+            $record->amountsAsOf() !== null => self::text('standing.as_of', ['day' => implode('/', array_reverse(explode('-', $record->amountsAsOf())))]),
             $record->received_by_hand => self::text('standing.received_by_hand'),
             default => self::text('standing.follows'),
         };

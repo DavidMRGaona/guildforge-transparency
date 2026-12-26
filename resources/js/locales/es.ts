@@ -94,6 +94,8 @@ export default {
             intro: 'Las ayudas públicas que ha recibido la asociación, por año.',
             awarded: 'Concedido',
             received: 'Cobrado',
+            returned: 'Devuelto',
+            amountsAsOf: 'Importes a {date}',
             totalAwarded: 'Total concedido: {amount}',
             totalReceived: 'Total cobrado: {amount}',
             resolution: 'Ver la resolución de "{purpose}"',

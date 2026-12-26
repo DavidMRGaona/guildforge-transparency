@@ -6,6 +6,8 @@ namespace Modules\Transparency\Tests\Feature;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Transparency\Application\DTOs\PortalGrantDTO;
+use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Domain\Enums\DocumentStatus;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesGrants;
@@ -139,9 +141,39 @@ final class GrantsPortalTest extends ModuleTestCase
 
         $this->actingAs($this->member())->get('/transparencia')
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->where('grants.0.grants.0', fn ($grant): bool => array_keys($grant->toArray()) === ['id', 'grantor', 'purpose', 'awardedCents', 'receivedCents', 'resolutionUrl']
+                ->where('grants.0.grants.0', fn ($grant): bool => array_keys($grant->toArray()) === ['id', 'grantor', 'purpose', 'awardedCents', 'receivedCents', 'returnedCents', 'amountsAsOf', 'resolutionUrl']
                     && ! str_contains(json_encode($grant) ?: '', 'cloudinary')
                     && ! str_contains(json_encode($grant) ?: '', $document->file_path)));
+    }
+
+    public function test_what_was_given_back_is_told_only_when_something_was(): void
+    {
+        $this->grant('Sin decir', 2025, 3000);
+        $this->grant('Nada', 2025, 2000, ['returned_cents' => 0]);
+        $this->grant('Algo', 2025, 1000, ['received_cents' => 1000, 'returned_cents' => 250]);
+
+        $this->actingAs($this->member())->get('/transparencia')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('grants.0.grants.0.returnedCents', null)
+                ->where('grants.0.grants.1.returnedCents', null)
+                ->where('grants.0.grants.2.returnedCents', 250)
+                ->where('grants.0.receivedCents', 1000));
+    }
+
+    /** Members and visitors alike: the treasury may be off, or gone */
+    public function test_amounts_of_a_treasury_that_does_not_answer_say_the_day_they_are_of(): void
+    {
+        $this->travelTo('2027-04-10 12:00:00');
+        $this->grant('A mano', 2025, 3000);
+        $this->grant('De la tesorería', 2025, 2000)->forceFill(['source_module' => 'treasury', 'source_grant_id' => 'g-1', 'source_read_at' => now()])->save();
+        $days = static fn (array $years): array => array_map(static fn (PortalGrantDTO $grant): ?string => $grant->amountsAsOf, $years[0]->grants);
+        $grants = app(PublishedGrantsInterface::class);
+
+        $this->assertSame([null, null], $days($grants->years()));
+
+        $this->travelTo('2027-04-12 10:00:00');
+        $this->assertSame([null, '2027-04-10'], $days($grants->years()));
+        $this->assertSame([null, '2027-04-10'], $days($grants->publicYears()));
     }
 
     public function test_only_members_see_the_grants(): void

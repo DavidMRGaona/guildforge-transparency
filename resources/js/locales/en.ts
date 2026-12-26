@@ -94,6 +94,8 @@ export default {
             intro: 'The public aid the association has received, by year.',
             awarded: 'Awarded',
             received: 'Received',
+            returned: 'Returned',
+            amountsAsOf: 'Amounts as of {date}',
             totalAwarded: 'Total awarded: {amount}',
             totalReceived: 'Total received: {amount}',
             resolution: 'See the resolution of "{purpose}"',

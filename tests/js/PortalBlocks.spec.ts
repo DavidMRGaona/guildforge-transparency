@@ -212,6 +212,8 @@ describe('Transparency/Index blocks', () => {
                         purpose: 'Ayudas',
                         awardedCents: 1,
                         receivedCents: null,
+                        returnedCents: null,
+                        amountsAsOf: null,
                         resolutionUrl: null,
                     },
                 ],

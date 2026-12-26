@@ -5,7 +5,7 @@ summary: Registra las ayudas que recibe la asociación, con lo concedido, lo cob
 category: association
 audience: panel
 order: 170
-keywords: [subvención, subvenciones, ayuda, ayudas, ayuda pública, ayuntamiento, diputación, ministerio, importe, concedido, cobrado, resolución, dinero público, programa, año, total]
+keywords: [subvención, subvenciones, ayuda, ayudas, ayuda pública, ayuntamiento, diputación, ministerio, importe, concedido, cobrado, devuelto, reintegro, resolución, dinero público, programa, año, total, tesorería, añadir desde la tesorería, enlazar, actualizar importes, llevar a mano, cobrado a mano]
 related: [transparency.panel.documents, transparency.panel.overview]
 conditions:
   permissions:
@@ -24,12 +24,41 @@ En **Asociación** → **Transparencia** → **Subvenciones** se registran las a
 4. Pon el **Año**. Empieza en el actual.
 5. Escribe el **Importe concedido**, en euros y sin separador de miles, por ejemplo `1234,56`.
 6. Si ya se ha cobrado algo, escribe el **Importe cobrado**. Déjalo vacío si aún no se ha cobrado o no lo sabes.
-7. Si tenéis la resolución, elígela en **Resolución**. Tiene que estar subida antes en **Transparencia**. Los socios solo ven el enlace si está publicada.
-8. Pulsa **Crear**.
+7. Si habéis tenido que devolver algo, escribe el **Importe devuelto**. En el portal solo sale si lo hay.
+8. Si tenéis la resolución, elígela en **Resolución**. Tiene que estar subida antes en **Transparencia**. Los socios solo ven el enlace si está publicada.
+9. Pulsa **Crear**.
 
 Se guarda y se ve al momento: las subvenciones no tienen borrador, y registrarlas no avisa a los socios.
 
 Cuando llegue el dinero, edita la subvención y rellena el **Importe cobrado**.
+
+## Traerlas de la tesorería
+
+Si la web tiene la tesorería, no hace falta escribirlas dos veces. Puedes traer las que allí están **Concedida**, **Justificada** o **Cerrada**, sean del año que sean. Ninguna sale sola en el portal.
+
+1. Pulsa **Añadir desde la tesorería**.
+2. Elige la subvención. Si sale **Puede que ya esté en el portal**, mira si es la misma que nombra. Si lo es, cierra la ventana y enlázala, como se explica abajo.
+3. Revisa el organismo, la finalidad y el año. Se escribieron para las cuentas y pueden nombrar a personas.
+4. Si sale **Revisa lo cobrado**, decide qué se enseña.
+5. Si el bloque es **Público**, marca la casilla.
+6. Pulsa **Añadir al portal**.
+
+**Si ya la tenías escrita a mano**, abre su menú **⋯** y pulsa **Enlazar con la tesorería**. Conserva sus textos, su año y su resolución, y toma los importes.
+
+### Qué cambia solo y qué no
+
+- **Los importes** se ponen al día cada hora. Si tienes prisa, pulsa **Actualizar importes**.
+- **Los textos y el año** no cambian aunque se corrijan en la tesorería. Edítalos aquí.
+
+### Lo cobrado, a mano
+
+La tesorería no sabe lo que se cobró antes de empezar a usarla, y el portal diría que no se ha cobrado. Si es el caso, marca **Escribir lo cobrado a mano**, al traerla o al editarla, y pon todo lo cobrado hasta hoy. Si dejas el importe vacío, el portal no dice nada de lo cobrado.
+
+Desde entonces lo cobrado no cambia solo: corrígelo tú si llega más dinero. Lo concedido y lo devuelto siguen a la tesorería. Si quitas la marca, vuelve a poner lo cobrado la tesorería.
+
+### Si la tesorería deja de responder
+
+El portal sigue enseñando lo que tenía. Pasado un día sin poder leerla, dice de qué fecha son: "Importes a 10 de abril de 2027". Si no va a volver, abre el menú **⋯** de cada una y pulsa **Llevar a mano**. Desde entonces los importes se escriben aquí.
 
 ## Borrar una subvención
 
@@ -39,6 +68,9 @@ Abre el menú **⋯** de su fila, pulsa **Borrar**, marca **Entiendo que se borr
 
 - **No se admite el importe**: quita los puntos de los miles y el símbolo del euro. Escribe `1234,56`, no `1.234,56 €`.
 - **El importe cobrado no puede ser mayor que el concedido**: revisa los dos importes.
+- **"No sale en el portal: la tesorería ya no la da por concedida"**: allí ha vuelto a **Solicitada**, está **Denegada** o se ha borrado. Si se corrige, vuelve a salir. Si no se concedió, bórrala también aquí. Si debe seguir, pulsa **Llevar a mano**.
+- **No sale una de la tesorería en la lista**: no está concedida, o ya está en el portal.
+- **No puedes escribir los importes**: los pone la tesorería. Pulsa **Llevar a mano** en su menú, o marca **Escribir lo cobrado a mano** si solo quieres cambiar ese.
 - **El bloque no sale en el portal**: no hay ninguna subvención registrada, o está oculto en los ajustes.
 
 [[action:filament.admin.resources.subvenciones.index|Ver las subvenciones]]

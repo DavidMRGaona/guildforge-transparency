@@ -18,12 +18,16 @@ final readonly class PortalGrantDTO
         public int $awardedCents,
         public ?int $receivedCents,
         public ?string $resolutionUrl,
+        /** Null when nothing was given back, or nobody said: only what was is worth a line */
+        public ?int $returnedCents = null,
+        /** Display-zone day its amounts are of, `Y-m-d`, while the treasury they follow does not answer */
+        public ?string $amountsAsOf = null,
         /** Display-zone day of the last change to what members see of it, `Y-m-d`; never sent with it */
         public ?string $updatedOn = null,
     ) {}
 
     /**
-     * @return array{id: string|null, grantor: string, purpose: string, awardedCents: int, receivedCents: int|null, resolutionUrl: string|null}
+     * @return array{id: string|null, grantor: string, purpose: string, awardedCents: int, receivedCents: int|null, returnedCents: int|null, amountsAsOf: string|null, resolutionUrl: string|null}
      */
     public function toArray(): array
     {
@@ -33,6 +37,8 @@ final readonly class PortalGrantDTO
             'purpose' => $this->purpose,
             'awardedCents' => $this->awardedCents,
             'receivedCents' => $this->receivedCents,
+            'returnedCents' => $this->returnedCents,
+            'amountsAsOf' => $this->amountsAsOf,
             'resolutionUrl' => $this->resolutionUrl,
         ];
     }
