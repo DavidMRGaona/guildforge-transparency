@@ -35,7 +35,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertNotContains('transparency', $policy->reserveModules);
         $this->assertNotContains('transparency', array_map(static fn ($gap): string => $gap->module, $policy->gaps));
 
-        foreach (['<h3>Portal de transparencia</h3>', 'que pueden ver el nombre y el cargo de quienes forman la junta', '<strong>Junta directiva:</strong>'] as $said) {
+        foreach (['<h3>Portal de transparencia</h3>', 'que pueden ver el nombre y el cargo de quienes forman la junta', '<strong>Junta directiva:</strong>', 'arts. 14.2 y 21.b de la Ley Orgánica 1/2002', 'el portal enlaza su perfil a quien pueda verlo'] as $said) {
             $this->assertStringContainsString($said, $policy->html);
         }
     }

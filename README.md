@@ -277,7 +277,7 @@ El módulo ofrece tres fuentes al contrato de datos personales del core. El core
 
 ### Política de privacidad
 
-Lo que la política de privacidad del sitio dice de el portal está en `src/Infrastructure/Legal/TransparencyPolicyPieces.php` (contrato del core `docs/modules/privacy-policy-pieces.md`), solo en castellano y sin `lang/`. **Si cambia qué datos se guardan, cuánto tiempo o quién los ve, hay que repasar ese texto en el mismo cambio.** `tests/Feature/Legal/PrivacyPolicyPiecesTest.php` compara sus frases con lo que hace el código.
+Lo que la política de privacidad del sitio dice del portal está en `src/Infrastructure/Legal/TransparencyPolicyPieces.php` (contrato del core `docs/modules/privacy-policy-pieces.md`), solo en castellano y sin `lang/`. **Si cambia qué datos se guardan, cuánto tiempo o quién los ve, hay que repasar ese texto en el mismo cambio.** `tests/Feature/Legal/PrivacyPolicyPiecesTest.php` compara sus frases con lo que hace el código.
 
 ## Subvenciones
 
