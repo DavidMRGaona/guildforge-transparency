@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Transparency\Domain\Enums;
+
+/**
+ * Why a grant of the portal cannot follow one of the treasury.
+ */
+enum GrantFollowRefusal: string
+{
+    /** What the treasury has cannot be read now */
+    case Unreadable = 'unreadable';
+
+    /** It is not awarded, or was deleted there */
+    case NotOffered = 'not_offered';
+
+    /** Another grant of the portal already follows it */
+    case AlreadyFollowed = 'already_followed';
+
+    /** The one of the portal was deleted since, or already follows another */
+    case RecordChanged = 'record_changed';
+
+    /** What the panel says, translated */
+    public function message(): string
+    {
+        return (string) __('transparency::messages.grants.treasury.refusals.'.$this->value);
+    }
+}

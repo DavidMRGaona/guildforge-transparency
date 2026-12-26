@@ -32,6 +32,7 @@ use Modules\Transparency\Application\Services\DocumentRequestServiceInterface;
 use Modules\Transparency\Application\Services\DocumentServiceInterface;
 use Modules\Transparency\Application\Services\DocumentTypeServiceInterface;
 use Modules\Transparency\Application\Services\DocumentTypesInterface;
+use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Application\Services\MembershipFiguresInterface;
 use Modules\Transparency\Application\Services\PortalAccessInterface;
 use Modules\Transparency\Application\Services\PortalAssembliesInterface;
@@ -46,6 +47,7 @@ use Modules\Transparency\Application\Services\RuleVersionServiceInterface;
 use Modules\Transparency\Filament\Media\RuleVersionCopyMediaSource;
 use Modules\Transparency\Filament\Media\TransparencyDocumentMediaSource;
 use Modules\Transparency\Filament\Pages\TransparencySettings;
+use Modules\Transparency\Infrastructure\Console\RefreshGrantsCommand;
 use Modules\Transparency\Infrastructure\Console\ResumeNoticesCommand;
 use Modules\Transparency\Infrastructure\Console\SweepAnonymizedAccountsCommand;
 use Modules\Transparency\Infrastructure\Notices\AssemblyNotices;
@@ -78,6 +80,7 @@ use Modules\Transparency\Infrastructure\Services\EloquentBoardRoster;
 use Modules\Transparency\Infrastructure\Services\EloquentDocumentTypes;
 use Modules\Transparency\Infrastructure\Services\EloquentPortalAssemblies;
 use Modules\Transparency\Infrastructure\Services\EloquentRuleBookReader;
+use Modules\Transparency\Infrastructure\Services\FollowedGrants;
 use Modules\Transparency\Infrastructure\Services\ModulePortalSettings;
 use Modules\Transparency\Infrastructure\Services\PortalAccess;
 use Modules\Transparency\Infrastructure\Services\RuleVersionService;
@@ -178,6 +181,8 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->app->bind(DocumentTypeServiceInterface::class, DocumentTypeService::class);
         $this->app->bind(PublishedDocumentsInterface::class, EloquentPublishedDocuments::class);
         $this->app->bind(PublishedGrantsInterface::class, EloquentPublishedGrants::class);
+        // Scoped: it asks the treasury once per request
+        $this->app->scoped(FollowedGrantsInterface::class, FollowedGrants::class);
         $this->app->bind(BoardRosterInterface::class, EloquentBoardRoster::class);
         $this->app->bind(PortalAssembliesInterface::class, EloquentPortalAssemblies::class);
         $this->app->bind(DocumentRequestServiceInterface::class, DocumentRequestService::class);
@@ -251,7 +256,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         // Enabling a module runs no hook of its own (onEnable() is never called), so what was
         // anonymized while it was off is caught up daily; names of the board also expire then
         if ($this->app->runningInConsole()) {
-            $this->commands([SweepAnonymizedAccountsCommand::class, ResumeNoticesCommand::class]);
+            $this->commands([SweepAnonymizedAccountsCommand::class, ResumeNoticesCommand::class, RefreshGrantsCommand::class]);
         }
 
         $this->callAfterResolving(
@@ -266,6 +271,12 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->callAfterResolving(
             Schedule::class,
             static fn (Schedule $schedule) => $schedule->command('transparency:resume-notices')->everyFiveMinutes()->withoutOverlapping(10),
+        );
+
+        // The amounts of the grants that follow the treasury
+        $this->callAfterResolving(
+            Schedule::class,
+            static fn (Schedule $schedule) => $schedule->command('transparency:refresh-grants')->hourly()->withoutOverlapping(10),
         );
 
         // A permanent deletion runs no personal data source: the foreign keys drop the requests, the

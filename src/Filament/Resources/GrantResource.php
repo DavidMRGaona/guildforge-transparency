@@ -31,13 +31,15 @@ use Modules\Transparency\Filament\Concerns\CapitalisesListHeading;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\CreateGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\EditGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\ListGrants;
+use Modules\Transparency\Filament\Support\TreasuryGrantActions;
 use Modules\Transparency\Filament\Support\VisibleTextRule;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\TransparencyDocumentModel;
 
 /**
  * «Asociación → Transparencia → Subvenciones»: public grants and aid the association received,
- * written with `transparency.manage` (GrantPolicy). Amounts are typed in euros (comma or point,
+ * written with `transparency.manage` (GrantPolicy), or brought from the treasury, which then says
+ * the amounts (TreasuryGrantActions). The others are typed in euros (comma or point,
  * two decimals at most) and stored as whole cents, read digit by digit so nothing is rounded.
  */
 final class GrantResource extends BaseResource
@@ -106,36 +108,14 @@ final class GrantResource extends BaseResource
         return $schema->components([
             Section::make()
                 ->schema([
-                    TextInput::make('grantor')
-                        ->label(self::text('fields.grantor'))
-                        ->helperText(self::text('helpers.grantor'))
-                        ->required()
-                        ->maxLength(GrantRules::GRANTOR_MAX_LENGTH)
-                        ->rules([new VisibleTextRule(plainLine: true)])
-                        ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
-
-                    TextInput::make('purpose')
-                        ->label(self::text('fields.purpose'))
-                        ->helperText(self::text('helpers.purpose'))
-                        ->required()
-                        ->maxLength(GrantRules::PURPOSE_MAX_LENGTH)
-                        ->rules([new VisibleTextRule(plainLine: true)])
-                        ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
-
-                    TextInput::make('year')
-                        ->label(self::text('fields.year'))
-                        ->numeric()
-                        ->integer()
-                        ->minValue(GrantRules::YEAR_MIN)
-                        ->maxValue(static fn (): int => self::latestYear())
-                        ->default(static fn (): int => (int) app(TimezoneServiceInterface::class)->today()->format('Y'))
-                        ->required(),
+                    ...self::wordFields(),
 
                     TextInput::make('awarded_cents')
                         ->label(self::text('fields.awarded'))
-                        ->helperText(self::text('helpers.amount'))
+                        ->helperText(static fn (?GrantModel $record): string => self::text(self::followsTreasury($record) ? 'helpers.of_the_treasury' : 'helpers.amount'))
                         ->suffix('€')
                         ->inputMode('decimal')
+                        ->disabled(self::followsTreasury(...))
                         ->required()
                         ->formatStateUsing(static fn (mixed $state): ?string => self::centsToText($state))
                         ->rules([self::amountRule(...), self::positiveRule(...)])
@@ -143,14 +123,26 @@ final class GrantResource extends BaseResource
 
                     TextInput::make('received_cents')
                         ->label(self::text('fields.received'))
-                        ->helperText(self::text('helpers.received'))
+                        ->helperText(static fn (?GrantModel $record): string => self::text(self::followsTreasury($record) ? 'helpers.of_the_treasury' : 'helpers.received'))
                         ->suffix('€')
                         ->inputMode('decimal')
+                        ->disabled(self::followsTreasury(...))
                         ->formatStateUsing(static fn (mixed $state): ?string => self::centsToText($state))
                         ->rules([
                             self::amountRule(...),
-                            static fn (Get $get): Closure => self::notAboveAwarded($get('awarded_cents')),
+                            // The treasury's are told as its books have them, and nobody could mend them here
+                            static fn (Get $get, ?GrantModel $record): Closure => self::notAboveAwarded(self::followsTreasury($record) ? null : $get('awarded_cents')),
                         ])
+                        ->dehydrateStateUsing(static fn (mixed $state): ?int => self::textToCents($state)),
+
+                    TextInput::make('returned_cents')
+                        ->label(self::text('fields.returned'))
+                        ->helperText(static fn (?GrantModel $record): string => self::text(self::followsTreasury($record) ? 'helpers.of_the_treasury' : 'helpers.returned'))
+                        ->suffix('€')
+                        ->inputMode('decimal')
+                        ->disabled(self::followsTreasury(...))
+                        ->formatStateUsing(static fn (mixed $state): ?string => self::centsToText($state))
+                        ->rules([self::amountRule(...)])
                         ->dehydrateStateUsing(static fn (mixed $state): ?int => self::textToCents($state)),
 
                     Select::make('resolution_document_id')
@@ -167,12 +159,48 @@ final class GrantResource extends BaseResource
         ]);
     }
 
+    /**
+     * What somebody says of a grant, whether its amounts are written here or are the treasury's
+     *
+     * @return list<TextInput>
+     */
+    public static function wordFields(): array
+    {
+        return [
+            TextInput::make('grantor')
+                ->label(self::text('fields.grantor'))
+                ->helperText(self::text('helpers.grantor'))
+                ->required()
+                ->maxLength(GrantRules::GRANTOR_MAX_LENGTH)
+                ->rules([new VisibleTextRule(plainLine: true)])
+                ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
+
+            TextInput::make('purpose')
+                ->label(self::text('fields.purpose'))
+                ->helperText(self::text('helpers.purpose'))
+                ->required()
+                ->maxLength(GrantRules::PURPOSE_MAX_LENGTH)
+                ->rules([new VisibleTextRule(plainLine: true)])
+                ->dehydrateStateUsing(static fn (mixed $state): mixed => is_string($state) ? trim($state) : $state),
+
+            TextInput::make('year')
+                ->label(self::text('fields.year'))
+                ->numeric()
+                ->integer()
+                ->minValue(GrantRules::YEAR_MIN)
+                ->maxValue(static fn (): int => self::latestYear())
+                ->default(static fn (): int => (int) app(TimezoneServiceInterface::class)->today()->format('Y'))
+                ->required(),
+        ];
+    }
+
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
                 TextColumn::make('purpose')
                     ->label(self::text('fields.purpose'))
+                    ->description(TreasuryGrantActions::standing(...))
                     ->searchable()
                     ->wrap(),
 
@@ -213,6 +241,8 @@ final class GrantResource extends BaseResource
                 ActionGroup::make([
                     RowDetailsAction::make(),
                     EditAction::make(),
+                    TreasuryGrantActions::link(),
+                    TreasuryGrantActions::unlink(),
                     self::deleteAction(DeleteAction::make()),
                 ]),
             ])
@@ -241,6 +271,11 @@ final class GrantResource extends BaseResource
             'create' => CreateGrant::route('/create'),
             'edit' => EditGrant::route('/{record}/edit'),
         ];
+    }
+
+    private static function followsTreasury(?GrantModel $record): bool
+    {
+        return $record?->followsTreasury() === true;
     }
 
     /**
@@ -322,7 +357,7 @@ final class GrantResource extends BaseResource
         return Euros::ofCents($cents)->toDisplayText(app()->getLocale());
     }
 
-    private static function latestYear(): int
+    public static function latestYear(): int
     {
         return GrantRules::latestYear((int) app(TimezoneServiceInterface::class)->today()->format('Y'));
     }

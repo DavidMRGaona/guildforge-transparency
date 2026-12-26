@@ -347,6 +347,7 @@ return [
             'year' => 'Year',
             'awarded' => 'Amount awarded',
             'received' => 'Amount received',
+            'returned' => 'Amount returned',
             'resolution' => 'Resolution',
         ],
         'helpers' => [
@@ -354,6 +355,8 @@ return [
             'purpose' => 'The aid programme or what it is granted for.',
             'amount' => 'In euros, with a comma or a point for the cents and no thousands separator: 1234.56.',
             'received' => 'Optional. Leave it empty if it has not been received yet or is unknown. It cannot exceed the amount awarded.',
+            'returned' => 'Optional. What had to be given back, if something was left over or not justified.',
+            'of_the_treasury' => 'It is the treasury\'s. To write it here, choose "Keep by hand" in the list.',
             'resolution' => 'Optional. A document of the archive. Members only see the link once that document is published.',
         ],
         'draft' => 'draft',
@@ -363,6 +366,61 @@ return [
         ],
         'delete_description' => 'This grant is removed from the association\'s records. The resolution document is not deleted.',
         'delete_confirmation' => 'I understand it is deleted and cannot be undone',
+        'treasury' => [
+            'add' => [
+                'label' => 'Add from the treasury',
+                'description' => 'Choose one and check what will be read: the texts were written for the accounts and may name people. The amounts are the treasury\'s and are updated on their own.',
+                'readers' => [
+                    'hidden' => 'Grants are hidden in the portal now, so nobody will see it.',
+                    'members' => 'Members will see it.',
+                    'public' => 'Anybody on the internet will see it.',
+                ],
+                'similar' => 'It may be in the portal already',
+                'similar_description' => 'Check whether it is the same as: :grants. If so, close this and choose "Link to the treasury" in its menu.',
+                'public' => 'I have checked the texts and understand that they are published on the internet',
+                'submit' => 'Add to the portal',
+                'done' => 'Grant added to the portal',
+                'done_description' => 'If you have the resolution, edit the grant to choose the document.',
+            ],
+            'link' => [
+                'label' => 'Link to the treasury',
+                'description' => 'Choose which one of the treasury ":purpose" is. Its grantor, purpose, year and resolution stay as they are. The amounts become those of the treasury.',
+                'submit' => 'Link',
+                'done' => 'The grant now follows the treasury',
+            ],
+            'unlink' => [
+                'label' => 'Keep by hand',
+                'description' => 'It stops following the treasury. It stays as it is, and from now on its amounts are written here.',
+                'description_withdrawn' => 'It stops following the treasury and is shown in the portal again, with the last amounts. From now on they are written here. If it was not awarded, delete it.',
+                'done' => 'It is now kept by hand',
+            ],
+            'refresh' => [
+                'label' => 'Update amounts',
+                'done' => 'Amounts up to date',
+                'changed' => '{0} There was nothing to change.|{1} One grant has changed.|[2,*] :count grants have changed.',
+            ],
+            'unread' => [
+                'heading' => 'The grants of the treasury cannot be read',
+                'description' => 'The portal goes on showing the ones it had, with their last amounts. If the treasury is not coming back, choose "Keep by hand" in the menu of each one.',
+            ],
+            'standing' => [
+                'follows' => 'Amounts of the treasury',
+                'as_of' => 'Amounts as of :day',
+                'withdrawn' => 'Not in the portal: the treasury says it is not awarded any more',
+            ],
+            'choice' => [
+                'label' => 'Grant of the treasury',
+                'none' => 'Every one awarded is already in the portal.',
+                'unread' => 'They cannot be read now. Try again in a moment.',
+                'amounts' => 'Awarded: :awarded · Received: :received · Returned: :returned',
+            ],
+            'refusals' => [
+                'unreadable' => 'The grants of the treasury cannot be read now. Try again in a moment.',
+                'not_offered' => 'The treasury says that grant is not awarded any more.',
+                'already_followed' => 'That grant of the treasury is already in the portal.',
+                'record_changed' => 'Somebody has changed or deleted this grant. Reload the page.',
+            ],
+        ],
         'validation' => [
             'amount' => 'Enter an amount in euros, with at most two decimals and no sign or thousands separator: 1234.56.',
             'awarded_positive' => 'The amount awarded must be greater than zero.',

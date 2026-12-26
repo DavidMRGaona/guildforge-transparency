@@ -347,6 +347,7 @@ return [
             'year' => 'Año',
             'awarded' => 'Importe concedido',
             'received' => 'Importe cobrado',
+            'returned' => 'Importe devuelto',
             'resolution' => 'Resolución',
         ],
         'helpers' => [
@@ -354,6 +355,8 @@ return [
             'purpose' => 'El programa de ayudas o para qué se concede.',
             'amount' => 'En euros, con coma o punto para los céntimos y sin separador de miles: 1234,56.',
             'received' => 'Opcional. Déjalo vacío si aún no se ha cobrado o no se sabe. No puede pasar del importe concedido.',
+            'returned' => 'Opcional. Lo que se ha tenido que devolver, si algo ha sobrado o no se ha justificado.',
+            'of_the_treasury' => 'Lo pone la tesorería. Para escribirlo aquí, elige "Llevar a mano" en la lista.',
             'resolution' => 'Opcional. Un documento del archivo. Los socios solo ven el enlace cuando ese documento está publicado.',
         ],
         'draft' => 'borrador',
@@ -363,6 +366,61 @@ return [
         ],
         'delete_description' => 'Se borra esta subvención de los registros de la asociación. El documento de la resolución no se borra.',
         'delete_confirmation' => 'Entiendo que se borra y no se puede deshacer',
+        'treasury' => [
+            'add' => [
+                'label' => 'Añadir desde la tesorería',
+                'description' => 'Elige una y revisa lo que se va a leer: los textos se escribieron para las cuentas y pueden nombrar a personas. Los importes los pone la tesorería y se actualizan solos.',
+                'readers' => [
+                    'hidden' => 'Ahora las subvenciones están ocultas en el portal y no la verá nadie.',
+                    'members' => 'La verán los socios.',
+                    'public' => 'La verá cualquiera en internet.',
+                ],
+                'similar' => 'Puede que ya esté en el portal',
+                'similar_description' => 'Mira si es la misma que: :grants. Si lo es, cierra esto y elige "Enlazar con la tesorería" en su menú.',
+                'public' => 'He revisado los textos y entiendo que se publican en internet',
+                'submit' => 'Añadir al portal',
+                'done' => 'Subvención añadida al portal',
+                'done_description' => 'Si tienes la resolución, edítala para elegir el documento.',
+            ],
+            'link' => [
+                'label' => 'Enlazar con la tesorería',
+                'description' => 'Elige cuál es en la tesorería ":purpose". Se conservan el organismo, la finalidad, el año y la resolución que ya tiene. Los importes pasan a ser los de la tesorería.',
+                'submit' => 'Enlazar',
+                'done' => 'La subvención ya sigue a la tesorería',
+            ],
+            'unlink' => [
+                'label' => 'Llevar a mano',
+                'description' => 'Deja de seguir a la tesorería. Se queda como está y desde ahora sus importes se escriben aquí.',
+                'description_withdrawn' => 'Deja de seguir a la tesorería y vuelve a verse en el portal, con los últimos importes. Desde ahora se escriben aquí. Si no se concedió, bórrala.',
+                'done' => 'Ahora se lleva a mano',
+            ],
+            'refresh' => [
+                'label' => 'Actualizar importes',
+                'done' => 'Importes al día',
+                'changed' => '{0} No había nada que cambiar.|{1} Ha cambiado una subvención.|[2,*] Han cambiado :count subvenciones.',
+            ],
+            'unread' => [
+                'heading' => 'No se pueden leer las subvenciones de la tesorería',
+                'description' => 'El portal sigue enseñando las que ya tenía, con sus últimos importes. Si la tesorería no va a volver, elige "Llevar a mano" en el menú de cada una.',
+            ],
+            'standing' => [
+                'follows' => 'Importes de la tesorería',
+                'as_of' => 'Importes a :day',
+                'withdrawn' => 'No sale en el portal: la tesorería ya no la da por concedida',
+            ],
+            'choice' => [
+                'label' => 'Subvención de la tesorería',
+                'none' => 'Todas las concedidas ya están en el portal.',
+                'unread' => 'Ahora no se pueden leer. Inténtalo de nuevo en un momento.',
+                'amounts' => 'Concedido: :awarded · Cobrado: :received · Devuelto: :returned',
+            ],
+            'refusals' => [
+                'unreadable' => 'Ahora no se pueden leer las subvenciones de la tesorería. Inténtalo de nuevo en un momento.',
+                'not_offered' => 'La tesorería ya no da esa subvención por concedida.',
+                'already_followed' => 'Esa subvención de la tesorería ya está en el portal.',
+                'record_changed' => 'Alguien ha cambiado o borrado esta subvención. Recarga la página.',
+            ],
+        ],
         'validation' => [
             'amount' => 'Escribe un importe en euros, con dos decimales como máximo y sin signo ni separador de miles: 1234,56.',
             'awarded_positive' => 'El importe concedido tiene que ser mayor que cero.',

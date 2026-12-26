@@ -40,7 +40,7 @@ final class VisibleTextFieldsTest extends ModuleTestCase
     use InteractsWithModulePanel;
 
     /** Written as text, but read as a number, an amount, an address or a whole rule book, which refuse it their own way */
-    private const array NOT_PLAIN_TEXT = ['year', 'awarded_cents', 'received_cents', 'sort', 'fiscal_year', 'online_url', 'source_text'];
+    private const array NOT_PLAIN_TEXT = ['year', 'awarded_cents', 'received_cents', 'returned_cents', 'sort', 'fiscal_year', 'online_url', 'source_text'];
 
     protected ?string $moduleName = 'transparency';
 
