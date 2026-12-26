@@ -295,7 +295,7 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
 
 | Comando | Qué hace |
 |---|---|
-| `transparency:refresh-grants` | Actualiza los importes de las subvenciones que siguen a la tesorería. Si no se puede leer, no cambia nada y falla. El planificador lo lanza cada hora |
+| `transparency:refresh-grants` | Actualiza los importes de las subvenciones que siguen a la tesorería. Si no se puede leer, no cambia nada y lo dice, sin fallar: el core ya lo avisa una vez al día. El planificador lo lanza cada hora |
 | `transparency:resume-notices` | Recupera los avisos a los socios que se quedaron por el camino. El planificador lo lanza cada cinco minutos |
 | `transparency:sweep-anonymized` | Borra los nombres de cargos cuyo plazo se ha cumplido y completa las cuentas anonimizadas con el módulo apagado. El planificador lo lanza cada día a las 03:00 (zona de visualización) |
 | `knowledge:lint --module=transparency` | Valida las guías de ayuda del módulo |

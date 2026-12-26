@@ -101,7 +101,11 @@ final class GrantModel extends Model
 
     protected function changesWhatMembersRead(): bool
     {
-        return $this->isDirty(['grantor', 'purpose', 'year', ...self::AMOUNTS])
+        return $this->isDirty(['grantor', 'purpose', 'year', 'awarded_cents', 'received_cents'])
+            // Nothing given back is not said, whether it is nothing or nobody wrote it
+            || (int) $this->returned_cents !== (int) $this->getOriginal('returned_cents')
+            // In the portal again, though it says the same
+            || $this->isDirty('source_withdrawn_at')
             || TransparencyDocumentModel::linkChangesWhatMembersRead($this, 'resolution_document_id');
     }
 }

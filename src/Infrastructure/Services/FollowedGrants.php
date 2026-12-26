@@ -27,6 +27,9 @@ final class FollowedGrants implements FollowedGrantsInterface
 {
     private ?ReceivedGrantsResultDTO $read = null;
 
+    /** @var list<string>|null the ones of the treasury already in the portal, read once until one changes here */
+    private ?array $followed = null;
+
     public function __construct(private readonly ReceivedGrantsInterface $received) {}
 
     public function offers(): GrantOffersDTO
@@ -37,7 +40,7 @@ final class FollowedGrants implements FollowedGrantsInterface
             return new GrantOffersDTO($read->outcome, []);
         }
 
-        $followed = GrantModel::query()->where('source_module', $read->module)->pluck('source_grant_id')->all();
+        $followed = $this->followed ??= array_values(GrantModel::query()->where('source_module', $read->module)->pluck('source_grant_id')->all());
         $offered = array_filter($read->grants, static fn (ReceivedGrantDTO $grant): bool => ! in_array($grant->id, $followed, true));
         usort($offered, static fn (ReceivedGrantDTO $a, ReceivedGrantDTO $b): int => [$b->awardedOn, $a->grantor] <=> [$a->awardedOn, $b->grantor]);
 
@@ -71,21 +74,33 @@ final class FollowedGrants implements FollowedGrantsInterface
         ]), $received);
     }
 
-    public function link(string $recordId, string $grantId, ?ReceivedByHandDTO $received = null): void
+    public function link(string $recordId, string $grantId, ?int $writtenSeen, ?ReceivedByHandDTO $received = null): void
     {
         [$module, $offered] = $this->offered($grantId);
 
-        DB::transaction(function () use ($recordId, $module, $offered, $received): void {
+        DB::transaction(function () use ($recordId, $module, $offered, $writtenSeen, $received): void {
             $record = GrantModel::query()->whereKey($recordId)->whereNull('source_module')->lockForUpdate()->first()
                 ?? throw new GrantFollowRefusedException(GrantFollowRefusal::RecordChanged);
+
+            // Written while the dialog was open: nobody chose to lose it
+            if ($record->received_cents !== $writtenSeen) {
+                throw new GrantFollowRefusedException(GrantFollowRefusal::RecordChanged);
+            }
+
             $this->follow($module, $offered, $record, $received);
         });
     }
 
-    public function unlink(string $recordId): void
+    public function unlink(string $recordId, bool $withdrawnSeen): void
     {
-        DB::transaction(static function () use ($recordId): void {
-            GrantModel::query()->whereKey($recordId)->lockForUpdate()->first()?->forceFill([
+        DB::transaction(static function () use ($recordId, $withdrawnSeen): void {
+            $record = GrantModel::query()->whereKey($recordId)->lockForUpdate()->first();
+
+            if (! $record instanceof GrantModel || ($record->source_withdrawn_at instanceof Carbon && ! $withdrawnSeen)) {
+                throw new GrantFollowRefusedException(GrantFollowRefusal::RecordChanged);
+            }
+
+            $record->forceFill([
                 'source_module' => null,
                 'source_grant_id' => null,
                 'source_read_at' => null,
@@ -93,6 +108,7 @@ final class FollowedGrants implements FollowedGrantsInterface
                 'received_by_hand' => false,
             ])->save();
         });
+        $this->followed = null;
     }
 
     public function anyFollowed(): bool
@@ -172,6 +188,8 @@ final class FollowedGrants implements FollowedGrantsInterface
         $record->source_module = $module;
         $record->source_grant_id = $grant->id;
         $record->source_read_at = Carbon::now();
+
+        $this->followed = null;
 
         try {
             // A savepoint of its own: PostgreSQL gives up on a transaction with an error in it

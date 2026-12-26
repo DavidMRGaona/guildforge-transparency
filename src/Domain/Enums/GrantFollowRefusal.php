@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transparency\Domain\Enums;
 
 /**
- * Why a grant of the portal cannot follow one of the treasury.
+ * Why a grant of the portal cannot follow one of the treasury, or stop doing it.
  */
 enum GrantFollowRefusal: string
 {
@@ -18,7 +18,7 @@ enum GrantFollowRefusal: string
     /** Another grant of the portal already follows it */
     case AlreadyFollowed = 'already_followed';
 
-    /** The one of the portal was deleted since, or already follows another */
+    /** The one of the portal is not as whoever decided saw it: deleted, following another, withdrawn or written */
     case RecordChanged = 'record_changed';
 
     /** What the panel says, translated */

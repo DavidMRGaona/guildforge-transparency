@@ -73,7 +73,7 @@ final class FollowedGrantsTest extends ModuleTestCase
     {
         $manual = $this->grant('Ayto.', 2025, 100_000, ['purpose' => 'Mi texto']);
 
-        $this->grants()->link($manual->id, 'g-1');
+        $this->grants()->link($manual->id, 'g-1', $manual->received_cents);
 
         $manual->refresh();
         $this->assertSame(['Ayto.', 'Mi texto', 2025], [$manual->grantor, $manual->purpose, $manual->year]);
@@ -87,7 +87,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->grants()->add('g-1', $this->texts());
 
         $this->assertRefused(GrantFollowRefusal::AlreadyFollowed, fn () => $this->grants()->add('g-1', $this->texts()));
-        $this->assertRefused(GrantFollowRefusal::AlreadyFollowed, fn () => $this->grants()->link($manual->id, 'g-1'));
+        $this->assertRefused(GrantFollowRefusal::AlreadyFollowed, fn () => $this->grants()->link($manual->id, 'g-1', $manual->received_cents));
         $this->assertSame(100_000, $manual->refresh()->awarded_cents);
         $this->assertSame(2, GrantModel::query()->count());
     }
@@ -99,8 +99,8 @@ final class FollowedGrantsTest extends ModuleTestCase
 
         $this->assertRefused(GrantFollowRefusal::NotOffered, fn () => $this->grants()->add('g-9', $this->texts()));
         // It already follows another one
-        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link($followed->id, 'g-2'));
-        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link('0193c1f0-0000-7000-8000-00000000abcd', 'g-2'));
+        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link($followed->id, 'g-2', $followed->received_cents));
+        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link('0193c1f0-0000-7000-8000-00000000abcd', 'g-2', null));
 
         $this->treasury->failure = new RuntimeException('down');
         $this->forgetWhatWasRead();
@@ -129,7 +129,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->treasury->grants = [$this->received('g-1', received: 0), $this->received('g-2', received: 0)];
         $manual = $this->grant('Ayto.', 2025, 100_000, ['received_cents' => 90_000]);
         $this->grants()->add('g-1', $this->texts(), new ReceivedByHandDTO(null));
-        $this->grants()->link($manual->id, 'g-2', new ReceivedByHandDTO(90_000));
+        $this->grants()->link($manual->id, 'g-2', 90_000, new ReceivedByHandDTO(90_000));
         $added = GrantModel::query()->where('source_grant_id', 'g-1')->sole();
         $this->assertSame([300_000, null, 5_000], [$added->awarded_cents, $added->received_cents, $added->returned_cents]);
 
@@ -139,9 +139,54 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->assertSame([null, 7_000], [$added->refresh()->received_cents, $added->returned_cents], 'Nothing is said of it');
         $this->assertSame([300_000, 90_000, 7_000], [$manual->refresh()->awarded_cents, $manual->received_cents, $manual->returned_cents]);
 
-        $this->grants()->unlink($manual->id);
-        $this->grants()->link($manual->id, 'g-2');
+        $this->grants()->unlink($manual->id, withdrawnSeen: false);
+        $this->grants()->link($manual->id, 'g-2', 90_000);
         $this->assertSame(10_000, $manual->refresh()->received_cents, 'Following it again starts anew');
+    }
+
+    /** Somebody wrote it while the dialog was open: it is not lost to a nothing of the treasury */
+    public function test_what_was_received_is_not_replaced_when_it_is_not_what_was_seen(): void
+    {
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 100_000]);
+
+        foreach ([null, new ReceivedByHandDTO(50_000)] as $received) {
+            $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link($manual->id, 'g-1', null, $received));
+        }
+
+        $this->assertSame([100_000, null], [$manual->refresh()->received_cents, $manual->source_module]);
+    }
+
+    /** Taking it back would show it again, and nobody was told */
+    public function test_one_withdrawn_meanwhile_is_not_shown_again_unawares(): void
+    {
+        $this->grants()->add('g-1', $this->texts());
+        $grant = GrantModel::query()->sole();
+        $this->treasury->grants = [];
+        $this->refreshAsScheduled();
+
+        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->unlink($grant->id, withdrawnSeen: false));
+
+        $this->assertTrue($grant->refresh()->followsTreasury());
+        $this->assertSame([], app(PublishedGrantsInterface::class)->years());
+    }
+
+    public function test_it_says_that_it_was_updated_only_when_something_is_read_differently(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 50_000, returned: 0)];
+        $manual = $this->grant('Ayuntamiento', 2027, 300_000, ['received_cents' => 50_000]);
+        $day = static fn (): ?string => $manual->refresh()->visible_changed_at?->format('Y-m-d');
+
+        $this->travelTo('2027-05-02 08:00:00');
+        $this->grants()->link($manual->id, 'g-1', 50_000);
+        $this->assertSame('2027-04-10', $day(), 'Nothing given back reads as before');
+
+        $this->treasury->grants = [];
+        $this->travelTo('2027-05-03 08:00:00');
+        $this->refreshAsScheduled();
+        $this->treasury->grants = [$this->received('g-1', received: 50_000, returned: 0)];
+        $this->travelTo('2027-05-04 08:00:00');
+        $this->refreshAsScheduled();
+        $this->assertSame('2027-05-04', $day(), 'It is in the portal again');
     }
 
     public function test_reading_the_same_again_is_noted_without_saying_that_it_was_updated(): void
@@ -207,7 +252,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->treasury->grants = [];
         $this->refreshAsScheduled();
 
-        $this->grants()->unlink($grant->id);
+        $this->grants()->unlink($grant->id, withdrawnSeen: true);
 
         $grant->refresh();
         $this->assertFalse($grant->followsTreasury());
@@ -226,7 +271,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->treasury->failure = new RuntimeException('down');
         $this->forgetWhatWasRead();
 
-        $this->grants()->unlink(GrantModel::query()->sole()->id);
+        $this->grants()->unlink(GrantModel::query()->sole()->id, withdrawnSeen: false);
 
         $this->assertFalse(GrantModel::query()->sole()->followsTreasury());
     }
@@ -255,7 +300,8 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->grants()->add('g-1', $this->texts());
         $this->treasury->failure = new RuntimeException('down');
         $this->forgetWhatWasRead();
-        $this->artisanCommand('transparency:refresh-grants')->assertFailed()->run();
+        // The core warns of it once a day: a failure here would be an error of the site every hour
+        $this->artisanCommand('transparency:refresh-grants')->expectsOutputToContain('could not be read')->assertSuccessful()->run();
 
         $this->withoutReceivedGrants();
         $this->forgetWhatWasRead();

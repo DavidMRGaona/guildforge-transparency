@@ -416,6 +416,7 @@ return [
             'received' => [
                 'heading' => 'Revisa lo cobrado',
                 'none' => 'Según la tesorería no se ha cobrado nada. No sabe lo que llegó antes de empezar a usarla. Si se cobró algo, marca "Escribir lo cobrado a mano".',
+                'given_back' => 'Al guardar, lo cobrado vuelve a ser lo que diga la tesorería, aunque sea 0 €. Ahora aquí pone: :written.',
                 'less' => 'Aquí pone :written y la tesorería dice :received. Puede que no sepa lo que llegó antes de empezar a usarla. Se queda lo que ya pone, salvo que quites la marca de "Escribir lo cobrado a mano".',
             ],
             'choice' => [

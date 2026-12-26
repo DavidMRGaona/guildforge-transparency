@@ -6,6 +6,7 @@ namespace Modules\Transparency\Tests\Feature\Filament;
 
 use App\Application\Association\Grants\DTOs\ReceivedGrantDTO;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
@@ -282,7 +283,7 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->assertTrue($this->rowAction('linkToTreasury', $manual));
     }
 
-    public function test_one_the_treasury_withdrew_while_the_dialog_was_open_is_refused_with_its_reason(): void
+    public function test_one_somebody_else_added_while_the_dialog_was_open_is_not_there_to_choose(): void
     {
         $list = $this->list()->mountAction('addFromTreasury')->fillForm(['grant' => 'g-1']);
         app(FollowedGrantsInterface::class)->add('g-1', new GrantTextsDTO('Ayuntamiento', 'Otra persona', 2027));
@@ -290,6 +291,119 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $list->callMountedAction()->assertHasFormErrors(['grant']);
 
         $this->assertSame(1, GrantModel::query()->count());
+    }
+
+    public function test_one_the_treasury_withdrew_while_the_dialog_was_open_is_not_added(): void
+    {
+        $list = $this->list()->mountAction('addFromTreasury')->fillForm(['grant' => 'g-1']);
+        $this->treasury->grants = [];
+        $this->app->forgetScopedInstances();
+
+        $list->callMountedAction()->assertHasFormErrors(['grant']);
+
+        $this->assertSame(0, GrantModel::query()->count());
+    }
+
+    public function test_made_public_while_the_dialog_was_open_asks_for_the_box(): void
+    {
+        $list = $this->list()->mountAction('addFromTreasury')->fillForm(['grant' => 'g-1']);
+        app(PortalSettingsInterface::class)->save(new PortalSettingsDTO(public: [PortalBlock::Grants]));
+        $this->app->forgetScopedInstances();
+
+        $list->callMountedAction()->assertHasFormErrors(['public' => 'accepted']);
+
+        $this->assertSame(0, GrantModel::query()->count());
+    }
+
+    public function test_linking_does_not_lose_what_somebody_wrote_while_the_dialog_was_open(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 0)];
+        $manual = $this->grant('Ayto.', 2025, 300_000);
+        $list = $this->list()->mountAction(TestAction::make('linkToTreasury')->table($manual))->fillForm(['grant' => 'g-1']);
+        GrantModel::query()->sole()->update(['received_cents' => 100_000]);
+
+        $list->callMountedAction()->assertNotified('Alguien ha cambiado o borrado esta subvención. Recarga la página.');
+
+        $this->assertSame([100_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+    }
+
+    public function test_one_withdrawn_while_its_dialog_was_open_is_not_shown_again_unawares(): void
+    {
+        $grant = $this->followed();
+        $list = $this->list()->mountAction(TestAction::make('unlinkFromTreasury')->table($grant));
+        GrantModel::query()->sole()->forceFill(['source_withdrawn_at' => now()])->save();
+
+        $list->callMountedAction()->assertNotified('Alguien ha cambiado o borrado esta subvención. Recarga la página.');
+        $this->assertTrue($grant->refresh()->followsTreasury());
+
+        $this->list()->callAction(TestAction::make('unlinkFromTreasury')->table($grant))->assertNotified('Ahora se lleva a mano');
+        $this->assertFalse($grant->refresh()->followsTreasury());
+    }
+
+    /** One tab opened before somebody wrote by hand what was received, or linked the grant */
+    public function test_an_old_form_does_not_give_what_was_received_back_to_the_treasury(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 0)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $beforeLinking = Livewire::test(EditGrant::class, ['record' => $manual->getKey()]);
+        app(FollowedGrantsInterface::class)->link($manual->id, 'g-1', 90_000);
+        $beforeWriting = Livewire::test(EditGrant::class, ['record' => $manual->getKey()]);
+        GrantModel::query()->sole()->update(['received_by_hand' => true, 'received_cents' => 90_000]);
+
+        foreach ([$beforeLinking, $beforeWriting] as $old) {
+            $old->fillForm(['purpose' => 'Corregida'])->call('save')->assertNotified('Alguien ha cambiado o borrado esta subvención. Recarga la página.');
+            $manual->refresh();
+            $this->assertSame([true, 90_000], [$manual->received_by_hand, $manual->received_cents]);
+            $this->assertNotSame('Corregida', $manual->purpose);
+        }
+    }
+
+    public function test_giving_it_back_to_the_treasury_says_what_is_lost(): void
+    {
+        $grant = $this->followed();
+        $grant->update(['received_by_hand' => true, 'received_cents' => 90_000]);
+        $warning = 'Al guardar, lo cobrado vuelve a ser lo que diga la tesorería';
+
+        $edit = Livewire::test(EditGrant::class, ['record' => $grant->getKey()])->assertDontSee($warning)
+            ->fillForm(['received_by_hand' => false])->assertSee([$warning, '900,00'])
+            ->call('save')->assertHasNoFormErrors()->assertDontSee($warning);
+        // The same tab goes on saving
+        $edit->fillForm(['purpose' => 'Otra vez'])->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame('Otra vez', $grant->refresh()->purpose);
+    }
+
+    /** What came of the treasury may not fit the form, and its words are mended all the same */
+    public function test_amounts_that_do_not_fit_are_kept_while_nobody_changes_them(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 350_000)];
+        $grant = $this->followed();
+        app(FollowedGrantsInterface::class)->unlink($grant->id, withdrawnSeen: false);
+        $edit = Livewire::test(EditGrant::class, ['record' => $grant->getKey()]);
+
+        $edit->fillForm(['purpose' => 'Corregida'])->call('save')->assertHasNoFormErrors();
+        $edit->fillForm(['received_cents' => '3400,00'])->call('save')->assertHasFormErrors(['received_cents']);
+
+        $this->assertSame(['Corregida', 350_000], [$grant->refresh()->purpose, $grant->received_cents]);
+    }
+
+    public function test_more_grants_in_the_list_take_no_more_queries(): void
+    {
+        $queries = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->list()->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $this->grant('Uno', 2025, 1_000);
+        $queries();
+        $before = $queries();
+        $this->grant('Dos', 2025, 1_000);
+        $this->grant('Tres', 2025, 1_000);
+
+        $this->assertSame($before, $queries());
     }
 
     public function test_what_was_given_back_is_written_by_hand_too(): void
