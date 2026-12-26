@@ -6,7 +6,7 @@ Ayuda a cumplir el derecho de los socios a ser informados de la composición de 
 
 ## Requisitos
 
-- GuildForge core `^3.121.0`
+- GuildForge core `^3.128.0`
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -274,6 +274,10 @@ El módulo ofrece tres fuentes al contrato de datos personales del core. El core
 - **`transparency:sweep-anonymized`** (cada día a las 03:00) borra los nombres cuyo plazo se ha cumplido y pasa las mismas fuentes por las cuentas que se anonimizaron con el módulo apagado. Lee el plazo en cada pasada. Si no se puede leer, esa pasada no borra nada, y tampoco se puede borrar mientras tanto una cuenta con cargos.
 - **Los avisos de solicitudes y de propuestas** esperan cifrados en la cola, porque llevan el nombre público de quien las hace y lo que escribió.
 - **Los envíos de avisos a los socios no tienen fuente propia.** `transparency_notice_deliveries.delivered_through` guarda el id de la última cuenta a la que ha llegado un envío en curso, solo para seguir por la siguiente si se corta. No dice nada de esa persona y la fila se borra al terminar o, como mucho, a las 48 horas (si el módulo se apaga a medias, en cuanto se vuelve a encender).
+
+### Política de privacidad
+
+Lo que la política de privacidad del sitio dice de el portal está en `src/Infrastructure/Legal/TransparencyPolicyPieces.php` (contrato del core `docs/modules/privacy-policy-pieces.md`), solo en castellano y sin `lang/`. **Si cambia qué datos se guardan, cuánto tiempo o quién los ve, hay que repasar ese texto en el mismo cambio.** `tests/Feature/Legal/PrivacyPolicyPiecesTest.php` compara sus frases con lo que hace el código.
 
 ## Subvenciones
 
