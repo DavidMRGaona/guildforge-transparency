@@ -30,15 +30,21 @@ enum LegalFact: string
     }
 
     /**
-     * The example a new installation comes with (the core's LegalSettingsSeeder): never a real fact.
+     * The examples a new installation comes with (the core's LegalSettingsSeeder), never a real fact.
+     * Those of earlier versions stay, since a site keeps the text it was installed with.
+     *
+     * @return list<string>
      */
-    public function example(): string
+    public function examples(): array
     {
         return match ($this) {
-            self::Name => 'GuildForge',
-            self::TaxId => 'G00000000',
-            self::Registry => 'Inscrita en el Registro de Asociaciones con el número 000000',
-            self::Address => 'Calle Ejemplo, 1, 28001 Madrid',
+            self::Name => ['GuildForge'],
+            self::TaxId => ['G00000000'],
+            self::Registry => [
+                'Inscrita en el Registro de Asociaciones de Ejemplo con el número 000000',
+                'Inscrita en el Registro de Asociaciones con el número 000000',
+            ],
+            self::Address => ['Calle Ejemplo, 1, 28001 Madrid'],
         };
     }
 
