@@ -148,14 +148,27 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
         $this->assertKept($recent, 'Ana Escrita');
     }
 
-    /**
-     * «As if it ended today» is only true when the position still held gives the date
-     */
-    public function test_the_reason_is_the_one_of_the_position_that_gives_the_date(): void
+    /** The one with an end gives the day, and the name of the one without it may stay longer */
+    public function test_a_position_without_an_end_makes_any_day_the_earliest_one(): void
     {
         $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
         $account = UserModel::factory()->create();
         $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
+        $this->boardMember('Vocalía', 'Ana Escrita', ['user_id' => $account->id, 'ends_on' => '2028-01-31']);
+
+        $erasure = $this->eraseAccount($account);
+
+        $this->assertSame(['2034-01-31', true], [$erasure->retainedUntil?->format('Y-m-d'), $erasure->atLeast]);
+        $this->assertStringContainsString('mientras siga en el cargo', (string) $erasure->retentionReason);
+    }
+
+    /** Its name is gone already, so it keeps nothing */
+    public function test_a_position_without_an_end_nor_a_name_does_not_change_the_day(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
+        $account = UserModel::factory()->create();
+        $nameless = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
+        $nameless->newQuery()->whereKey($nameless->id)->update(['display_name' => null]);
         $this->boardMember('Vocalía', 'Ana Escrita', ['user_id' => $account->id, 'ends_on' => '2028-01-31']);
 
         $erasure = $this->eraseAccount($account);
