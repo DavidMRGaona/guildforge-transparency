@@ -77,7 +77,7 @@ final class AssemblySearchIndexTest extends ModuleTestCase
         $this->assertSame('Local social', $document->meta);
         $this->assertSame(SearchAudience::Members, $document->audience);
         $this->assertFalse($document->finished);
-        $this->assertStringContainsString('Próxima asamblea', (string) $document->keywords);
+        $this->assertStringStartsWith('Asamblea 2027, próxima asamblea', (string) $document->keywords);
         $this->assertStringContainsString('convocatoria', (string) $document->keywords);
         $this->assertStringContainsString('orden del día', (string) $document->keywords);
         $this->assertEquals($assembly->held_at->toDateTimeImmutable(), $document->startsAt);
@@ -107,8 +107,8 @@ final class AssemblySearchIndexTest extends ModuleTestCase
         $this->assertSame('Asamblea general extraordinaria del 20 de junio de 2026', $document->title);
         $this->assertTrue($document->finished);
         $this->assertStringStartsWith('Asamblea celebrada. Orden del día: Lectura', $document->body);
-        $this->assertStringNotContainsString('Próxima asamblea', (string) $document->keywords);
-        $this->assertStringContainsString('Asamblea celebrada', (string) $document->keywords);
+        $this->assertStringNotContainsString('próxima asamblea', (string) $document->keywords);
+        $this->assertStringStartsWith('Asamblea 2026, asamblea celebrada', (string) $document->keywords);
     }
 
     public function test_its_text_reads_well_without_an_agenda_and_with_full_stops_in_it(): void

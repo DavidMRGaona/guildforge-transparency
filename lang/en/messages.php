@@ -536,8 +536,8 @@ return [
             'called' => 'Call of the next assembly.',
             'held' => 'Assembly held.',
             'agenda' => 'Agenda: :items.',
-            'keywords_called' => 'Next assembly, call, agenda, general meeting of members',
-            'keywords_held' => 'Assembly held, agenda, general meeting of members',
+            'keywords_called' => 'Assembly :year, next assembly, call, agenda, general meeting of members',
+            'keywords_held' => 'Assembly :year, assembly held, agenda, general meeting of members',
         ],
         'filters' => [
             'when' => 'Date',

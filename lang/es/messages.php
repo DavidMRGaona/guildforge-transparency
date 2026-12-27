@@ -536,8 +536,8 @@ return [
             'called' => 'Convocatoria de la próxima asamblea.',
             'held' => 'Asamblea celebrada.',
             'agenda' => 'Orden del día: :items.',
-            'keywords_called' => 'Próxima asamblea, convocatoria, orden del día, junta general de socios',
-            'keywords_held' => 'Asamblea celebrada, orden del día, junta general de socios',
+            'keywords_called' => 'Asamblea :year, próxima asamblea, convocatoria, orden del día, junta general de socios',
+            'keywords_held' => 'Asamblea :year, asamblea celebrada, orden del día, junta general de socios',
         ],
         'filters' => [
             'when' => 'Fecha',

@@ -123,16 +123,19 @@ final readonly class AssemblySearchSource implements ChecksSearchHits, IndexedSe
             return null;
         }
 
+        $day = CarbonImmutable::instance($this->timezone->toDisplay($assembly->held_at))->settings(['locale' => app()->getLocale()]);
+
         return new SearchDocumentDTO(
             id: $assembly->id,
             title: (string) __('transparency::messages.assemblies.record_title', [
                 'title' => $assembly->kind->title(),
                 // With its year: most share the title, and a result shows its day without it
-                'date' => CarbonImmutable::instance($this->timezone->toDisplay($assembly->held_at))->settings(['locale' => app()->getLocale()])->isoFormat('LL'),
+                'date' => $day->isoFormat('LL'),
             ]),
             body: $this->body($assembly, $held),
             url: route('transparency.index', absolute: false).self::ANCHOR.$assembly->id,
-            keywords: (string) __('transparency::messages.assemblies.search.'.($held ? 'keywords_held' : 'keywords_called')),
+            // With its year next to the word, as people ask for one: in the title they are far apart
+            keywords: (string) __('transparency::messages.assemblies.search.'.($held ? 'keywords_held' : 'keywords_called'), ['year' => $day->year]),
             meta: AssemblyRules::place($assembly->place)
                 ?? (AssemblyRules::onlineUrl($assembly->online_url) !== null ? (string) __('transparency::messages.assemblies.online') : null),
             startsAt: $assembly->held_at->toDateTimeImmutable(),
