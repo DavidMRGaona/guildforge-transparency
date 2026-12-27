@@ -6,6 +6,7 @@ namespace Modules\Transparency\Tests\Feature\Filament;
 
 use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Services\UserServiceInterface;
+use App\Domain\Privacy\Enums\RetentionPeriodKey;
 use App\Filament\Support\PanelNavigationGroup;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\DeleteAction;
@@ -348,6 +349,24 @@ final class BoardMemberResourceTest extends ModuleTestCase
             ->fillForm(['sort' => 2])
             ->call('save')
             ->assertHasNoFormErrors();
+    }
+
+    public function test_a_period_switched_off_never_says_that_the_name_will_be_erased(): void
+    {
+        $entry = $this->pendingName(['ends_on' => '2010-01-31', 'starts_on' => '2009-01-01']);
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::FormerMembers));
+        $said = 'Este nombre se conserva sin fecha de fin mientras "Conservación de exsocios" esté desactivado en la página Privacidad. Si se vuelve a activar, se borrará cuando se cumpla el plazo.';
+
+        Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
+            ->assertSee($said)
+            ->assertFormFieldHidden('erase_name_now')
+            ->fillForm(['ends_on' => null])
+            ->assertSee($said)
+            ->assertDontSee('Esta fecha decide cuándo se borra el nombre.')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(ListBoardMembers::class)->assertSee('Se conserva sin fecha de fin')->assertDontSee('Pendiente de borrarse');
     }
 
     /**

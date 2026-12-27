@@ -6,6 +6,7 @@ namespace Modules\Transparency\Filament\Support;
 
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
+use App\Domain\Privacy\ValueObjects\RetentionPeriod;
 use DateTimeImmutable;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Database\Eloquent\Model;
@@ -43,11 +44,25 @@ final class PendingNameErasure
             return null;
         }
 
-        return __('transparency::personal_data.board.pending.column');
+        return __('transparency::personal_data.board.pending.'.(self::isPeriodOff() ? 'column_off' : 'column'));
+    }
+
+    /** Switched off on purpose, so no name goes whatever its dates. False when it cannot be read */
+    public static function isPeriodOff(): bool
+    {
+        try {
+            return ! app(BoardNames::class)->period() instanceof RetentionPeriod;
+        } catch (RetentionPolicyUnavailableException) {
+            return false;
+        }
     }
 
     public static function explanation(mixed $endsOn): string
     {
+        if (self::isPeriodOff()) {
+            return __('transparency::personal_data.board.pending.off');
+        }
+
         $day = self::day($endsOn);
 
         if (! $day instanceof DateTimeImmutable) {
@@ -65,7 +80,7 @@ final class PendingNameErasure
 
     /**
      * With this end date the period is over by the next daily sweep. False when the period cannot
-     * be read: the sweep erases nothing then.
+     * be read or is switched off: the sweep erases no name then.
      */
     public static function isDueNextSweep(mixed $endsOn): bool
     {

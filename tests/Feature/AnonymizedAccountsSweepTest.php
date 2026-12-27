@@ -295,6 +295,34 @@ final class AnonymizedAccountsSweepTest extends ModuleTestCase
         $this->assertNull(DocumentRequestModel::query()->find($request->id));
     }
 
+    /**
+     * Off on purpose: only the names stay, and the rest of an account missed while the module was off goes
+     */
+    public function test_a_period_switched_off_erases_no_name_and_everything_else(): void
+    {
+        $due = $this->erasedPosition();
+        $due->update(['ends_on' => '1995-01-01', 'starts_on' => '1990-01-01']);
+        $missed = UserModel::factory()->create();
+        $entry = $this->boardMember('Vocalía', 'Berto Escrito', ['user_id' => $missed->id, 'starts_on' => '1990-01-01', 'ends_on' => '1995-01-01']);
+        $request = $this->request($missed);
+        $this->anonymizedWhileOff($missed);
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::FormerMembers));
+
+        $this->sweep();
+
+        $this->assertStringContainsString('Anonymized accounts swept.', Artisan::output());
+        $this->assertSame('Ana Escrita', $due->refresh()->display_name);
+        $this->assertSame(['Berto Escrito', null, true], [$entry->refresh()->display_name, $entry->user_id, $entry->name_erasure_pending]);
+        $this->assertNull(DocumentRequestModel::query()->find($request->id));
+
+        // Switched back on, it applies to every name already past it
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::defaults());
+        $this->sweep();
+
+        $this->assertNull($due->refresh()->display_name);
+        $this->assertNull($entry->refresh()->display_name);
+    }
+
     public function test_an_account_deactivated_before_it_was_anonymized_is_swept(): void
     {
         $account = UserModel::factory()->create();

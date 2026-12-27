@@ -9,10 +9,10 @@ use App\Application\PersonalData\DTOs\PersonalDataCategoryDTO;
 use App\Application\PersonalData\DTOs\PersonalDataErasureDTO;
 use App\Application\PersonalData\DTOs\PersonalDataExportDTO;
 use App\Application\PersonalData\DTOs\PersonalDataRecordDTO;
-use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use App\Domain\Privacy\ValueObjects\RetentionPeriod;
 use DateTimeImmutable;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 
@@ -21,13 +21,13 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberM
  * says any more whose positions they were; the written names stay as long as BoardNames says. A name
  * past its period goes in the same erasure.
  *
- * An unreadable period fails the erasure, as the contract asks: never a default one.
+ * With the period switched off the names stay with no day to tell. An unreadable one fails the erasure,
+ * as the contract asks: never a default one.
  */
 final readonly class BoardPositionsPersonalDataSource implements PersonalDataSourceInterface
 {
     public function __construct(
         private BoardNames $names,
-        private RetentionPolicyInterface $retention,
         private TimezoneServiceInterface $timezone,
     ) {}
 
@@ -83,8 +83,16 @@ final readonly class BoardPositionsPersonalDataSource implements PersonalDataSou
             return PersonalDataErasureDTO::erased();
         }
 
-        $period = $this->retention->formerMembers();
+        // Before anything is written: one that cannot be read leaves everything as it was
+        $period = $this->names->period();
         $this->names->release($userId);
+
+        if (! $period instanceof RetentionPeriod) {
+            return $entries->contains(static fn (BoardMemberModel $entry): bool => $entry->display_name !== null)
+                ? PersonalDataErasureDTO::retainedIndefinitely(__('transparency::personal_data.board.kept_no_end'))
+                : PersonalDataErasureDTO::anonymized();
+        }
+
         $this->names->eraseExpiredOf($entries, $period);
 
         $today = $this->timezone->today();

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Transparency\Infrastructure\Services;
 
 use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
-use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -30,7 +29,6 @@ use Throwable;
 final readonly class AnonymizedAccountsSweep
 {
     public function __construct(
-        private RetentionPolicyInterface $retention,
         private DocumentRequestsPersonalDataSource $requests,
         private AgendaProposalsPersonalDataSource $proposals,
         private BoardPositionsPersonalDataSource $positions,
@@ -44,8 +42,9 @@ final readonly class AnonymizedAccountsSweep
      */
     public function run(): bool
     {
-        // Asked before anything is erased: without it, this run erases nothing at all
-        $this->retention->formerMembers();
+        // Asked before anything is erased: when it cannot be read, this run erases nothing at all.
+        // Switched off is an answer: only the names of the board stay
+        $this->names->period();
 
         $complete = true;
 
