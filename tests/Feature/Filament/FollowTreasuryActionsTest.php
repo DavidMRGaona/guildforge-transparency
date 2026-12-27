@@ -25,6 +25,7 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyPermissions;
 use Modules\Transparency\Tests\Support\CreatesGrants;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Support\Association\Grants\FakeReceivedGrantsProvider;
 use Tests\Support\Association\Grants\FakesReceivedGrants;
@@ -41,6 +42,8 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
     use CreatesGrants;
     use FakesReceivedGrants;
     use InteractsWithModulePanel;
+
+    private const string RECEIVES_LESS = 'La tesorería dice ahora que se ha cobrado menos de lo que pone aquí. Cierra esta ventana y vuelve a abrirla.';
 
     protected ?string $moduleName = 'transparency';
 
@@ -197,9 +200,9 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->list()
             ->mountAction(TestAction::make('linkToTreasury')->table($kept))
             ->fillForm(['grant' => 'g-2'])
-            ->assertSchemaStateSet(['received_by_hand' => false])
+            ->assertSchemaStateSet([$this->of('received_by_hand', 'g-2') => false])
             ->fillForm(['grant' => 'g-1'])
-            ->assertSchemaStateSet(['received_by_hand' => true, 'received_cents' => '900,00'])
+            ->assertSchemaStateSet([$this->of('received_by_hand', 'g-1') => true, $this->of('received_cents', 'g-1') => '900,00'])
             ->assertMountedActionModalSee(['Revisa lo cobrado', '900,00'])
             ->callMountedAction()
             ->assertHasNoFormErrors();
@@ -341,7 +344,7 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->treasury->grants = [$this->received('g-1', received: 0)];
         $this->app->forgetScopedInstances();
 
-        $list->callMountedAction()->assertNotified('La tesorería dice ahora que se ha cobrado menos de lo que pone aquí. Cierra esta ventana y vuelve a abrirla.');
+        $list->callMountedAction()->assertNotified(self::RECEIVES_LESS);
 
         $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
     }
@@ -362,14 +365,14 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $list = $this->list()
             ->mountAction(TestAction::make('linkToTreasury')->table($manual))
             ->fillForm(['grant' => 'g-1'])
-            ->assertSchemaStateSet(['received_by_hand' => true]);
+            ->assertSchemaStateSet([$this->of('received_by_hand', 'g-1') => true]);
 
         $says($onUnticking);
-        $list->fillForm(['received_by_hand' => false])->assertMountedActionModalSee('Cobrado: '.Euros::ofCents($onUnticking)->toDisplayText('es'));
+        $list->fillForm([$this->of('received_by_hand', 'g-1') => false])->assertMountedActionModalSee('Cobrado: '.Euros::ofCents($onUnticking)->toDisplayText('es'));
         $says($onSaving);
         $list->callMountedAction()->assertNotified($linked
             ? 'La subvención ya sigue a la tesorería'
-            : 'La tesorería dice ahora que se ha cobrado menos de lo que pone aquí. Cierra esta ventana y vuelve a abrirla.');
+            : self::RECEIVES_LESS);
 
         $this->assertSame([$linked ? $onSaving : 90_000, $linked], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
     }
@@ -391,17 +394,82 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
     /** Refused, it may be linked with the lower figure once the dialog is opened again and shows it */
     public function test_a_lower_figure_is_accepted_when_the_dialog_is_opened_again(): void
     {
-        $this->treasury->grants = [$this->received('g-1', received: 40_000)];
+        $this->treasury->grants = [$this->received('g-1', received: 50_000)];
         $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $link = TestAction::make('linkToTreasury')->table($manual);
+        $list = $this->list()->mountAction($link)->fillForm(['grant' => 'g-1']);
+        $list->set($this->box($list), false);
+        $this->treasuryNowSays($this->received('g-1', received: 0));
+        $list->callMountedAction()->assertNotified(self::RECEIVES_LESS);
+        $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
 
-        $this->list()
-            ->mountAction(TestAction::make('linkToTreasury')->table($manual))
-            ->fillForm(['grant' => 'g-1'])
-            ->fillForm(['received_by_hand' => false])
-            ->callMountedAction()
-            ->assertNotified('La subvención ya sigue a la tesorería');
+        $list->unmountAction()->mountAction($link)->fillForm(['grant' => 'g-1'])->assertMountedActionModalSee('Cobrado: 0,00');
+        $list->set($this->box($list), false)->callMountedAction()->assertNotified('La subvención ya sigue a la tesorería');
 
-        $this->assertSame([40_000, true], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+        $this->assertSame([0, true], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+    }
+
+    /**
+     * The box on the page is still the one of the grant chosen before: what is done with it says nothing of
+     * another whose figure nobody has seen. Livewire sends it all at once, or what was done after choosing
+     * once the choice is answered.
+     */
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function test_what_is_done_before_the_one_chosen_is_drawn_loses_nothing(bool $atOnce): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 50_000), $this->received('g-2', received: 0)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $list = $this->list()->mountAction(TestAction::make('linkToTreasury')->table($manual))->fillForm(['grant' => 'g-1']);
+        [$choice, $box] = [['mountedActions.0.data.grant' => 'g-2'], [$this->box($list) => false]];
+
+        if (! $atOnce) {
+            $list->update(updates: $choice);
+        }
+        $list->update(calls: [['method' => 'callMountedAction', 'params' => [], 'path' => '']], updates: $atOnce ? [...$choice, ...$box] : $box);
+
+        $this->assertSame(['g-2', 90_000, true], [$manual->refresh()->source_grant_id, $manual->received_cents, $manual->received_by_hand]);
+    }
+
+    /** The page kept no figure as seen: whatever the treasury says is less than nobody saw */
+    public function test_what_was_written_is_not_lost_when_no_figure_is_known_to_have_been_seen(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 50_000)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $list = $this->list()->mountAction(TestAction::make('linkToTreasury')->table($manual))->fillForm(['grant' => 'g-1']);
+
+        $list->set('mountedActions.0.data.'.$this->of('received_treasury', 'g-1'), null)->set($this->box($list), false);
+        $list->callMountedAction()->assertNotified(self::RECEIVES_LESS);
+
+        $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+    }
+
+    /** Until the one chosen is on the page there is nothing to decide about it */
+    public function test_the_box_and_the_button_wait_for_the_one_chosen(): void
+    {
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $html = $this->list()->mountAction(TestAction::make('linkToTreasury')->table($manual))->fillForm(['grant' => 'g-1'])->getMountedActionModalHtml();
+
+        foreach (['<input[^>]*type="checkbox"' => 'mountedActions\.0\.data\.grant', '<button[^>]*type="submit"' => 'callMountedAction, mountedActions\.0\.data\.grant'] as $control => $target) {
+            $this->assertSame(1, preg_match('/'.$control.'[^>]*>/s', $html, $found));
+            $this->assertStringContainsString('wire:loading.attr="disabled"', $found[0]);
+            $this->assertMatchesRegularExpression('/wire:target="'.$target.'"/', $found[0]);
+        }
+    }
+
+    /** Going to another one and back, a figure lower than the one seen first is not taken for seen */
+    public function test_choosing_the_same_one_again_does_not_make_a_lower_figure_seen(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 50_000), $this->received('g-2', received: 100_000)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $list = $this->list()->mountAction(TestAction::make('linkToTreasury')->table($manual))->fillForm(['grant' => 'g-1']);
+        $box = $this->box($list);
+        $list->fillForm(['grant' => 'g-2']);
+        $this->treasuryNowSays($this->received('g-1', received: 0), $this->received('g-2', received: 100_000));
+
+        $list->fillForm(['grant' => 'g-1'])->set($box, false)->callMountedAction()->assertNotified(self::RECEIVES_LESS);
+
+        $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
     }
 
     public function test_one_withdrawn_while_its_dialog_was_open_is_not_shown_again_unawares(): void
@@ -491,6 +559,30 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame(1_250, GrantModel::query()->sole()->returned_cents);
+    }
+
+    /**
+     * The box that says whether what was received is written here, as the page has it now
+     *
+     * @param  Testable<ListGrants>  $list
+     */
+    private function box(Testable $list): string
+    {
+        $this->assertSame(1, preg_match('/mountedActions\.0\.data\.received_by_hand\w*/', $list->getMountedActionModalHtml(), $found));
+
+        return $found[0];
+    }
+
+    /** The name of a field of the dialog that is of one grant alone */
+    private function of(string $field, string $grant): string
+    {
+        return $field.'_'.hash('xxh128', $grant);
+    }
+
+    private function treasuryNowSays(ReceivedGrantDTO ...$grants): void
+    {
+        $this->treasury->grants = array_values($grants);
+        $this->app->forgetScopedInstances();
     }
 
     /**

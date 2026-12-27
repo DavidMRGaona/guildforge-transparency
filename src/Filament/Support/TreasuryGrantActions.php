@@ -14,6 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -40,6 +41,9 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
  */
 final class TreasuryGrantActions
 {
+    /** Where the dialog that links one keeps the grant chosen: while the server answers it, nothing is decided */
+    private const string CHOICE = 'mountedActions.0.data.grant';
+
     public static function add(): Action
     {
         return Action::make('addFromTreasury')
@@ -97,31 +101,40 @@ final class TreasuryGrantActions
             ->modalHeading(self::text('link.label'))
             ->modalDescription(static fn (GrantModel $record): string => self::text('link.description', ['purpose' => $record->purpose]))
             ->modalSubmitActionLabel(self::text('link.submit'))
+            ->modalSubmitAction(static fn (Action $action): Action => $action
+                ->livewireTarget('callMountedAction, '.self::CHOICE)
+                ->extraAttributes(['wire:loading.attr' => 'disabled']))
             ->schema([
                 self::choice()
-                    ->afterStateUpdated(static function (Set $set, ?string $state, GrantModel $record): void {
-                        self::fillReceived($set, self::offered($state), $record);
+                    ->afterStateUpdated(static function (Set $set, Get $get, ?string $state, GrantModel $record): void {
+                        $grant = self::offered($state);
+                        self::fillReceived($set, $grant, $record, $state);
                         $set('received_here', $record->received_cents);
-                        $set('received_treasury', self::offered($state)?->receivedCents);
+                        $seen = self::ofGrant('received_treasury', $state);
+                        // Chosen before in this dialog, it may say less than what was seen then
+                        $set($seen, is_int($get($seen)) ? max($get($seen), (int) $grant?->receivedCents) : $grant?->receivedCents);
                     }),
                 self::amounts(),
-                ...self::receivedFields(
-                    // The dialog is drawn again with what the treasury says by now. Only a higher figure counts as
-                    // seen: a click on the button may have come before a lower one was drawn
-                    static function (Set $set, Get $get): void {
-                        $seen = $get('received_treasury');
+                Group::make(static fn (Get $get): array => [
+                    ...self::receivedFields(
+                        // The dialog is drawn again with what the treasury says by now. Only a higher figure counts as
+                        // seen: a click on the button may have come before a lower one was drawn
+                        static function (Set $set, Get $get): void {
+                            $seen = self::ofGrant('received_treasury', $get('grant'));
 
-                        if (is_int($seen)) {
-                            $set('received_treasury', max($seen, (int) self::offered($get('grant'))?->receivedCents));
-                        }
-                    },
-                ),
+                            if (is_int($get($seen))) {
+                                $set($seen, max($get($seen), (int) self::offered($get('grant'))?->receivedCents));
+                            }
+                        },
+                        $get('grant'),
+                    ),
+                    Hidden::make(self::ofGrant('received_treasury', $get('grant'))),
+                ])->key('received'),
                 Hidden::make('received_here'),
-                Hidden::make('received_treasury'),
             ])
             ->action(static function (GrantModel $record, array $data, Action $action): void {
                 self::run($action, static function (FollowedGrantsInterface $grants) use ($record, $data): void {
-                    $grants->link($record->id, (string) $data['grant'], new ReceivedSeenDTO($data['received_here'] ?? null, $data['received_treasury'] ?? null), self::receivedByHand($data));
+                    $grants->link($record->id, (string) $data['grant'], new ReceivedSeenDTO($data['received_here'] ?? null, $data[self::ofGrant('received_treasury', $data['grant'])] ?? null), self::receivedByHand($data, $data['grant']));
                 });
                 Notification::make()->success()->title(self::text('link.done'))->send();
             });
@@ -232,33 +245,37 @@ final class TreasuryGrantActions
      * used, and the portal would say that a grant was not received
      *
      * @param  Closure|null  $onByHand  what else to do when the box is ticked or unticked
+     * @param  mixed  $chosen  the grant the fields are of alone, when what is written of one says nothing of another
      * @return list<Component>
      */
-    private static function receivedFields(?Closure $onByHand = null): array
+    private static function receivedFields(?Closure $onByHand = null, mixed $chosen = null): array
     {
+        $byHand = self::ofGrant('received_by_hand', $chosen);
+
         return [
             Callout::make(self::text('received.heading'))
                 ->description(static fn (Get $get, ?GrantModel $record): ?string => self::receivedDoubt(self::offered($get('grant')), $record))
                 ->warning()
                 ->visible(static fn (Get $get, ?GrantModel $record): bool => self::receivedDoubt(self::offered($get('grant')), $record) !== null),
-            GrantResource::receivedByHandField()
+            GrantResource::receivedByHandField($byHand)
                 ->afterStateUpdated($onByHand)
+                ->extraInputAttributes($chosen === null ? [] : ['wire:loading.attr' => 'disabled', 'wire:target' => self::CHOICE])
                 ->visible(static fn (Get $get): bool => self::offered($get('grant')) instanceof ReceivedGrantDTO),
-            GrantResource::receivedField()
+            GrantResource::receivedField(self::ofGrant('received_cents', $chosen))
                 ->helperText((string) __('transparency::messages.grants.helpers.received_by_hand'))
                 ->rules([static fn (Get $get): Closure => GrantResource::notAboveAwarded(self::offered($get('grant'))?->awardedCents)])
-                ->visible(static fn (Get $get): bool => $get('received_by_hand') === true && self::offered($get('grant')) instanceof ReceivedGrantDTO),
+                ->visible(static fn (Get $get): bool => $get($byHand) === true && self::offered($get('grant')) instanceof ReceivedGrantDTO),
         ];
     }
 
     /**
      * What somebody wrote is kept unless they say otherwise when the treasury says less
      */
-    private static function fillReceived(Set $set, ?ReceivedGrantDTO $grant, ?GrantModel $record = null): void
+    private static function fillReceived(Set $set, ?ReceivedGrantDTO $grant, ?GrantModel $record = null, ?string $chosen = null): void
     {
         $keeps = $grant instanceof ReceivedGrantDTO && self::saysLess($grant, $record);
-        $set('received_by_hand', $keeps);
-        $set('received_cents', $keeps ? Euros::ofCents((int) $record?->received_cents)->toFormText() : null);
+        $set(self::ofGrant('received_by_hand', $chosen), $keeps);
+        $set(self::ofGrant('received_cents', $chosen), $keeps ? Euros::ofCents((int) $record?->received_cents)->toFormText() : null);
     }
 
     private static function receivedDoubt(?ReceivedGrantDTO $grant, ?GrantModel $record): ?string
@@ -282,9 +299,18 @@ final class TreasuryGrantActions
     /**
      * @param  array<string, mixed>  $data
      */
-    private static function receivedByHand(array $data): ?ReceivedByHandDTO
+    private static function receivedByHand(array $data, mixed $chosen = null): ?ReceivedByHandDTO
     {
-        return ($data['received_by_hand'] ?? false) === true ? new ReceivedByHandDTO($data['received_cents'] ?? null) : null;
+        return ($data[self::ofGrant('received_by_hand', $chosen)] ?? false) === true ? new ReceivedByHandDTO($data[self::ofGrant('received_cents', $chosen)] ?? null) : null;
+    }
+
+    /**
+     * The name of a field that is of one grant alone. What is done with the one on the page before the one
+     * just chosen is drawn stays with the one it was drawn for, whenever it gets here.
+     */
+    private static function ofGrant(string $field, mixed $chosen): string
+    {
+        return is_string($chosen) ? $field.'_'.hash('xxh128', $chosen) : $field;
     }
 
     /**
