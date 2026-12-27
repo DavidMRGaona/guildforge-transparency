@@ -23,7 +23,12 @@ function fileLabel(): string {
 </script>
 
 <template>
-    <li class="px-4 py-3 sm:px-6" data-testid="transparency-document">
+    <!-- The site's search links to each one by its id (DocumentSearchSource on the server) -->
+    <li
+        :id="`transparency-document-${document.id}`"
+        class="scroll-mt-24 px-4 py-3 sm:px-6"
+        data-testid="transparency-document"
+    >
         <a
             :href="document.url"
             class="break-words rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"

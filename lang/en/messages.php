@@ -127,6 +127,13 @@ return [
             'singular' => 'transparency document',
             'plural' => 'transparency documents',
         ],
+        // In the site's search
+        'search' => [
+            'label' => 'Documents',
+            'item' => 'Document',
+            'of_year' => ':type of :year.',
+            'of_fiscal_year' => ':type of fiscal year :year.',
+        ],
         'types' => [
             'minutes' => 'Meeting minutes',
             'notices' => 'Notice of meeting',
