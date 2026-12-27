@@ -228,8 +228,8 @@ final class TreasuryGrantActions
     }
 
     /**
-     * What was received, when the treasury may not know it: it counts nothing that came in before it was
-     * used, and the portal would say that a grant was not received
+     * What was received, when the treasury may not know it: it counts what came in before it was used only
+     * if somebody said it there, and the portal would say that a grant was not received
      *
      * @param  Closure|null  $onByHand  what else to do when the box is ticked or unticked
      * @return list<Component>

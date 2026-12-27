@@ -381,7 +381,7 @@ return [
             'amount' => 'In euros, with a comma or a point for the cents and no thousands separator: 1234.56.',
             'received' => 'Optional. Leave it empty if it has not been received yet or is unknown. It cannot exceed the amount awarded.',
             'returned' => 'Optional. What had to be given back, if something was left over or not justified.',
-            'received_of_the_treasury' => 'It comes from the treasury. To write it here, tick "Write the amount received by hand".',
+            'received_of_the_treasury' => 'It comes from the treasury. If something is missing, it is best to complete it there. If that is not possible, tick "Write the amount received by hand".',
             'received_by_hand' => 'Everything received so far, up to the amount awarded. If you leave it empty, the portal says nothing of it.',
             'by_hand' => 'The treasury stops changing it, so you will have to correct it if more comes in. The amounts awarded and returned are still the treasury\'s.',
             'of_the_treasury' => 'It is the treasury\'s. To write it here, choose "Keep by hand" in the list.',
@@ -440,9 +440,9 @@ return [
             ],
             'received' => [
                 'heading' => 'Check the amount received',
-                'none' => 'The treasury says that nothing was received. It does not know what came in before it was used. If something did, tick "Write the amount received by hand".',
+                'none' => 'The treasury says that nothing was received. If something was, it is best to enter it there as received of this grant, and the portal will take it by itself. What came in before the treasury was used is written in the grant there, in "Received before". If that is not possible, tick "Write the amount received by hand".',
                 'given_back' => 'When you save, the amount received will be what the treasury says, even if it is 0 €. Here it says now: :written.',
-                'less' => 'It says :written here and the treasury says :received. It may not know what came in before it was used. What it says here stays, unless you untick "Write the amount received by hand".',
+                'less' => 'It says :written here and the treasury says :received. What came in before the treasury was used may be missing there. It is best to write it first in the grant of the treasury, in "Received before", and link it afterwards. If you link it now, what it says here stays, unless you untick "Write the amount received by hand".',
             ],
             'choice' => [
                 'label' => 'Grant of the treasury',
