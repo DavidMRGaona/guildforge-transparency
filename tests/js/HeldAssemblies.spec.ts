@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { buttonClasses } from '@/utils/buttonClasses';
 import HeldAssemblies from '../../resources/js/components/HeldAssemblies.vue';
 import type {
@@ -253,5 +253,67 @@ describe('HeldAssemblies', () => {
 
         expect(wrapper.findAll('dt').map((term) => term.text())).toEqual(['Fecha y hora', 'Lugar']);
         expect(wrapper.html()).not.toContain('meet.example.org');
+    });
+
+    describe('opened at one of its assemblies', () => {
+        const scrolled: string[] = [];
+        const earlier: Held['earlier'] = [
+            { year: 2026, assemblies: [assembly('b')] },
+            { year: 2025, assemblies: [assembly('c'), assembly('d')] },
+        ];
+
+        function mountAt(hash: string): VueWrapper {
+            window.location.hash = hash;
+            Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+                scrolled.push(this.id);
+            });
+
+            return mount(HeldAssemblies, {
+                props: { held: { latest: assembly('a'), earlier } },
+                attachTo: document.body,
+            });
+        }
+
+        function unfolded(wrapper: VueWrapper): (string | undefined)[] {
+            return wrapper
+                .findAll<HTMLDetailsElement>('details')
+                .filter((year) => year.element.open)
+                .map((year) => year.attributes('data-year'));
+        }
+
+        afterEach(() => {
+            scrolled.length = 0;
+            window.location.hash = '';
+        });
+
+        it('unfolds the year of an earlier one and goes to it', async () => {
+            const wrapper = mountAt('#transparency-assembly-d');
+            await flushPromises();
+
+            expect(unfolded(wrapper)).toEqual(['2025']);
+            expect(scrolled).toEqual(['transparency-assembly-d']);
+        });
+
+        it('leaves every year folded for the latest one or anything else', async () => {
+            const latest = mountAt('#transparency-assembly-a');
+            await flushPromises();
+            expect(unfolded(latest)).toEqual([]);
+
+            const other = mountAt('#transparency-board-title');
+            await flushPromises();
+            expect(unfolded(other)).toEqual([]);
+            expect(scrolled).toEqual([]);
+        });
+
+        it('follows an address that changes with the page open', async () => {
+            const wrapper = mountAt('');
+            await flushPromises();
+            expect(unfolded(wrapper)).toEqual([]);
+
+            window.location.hash = '#transparency-assembly-b';
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
+            await flushPromises();
+            expect(unfolded(wrapper)).toEqual(['2026']);
+        });
     });
 });

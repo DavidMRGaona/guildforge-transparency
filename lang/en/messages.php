@@ -528,6 +528,17 @@ return [
         'notice_option' => ':title (:date)',
         'notice_option_draft' => ':title (:date, draft)',
         'online' => 'Online',
+        // In the site's search; the keywords are other words people look for them with
+        'search' => [
+            'label' => 'Assemblies',
+            'item' => 'Assembly',
+            // What a result reads under its title
+            'called' => 'Call of the next assembly.',
+            'held' => 'Assembly held.',
+            'agenda' => 'Agenda: :items.',
+            'keywords_called' => 'Assembly :year, next assembly, call, agenda, general meeting of members',
+            'keywords_held' => 'Assembly :year, assembly held, agenda, general meeting of members',
+        ],
         'filters' => [
             'when' => 'Date',
             'upcoming' => 'To be held',

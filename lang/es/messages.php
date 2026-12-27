@@ -528,6 +528,17 @@ return [
         'notice_option' => ':title (:date)',
         'notice_option_draft' => ':title (:date, borrador)',
         'online' => 'En línea',
+        // In the site's search; the keywords are other words people look for them with
+        'search' => [
+            'label' => 'Asambleas',
+            'item' => 'Asamblea',
+            // What a result reads under its title
+            'called' => 'Convocatoria de la próxima asamblea.',
+            'held' => 'Asamblea celebrada.',
+            'agenda' => 'Orden del día: :items.',
+            'keywords_called' => 'Asamblea :year, próxima asamblea, convocatoria, orden del día, junta general de socios',
+            'keywords_held' => 'Asamblea :year, asamblea celebrada, orden del día, junta general de socios',
+        ],
         'filters' => [
             'when' => 'Fecha',
             'upcoming' => 'Por celebrar',

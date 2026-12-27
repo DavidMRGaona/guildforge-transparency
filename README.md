@@ -160,6 +160,16 @@ Los artículos de los estatutos y de las normas de régimen interno se pueden bu
 - El bloque **Normas de la asociación** del portal y las páginas de estatutos y normas tienen un buscador (`/transparencia/normas/buscar`, 30 búsquedas por minuto y 300 por hora por cuenta y, sin iniciar sesión, 10 por minuto y 100 por hora por dirección IP). Cada resultado abre la página en el artículo con las palabras buscadas resaltadas.
 - El índice se actualiza solo con cada cambio de una versión (proponerla, retirarla, ponerla en vigor, derogarla, editarla o borrarla), se rehace al guardar un cambio en quién lee las normas (si no se puede, se pide de nuevo por la cola) y se reconstruye al habilitar o actualizar el módulo.
 
+## Asambleas en el buscador de la web
+
+Las asambleas que enseña el portal salen en `/buscar`, en la pestaña **Asambleas**: la próxima (o las próximas, si ese día hay más de una) y las celebradas, con la etiqueta **Celebrada**. Nunca una desconvocada ni una pasada que nadie ha marcado como celebrada.
+
+- **Quién las encuentra** se decide en cada búsqueda con quien busca, por la misma regla que la página. Cada bloque sigue su ajuste, **Próxima asamblea** y **Asambleas celebradas** por separado: en **Solo socios** las encuentran los socios y en **Oculto**, nadie. Una asamblea que deja de enseñarse deja de salir al momento, aunque el índice todavía la guarde.
+- Se guardan el tipo con su fecha, el lugar y el orden del día. El enlace para asistir en línea no se guarda nunca: si no hay lugar, el resultado dice **En línea**.
+- Cada resultado abre el portal en su asamblea. Si es de un año anterior, el portal despliega ese año.
+- Pesan menos las celebradas que lo que no ha pasado, como todo en el buscador de la plataforma.
+- El índice de las asambleas se rehace con cada cambio de una de ellas y al cambiar quién lee uno de los dos bloques. Cuando pasa la próxima, la siguiente se recoge en la sincronización de cada noche.
+
 ## Asambleas
 
 En *Asociación → Transparencia → Asambleas* se apuntan las asambleas generales: tipo (ordinaria o extraordinaria), fecha y hora, segunda convocatoria (opcional), lugar o enlace para asistir en línea (al menos uno de los dos, y el enlace solo `https://`), orden del día (hasta 30 puntos de texto sin formato), la convocatoria (un documento de tipo convocatoria del archivo, opcional) y el estado: convocada, celebrada o desconvocada.

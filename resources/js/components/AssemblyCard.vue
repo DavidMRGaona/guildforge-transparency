@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { buttonClasses } from '@/utils/buttonClasses';
 import { formatAssemblyDate, formatSecondCall } from '../utils/assemblyDate';
+import { assemblyAnchor } from '../utils/assemblyAnchor';
 import { formatCalendarDay } from '../utils/calendarDay';
 import type { AssemblyBasics } from '../types/transparency';
 
@@ -28,7 +29,7 @@ const props = withDefaults(
 
 const { t, locale } = useI18n();
 
-const titleId = computed(() => `transparency-assembly-${props.assembly.id}`);
+const titleId = computed(() => assemblyAnchor(props.assembly.id));
 const whenId = computed(() => `${titleId.value}-when`);
 const titleTag = computed(() => `h${props.level}`);
 const partTag = computed(() => `h${props.level + 1}`);
@@ -48,7 +49,7 @@ const noticeClasses = buttonClasses({ variant: 'outline', block: true });
         <component
             :is="titleTag"
             :id="titleId"
-            class="min-w-0 break-words text-lg font-medium text-base-primary"
+            class="min-w-0 scroll-mt-24 break-words text-lg font-medium text-base-primary"
         >
             {{ assembly.title }}
         </component>

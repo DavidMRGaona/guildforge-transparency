@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import FoldMark from './FoldMark.vue';
 import HeldAssembly from './HeldAssembly.vue';
 import PortalSection from './PortalSection.vue';
+import { assemblyAnchor } from '../utils/assemblyAnchor';
 import type { HeldAssemblies } from '../types/transparency';
 
 /**
@@ -10,12 +12,39 @@ import type { HeldAssemblies } from '../types/transparency';
  * (the server groups and sorts them). Each year is the browser's own disclosure (`details`), so it
  * opens with the keyboard, is announced as folded or not and is found by the page's search.
  */
-defineProps<{
+const props = defineProps<{
     held: HeldAssemblies;
     updatedOn?: string;
 }>();
 
 const { t } = useI18n();
+const list = ref<HTMLElement | null>(null);
+
+/**
+ * An address may name an earlier assembly (the site's search links to each one), and nothing can
+ * scroll to what is folded: its year is opened first.
+ */
+async function openNamedYear(): Promise<void> {
+    const anchor = window.location.hash.slice(1);
+    const year = props.held.earlier.find((group) =>
+        group.assemblies.some((assembly) => assemblyAnchor(assembly.id) === anchor)
+    )?.year;
+    const folded = list.value?.querySelector<HTMLDetailsElement>(`details[data-year="${year}"]`);
+
+    if (year === undefined || !folded) {
+        return;
+    }
+
+    folded.open = true;
+    await nextTick();
+    document.getElementById(anchor)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
+onMounted(() => {
+    void openNamedYear();
+    window.addEventListener('hashchange', openNamedYear);
+});
+onBeforeUnmount(() => window.removeEventListener('hashchange', openNamedYear));
 </script>
 
 <template>
@@ -38,11 +67,13 @@ const { t } = useI18n();
             </h3>
 
             <div
+                ref="list"
                 class="mt-3 divide-y divide-[var(--color-border)] rounded-md border border-default"
             >
                 <details
                     v-for="group in held.earlier"
                     :key="group.year"
+                    :data-year="group.year"
                     class="group"
                     data-testid="transparency-held-year"
                 >
