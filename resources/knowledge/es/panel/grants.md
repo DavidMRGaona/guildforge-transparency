@@ -5,7 +5,7 @@ summary: Registra las ayudas que recibe la asociación, con lo concedido, lo cob
 category: association
 audience: panel
 order: 170
-keywords: [subvención, subvenciones, ayuda, ayudas, ayuda pública, ayuntamiento, diputación, ministerio, importe, concedido, cobrado, devuelto, reintegro, resolución, dinero público, programa, año, total, tesorería, añadir desde la tesorería, enlazar, actualizar importes, llevar a mano, cobrado a mano]
+keywords: [subvención, subvenciones, ayuda, ayudas, ayuda pública, ayuntamiento, diputación, ministerio, importe, concedido, cobrado, devuelto, reintegro, resolución, dinero público, programa, año, total, tesorería, añadir desde la tesorería, enlazar, actualizar importes, llevar a mano, cobrado a mano, cobrado antes]
 related: [transparency.panel.documents, transparency.panel.overview]
 conditions:
   permissions:
@@ -39,7 +39,7 @@ Si la web tiene la tesorería, no hace falta escribirlas dos veces. Puedes traer
 1. Pulsa **Añadir desde la tesorería**.
 2. Elige la subvención. Si sale **Puede que ya esté en el portal**, mira si es la misma que nombra. Si lo es, cierra la ventana y enlázala, como se explica abajo.
 3. Revisa el organismo, la finalidad y el año. Se escribieron para las cuentas y pueden nombrar a personas.
-4. Si sale **Revisa lo cobrado**, decide qué se enseña.
+4. Si sale **Revisa lo cobrado**, mira si falta dinero en la tesorería, como se explica abajo.
 5. Si el bloque es **Público**, marca la casilla.
 6. Pulsa **Añadir al portal**.
 
@@ -50,11 +50,20 @@ Si la web tiene la tesorería, no hace falta escribirlas dos veces. Puedes traer
 - **Los importes** se ponen al día cada hora. Si tienes prisa, pulsa **Actualizar importes**. Lo cobrado no, si está marcada **Escribir lo cobrado a mano**.
 - **Los textos y el año** no cambian aunque se corrijan en la tesorería. Edítalos aquí.
 
-### Lo cobrado, a mano
+### Si en la tesorería falta dinero cobrado
 
-La tesorería no sabe lo que se cobró antes de empezar a usarla, y el portal diría que no se ha cobrado. Si es el caso, marca **Escribir lo cobrado a mano**, al traerla, al enlazarla o al editarla, y pon todo lo cobrado hasta hoy. Si dejas el importe vacío, el portal no dice nada de lo cobrado.
+La tesorería solo cuenta lo que alguien ha apuntado en ella. Si la subvención ya estaba en marcha al empezar a usarla, puede faltar dinero, y el portal diría que se ha cobrado menos, o nada.
 
-Desde entonces lo cobrado no cambia solo: corrígelo tú si llega más dinero. Lo concedido y lo devuelto siguen a la tesorería. Si quitas la marca y guardas, lo cobrado vuelve a ser lo que diga la tesorería, aunque sea 0 €.
+**Lo mejor es completarlo en la tesorería.** Quien la lleva puede hacerlo en la ficha de la subvención, en **Antes de empezar a usar la tesorería**:
+
+- **Cobrado antes**: lo que llegó antes del primer ejercicio.
+- **Pendientes de la apertura**: si al abrir la tesorería se dejó el cobro como pendiente, hay que elegirlo aquí. Lo que llegue por él contará solo.
+
+El portal lo pone al día solo, como los demás importes.
+
+**Si no se puede**, marca **Escribir lo cobrado a mano**, al traerla, al enlazarla o al editarla, y pon todo lo cobrado hasta hoy. Si dejas el importe vacío, el portal no dice nada de lo cobrado.
+
+Desde entonces lo cobrado no cambia solo: corrígelo tú si llega más dinero. Lo concedido y lo devuelto siguen a la tesorería. Si más adelante lo completan allí, quita la marca y guarda. Lo cobrado vuelve a ser lo que diga la tesorería, aunque sea 0 €.
 
 ### Si la tesorería deja de responder
 
