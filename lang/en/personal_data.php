@@ -77,7 +77,8 @@ return [
             'next_sweep' => 'This name will be erased in the next daily run.',
             'no_end' => 'This name is waiting to be erased: the period counts from the end date, which is missing.',
             'unknown' => 'This name will be erased once the period in "Former members kept" is over.',
-            'off' => 'This name is kept without an end date while "Former members kept" is switched off on the Privacy page. If it is switched on again, it will be erased once the period is over.',
+            'off' => 'This name is kept without an end date while the period "Former members kept" is switched off on the Privacy page. If it is switched on again, the name will be erased once the period is over, counted from the end date of the position. If it is already over, in the next daily run.',
+            'off_no_end' => 'This name is kept without an end date while the period "Former members kept" is switched off on the Privacy page. If it is switched on again, the period will count from the end date, which is missing.',
             'decides' => 'This date decides when the name is erased. You can correct it until then. Once erased, the name cannot be recovered.',
         ],
         'erase_now' => [

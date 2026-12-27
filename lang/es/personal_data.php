@@ -77,7 +77,8 @@ return [
             'next_sweep' => 'Este nombre se borrará en la próxima pasada diaria.',
             'no_end' => 'Este nombre está pendiente de borrarse: el plazo cuenta desde la fecha de fin, que falta.',
             'unknown' => 'Este nombre se borrará cuando se cumpla el plazo de "Conservación de exsocios".',
-            'off' => 'Este nombre se conserva sin fecha de fin mientras "Conservación de exsocios" esté desactivado en la página Privacidad. Si se vuelve a activar, se borrará cuando se cumpla el plazo.',
+            'off' => 'Este nombre se conserva sin fecha de fin mientras el plazo "Conservación de exsocios" esté desactivado en la página Privacidad. Si se vuelve a activar, se borrará cuando se cumpla el plazo, contado desde la fecha de fin del cargo. Si ya se ha cumplido, en la siguiente pasada diaria.',
+            'off_no_end' => 'Este nombre se conserva sin fecha de fin mientras el plazo "Conservación de exsocios" esté desactivado en la página Privacidad. Si se vuelve a activar, el plazo contará desde la fecha de fin, que falta.',
             'decides' => 'Esta fecha decide cuándo se borra el nombre. Puedes corregirla hasta entonces. Una vez borrado, el nombre no se puede recuperar.',
         ],
         'erase_now' => [

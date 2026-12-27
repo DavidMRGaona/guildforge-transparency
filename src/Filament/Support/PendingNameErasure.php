@@ -7,6 +7,7 @@ namespace Modules\Transparency\Filament\Support;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
 use App\Domain\Privacy\ValueObjects\RetentionPeriod;
+use Closure;
 use DateTimeImmutable;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Database\Eloquent\Model;
@@ -37,14 +38,25 @@ final class PendingNameErasure
         return self::isStoredFor($record) && blank($get('user_id')) && ! (bool) $get(self::SOMEBODY_ELSES);
     }
 
-    /** What the list says under the name; one linked again to an account follows that account */
-    public static function columnNote(BoardMemberModel $record): ?string
+    /**
+     * What the list says under each name; one linked again to an account follows that account. For one
+     * drawing of the table: the period is read once, and only if some name waits.
+     *
+     * @return Closure(BoardMemberModel): ?string
+     */
+    public static function columnNotes(): Closure
     {
-        if (! self::isStoredFor($record) || $record->user_id !== null) {
-            return null;
-        }
+        $periodOff = null;
 
-        return __('transparency::personal_data.board.pending.'.(self::isPeriodOff() ? 'column_off' : 'column'));
+        return static function (BoardMemberModel $record) use (&$periodOff): ?string {
+            if (! self::isStoredFor($record) || $record->user_id !== null) {
+                return null;
+            }
+
+            $periodOff ??= self::isPeriodOff();
+
+            return __('transparency::personal_data.board.pending.'.($periodOff ? 'column_off' : 'column'));
+        };
     }
 
     /** Switched off on purpose, so no name goes whatever its dates. False when it cannot be read */
@@ -59,11 +71,11 @@ final class PendingNameErasure
 
     public static function explanation(mixed $endsOn): string
     {
-        if (self::isPeriodOff()) {
-            return __('transparency::personal_data.board.pending.off');
-        }
-
         $day = self::day($endsOn);
+
+        if (self::isPeriodOff()) {
+            return __('transparency::personal_data.board.pending.'.($day instanceof DateTimeImmutable ? 'off' : 'off_no_end'));
+        }
 
         if (! $day instanceof DateTimeImmutable) {
             return __('transparency::personal_data.board.pending.no_end');

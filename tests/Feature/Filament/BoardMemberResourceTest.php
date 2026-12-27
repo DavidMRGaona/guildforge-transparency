@@ -355,18 +355,32 @@ final class BoardMemberResourceTest extends ModuleTestCase
     {
         $entry = $this->pendingName(['ends_on' => '2010-01-31', 'starts_on' => '2009-01-01']);
         $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::FormerMembers));
-        $said = 'Este nombre se conserva sin fecha de fin mientras "Conservación de exsocios" esté desactivado en la página Privacidad. Si se vuelve a activar, se borrará cuando se cumpla el plazo.';
+        $kept = 'Este nombre se conserva sin fecha de fin mientras el plazo "Conservación de exsocios" esté desactivado en la página Privacidad.';
 
         Livewire::test(EditBoardMember::class, ['record' => $entry->getKey()])
-            ->assertSee($said)
+            ->assertSee($kept.' Si se vuelve a activar, se borrará cuando se cumpla el plazo, contado desde la fecha de fin del cargo. Si ya se ha cumplido, en la siguiente pasada diaria.')
             ->assertFormFieldHidden('erase_name_now')
+            // With no end date the period would not even start, so nothing is promised
             ->fillForm(['ends_on' => null])
-            ->assertSee($said)
+            ->assertSee($kept.' Si se vuelve a activar, el plazo contará desde la fecha de fin, que falta.')
+            ->assertDontSee('se borrará cuando')
             ->assertDontSee('Esta fecha decide cuándo se borra el nombre.')
             ->call('save')
             ->assertHasNoFormErrors();
 
         Livewire::test(ListBoardMembers::class)->assertSee('Se conserva sin fecha de fin')->assertDontSee('Pendiente de borrarse');
+    }
+
+    public function test_the_list_reads_the_period_once_however_many_names_wait(): void
+    {
+        $this->pendingName();
+        $this->pendingName();
+        $this->pendingName();
+        $policy = $this->createMock(RetentionPolicyInterface::class);
+        $policy->expects($this->once())->method('period')->willReturn(null);
+        $this->app->instance(RetentionPolicyInterface::class, $policy);
+
+        Livewire::test(ListBoardMembers::class)->assertSeeInOrder(array_fill(0, 3, 'Se conserva sin fecha de fin'));
     }
 
     /**

@@ -211,7 +211,7 @@ final class BoardMemberResource extends BaseResource
                 TextColumn::make('display_name')
                     ->label(self::text('columns.display_name'))
                     ->placeholder(__('transparency::personal_data.board.erased_name'))
-                    ->description(PendingNameErasure::columnNote(...))
+                    ->description(PendingNameErasure::columnNotes())
                     ->searchable()
                     ->wrap(),
 
