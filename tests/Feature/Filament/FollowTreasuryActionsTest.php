@@ -200,7 +200,8 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
             ->assertSchemaStateSet(['received_by_hand' => false])
             ->fillForm(['grant' => 'g-1'])
             ->assertSchemaStateSet(['received_by_hand' => true, 'received_cents' => '900,00'])
-            ->assertMountedActionModalSee(['Revisa lo cobrado', '900,00', 'en "Cobrado antes"'])
+            ->assertMountedActionModalSee(['Revisa lo cobrado', '900,00'])
+            ->assertMountedActionModalSee('en "Cobrado antes"')
             ->callMountedAction()
             ->assertHasNoFormErrors();
         $this->assertSame([true, 300_000, 90_000], [$kept->refresh()->received_by_hand, $kept->awarded_cents, $kept->received_cents]);
