@@ -106,8 +106,15 @@ final class TreasuryGrantActions
                     }),
                 self::amounts(),
                 ...self::receivedFields(
-                    // The dialog is drawn again with what the treasury says by now, so that is what was seen
-                    static fn (Set $set, Get $get): mixed => $set('received_treasury', self::offered($get('grant'))?->receivedCents),
+                    // The dialog is drawn again with what the treasury says by now. Only a higher figure counts as
+                    // seen: a click on the button may have come before a lower one was drawn
+                    static function (Set $set, Get $get): void {
+                        $seen = $get('received_treasury');
+
+                        if (is_int($seen)) {
+                            $set('received_treasury', max($seen, (int) self::offered($get('grant'))?->receivedCents));
+                        }
+                    },
                 ),
                 Hidden::make('received_here'),
                 Hidden::make('received_treasury'),

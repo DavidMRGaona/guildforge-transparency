@@ -346,9 +346,12 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
     }
 
-    /** The dialog is drawn again when the box is unticked, with what the treasury says by then */
+    /**
+     * The dialog is drawn again when the box is unticked, with what the treasury says by then. A click on
+     * the button waits for that answer, so a lower figure may have been saved without anybody seeing it
+     */
     #[DataProvider('figuresWhileTheDialogIsOpen')]
-    public function test_what_was_seen_is_what_the_dialog_last_showed(int $onChoosing, int $onUnticking, int $onSaving, bool $linked): void
+    public function test_a_treasury_that_goes_down_while_the_dialog_is_open_is_refused(int $onChoosing, int $onUnticking, int $onSaving, bool $linked): void
     {
         $says = function (int $cents): void {
             $this->treasury->grants = [$this->received('g-1', received: $cents)];
@@ -378,9 +381,27 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
     {
         return [
             'it goes up before saving' => [50_000, 50_000, 60_000, true],
-            'it goes down and is seen' => [50_000, 40_000, 40_000, true],
+            'it goes down before the dialog is drawn again' => [50_000, 0, 0, false],
+            'it goes down and up again, not as far' => [50_000, 40_000, 45_000, false],
+            'it goes down and up again' => [50_000, 40_000, 50_000, true],
             'it goes up, is seen, and goes down' => [50_000, 60_000, 55_000, false],
         ];
+    }
+
+    /** Refused, it may be linked with the lower figure once the dialog is opened again and shows it */
+    public function test_a_lower_figure_is_accepted_when_the_dialog_is_opened_again(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 40_000)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+
+        $this->list()
+            ->mountAction(TestAction::make('linkToTreasury')->table($manual))
+            ->fillForm(['grant' => 'g-1'])
+            ->fillForm(['received_by_hand' => false])
+            ->callMountedAction()
+            ->assertNotified('La subvención ya sigue a la tesorería');
+
+        $this->assertSame([40_000, true], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
     }
 
     public function test_one_withdrawn_while_its_dialog_was_open_is_not_shown_again_unawares(): void
