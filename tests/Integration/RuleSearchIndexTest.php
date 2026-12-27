@@ -371,12 +371,14 @@ final class RuleSearchIndexTest extends ModuleTestCase
         $indexer = new RecordingSearchIndexer;
         $this->app->instance(SearchIndexerInterface::class, $indexer);
         $settings = app(PortalSettingsInterface::class);
+        // The other blocks have documents of their own, stored again when who sees them changes
+        $ofTheRules = static fn (): array => array_values(array_filter($indexer->calls, static fn (array $call): bool => $call[1] === RuleArticleSearchSource::TYPE));
 
         $settings->save(new PortalSettingsDTO(introduction: 'Hola', public: [PortalBlock::Board]));
-        $this->assertSame([], $indexer->calls);
+        $this->assertSame([], $ofTheRules());
 
         $settings->save(new PortalSettingsDTO(introduction: 'Hola', public: [PortalBlock::Board, PortalBlock::InternalRules]));
-        $this->assertSame([['sync', RuleArticleSearchSource::TYPE, '']], $indexer->calls);
+        $this->assertSame([['sync', RuleArticleSearchSource::TYPE, '']], $ofTheRules());
     }
 
     /**
