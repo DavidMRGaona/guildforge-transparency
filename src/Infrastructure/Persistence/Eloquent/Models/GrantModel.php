@@ -87,15 +87,16 @@ final class GrantModel extends Model
     }
 
     /**
-     * The day its amounts are of, `d/m/Y` in the display zone, when they follow a treasury that has not
-     * answered for a while; none while they are up to date or written here
+     * The day its amounts are of, `Y-m-d` in the display zone, when they follow a treasury that has not
+     * answered for a while; none while they are up to date or written here. Never the day of what was
+     * received when that is written by hand.
      */
     public function amountsAsOf(): ?string
     {
         $read = $this->source_read_at;
 
         return $this->followsTreasury() && $read instanceof Carbon && $read->isBefore(Carbon::now()->subHours(GrantRules::AMOUNTS_STALE_AFTER_HOURS))
-            ? app(TimezoneServiceInterface::class)->toDisplay($read)->format('d/m/Y')
+            ? app(TimezoneServiceInterface::class)->toDisplay($read)->format('Y-m-d')
             : null;
     }
 

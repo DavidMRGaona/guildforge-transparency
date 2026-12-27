@@ -99,6 +99,12 @@ export interface PortalGrant {
     purpose: string;
     awardedCents: number;
     receivedCents: number | null;
+    /** Null when nothing was given back */
+    returnedCents: number | null;
+    /** `YYYY-MM-DD`: the day the amounts are of, when they could not be brought up to date since */
+    amountsAsOf: string | null;
+    /** Whether what was received is not of that day, since somebody wrote it by hand */
+    receivedApart: boolean;
     resolutionUrl: string | null;
 }
 

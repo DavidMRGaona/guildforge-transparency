@@ -411,6 +411,7 @@ return [
                 'follows' => 'Importes de la tesorería',
                 'received_by_hand' => 'Importes de la tesorería, salvo lo cobrado',
                 'as_of' => 'Importes a :day',
+                'as_of_but_received' => 'Importes a :day, salvo lo cobrado',
                 'withdrawn' => 'No sale en el portal: la tesorería ya no la da por concedida',
             ],
             'received' => [
@@ -430,6 +431,7 @@ return [
                 'not_offered' => 'La tesorería ya no da esa subvención por concedida.',
                 'already_followed' => 'Esa subvención de la tesorería ya está en el portal.',
                 'record_changed' => 'Alguien ha cambiado o borrado esta subvención. Recarga la página.',
+                'receives_less' => 'La tesorería dice ahora que se ha cobrado menos. Cierra esta ventana y vuelve a abrirla.',
             ],
         ],
         'validation' => [

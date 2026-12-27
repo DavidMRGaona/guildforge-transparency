@@ -8,6 +8,7 @@ use Modules\Transparency\Application\DTOs\GrantOffersDTO;
 use Modules\Transparency\Application\DTOs\GrantRefreshDTO;
 use Modules\Transparency\Application\DTOs\GrantTextsDTO;
 use Modules\Transparency\Application\DTOs\ReceivedByHandDTO;
+use Modules\Transparency\Application\DTOs\ReceivedSeenDTO;
 use Modules\Transparency\Domain\Exceptions\GrantFollowRefusedException;
 
 /**
@@ -44,12 +45,12 @@ interface FollowedGrantsInterface
      * Makes one written by hand follow one of the treasury: it keeps its words, its year and its
      * resolution, and takes the amounts
      *
-     * @param  int|null  $writtenSeen  what was received of it, in cents, when somebody chose: refused when it says something else now
+     * @param  ReceivedSeenDTO  $seen  refused when something else is written now, or when what is written would be lost to a treasury that says less than was seen
      * @param  ReceivedByHandDTO|null  $received  given, what was received is that and never follows the treasury
      *
      * @throws GrantFollowRefusedException
      */
-    public function link(string $recordId, string $grantId, ?int $writtenSeen, ?ReceivedByHandDTO $received = null): void;
+    public function link(string $recordId, string $grantId, ReceivedSeenDTO $seen, ?ReceivedByHandDTO $received = null): void;
 
     /**
      * Back to being written by hand, as it is, whatever the treasury answers. One out of the portal

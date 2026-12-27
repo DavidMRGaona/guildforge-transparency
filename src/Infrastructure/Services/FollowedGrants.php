@@ -15,6 +15,7 @@ use Modules\Transparency\Application\DTOs\GrantOffersDTO;
 use Modules\Transparency\Application\DTOs\GrantRefreshDTO;
 use Modules\Transparency\Application\DTOs\GrantTextsDTO;
 use Modules\Transparency\Application\DTOs\ReceivedByHandDTO;
+use Modules\Transparency\Application\DTOs\ReceivedSeenDTO;
 use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Domain\Enums\GrantFollowRefusal;
 use Modules\Transparency\Domain\Exceptions\GrantFollowRefusedException;
@@ -74,17 +75,22 @@ final class FollowedGrants implements FollowedGrantsInterface
         ]), $received);
     }
 
-    public function link(string $recordId, string $grantId, ?int $writtenSeen, ?ReceivedByHandDTO $received = null): void
+    public function link(string $recordId, string $grantId, ReceivedSeenDTO $seen, ?ReceivedByHandDTO $received = null): void
     {
         [$module, $offered] = $this->offered($grantId);
 
-        DB::transaction(function () use ($recordId, $module, $offered, $writtenSeen, $received): void {
+        DB::transaction(function () use ($recordId, $module, $offered, $seen, $received): void {
             $record = GrantModel::query()->whereKey($recordId)->whereNull('source_module')->lockForUpdate()->first()
                 ?? throw new GrantFollowRefusedException(GrantFollowRefusal::RecordChanged);
 
             // Written while the dialog was open: nobody chose to lose it
-            if ($record->received_cents !== $writtenSeen) {
+            if ($record->received_cents !== $seen->here) {
                 throw new GrantFollowRefusedException(GrantFollowRefusal::RecordChanged);
+            }
+
+            // Nor to a treasury that says less than when they chose
+            if (! $received instanceof ReceivedByHandDTO && $offered->receivedCents < (int) $record->received_cents && $offered->receivedCents !== $seen->treasury) {
+                throw new GrantFollowRefusedException(GrantFollowRefusal::ReceivesLess);
             }
 
             $this->follow($module, $offered, $record, $received);

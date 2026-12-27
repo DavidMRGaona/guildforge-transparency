@@ -411,6 +411,7 @@ return [
                 'follows' => 'Amounts of the treasury',
                 'received_by_hand' => 'Amounts of the treasury, except the one received',
                 'as_of' => 'Amounts as of :day',
+                'as_of_but_received' => 'Amounts as of :day, except the one received',
                 'withdrawn' => 'Not in the portal: the treasury says it is not awarded any more',
             ],
             'received' => [
@@ -430,6 +431,7 @@ return [
                 'not_offered' => 'The treasury says that grant is not awarded any more.',
                 'already_followed' => 'That grant of the treasury is already in the portal.',
                 'record_changed' => 'Somebody has changed or deleted this grant. Reload the page.',
+                'receives_less' => 'The treasury says now that less was received. Close this window and open it again.',
             ],
         ],
         'validation' => [

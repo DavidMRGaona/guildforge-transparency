@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PortalSection from './PortalSection.vue';
+import { formatCalendarDay } from '../utils/calendarDay';
 import { formatMoney } from '../utils/money';
 import type { PortalGrantYear } from '../types/transparency';
 
@@ -31,6 +32,11 @@ const groups = computed(() =>
             ...grant,
             awarded: money(grant.awardedCents),
             received: grant.receivedCents === null ? null : money(grant.receivedCents),
+            returned: grant.returnedCents === null ? null : money(grant.returnedCents),
+            asOf:
+                grant.amountsAsOf === null
+                    ? null
+                    : formatCalendarDay(grant.amountsAsOf, locale.value),
         })),
     }))
 );
@@ -88,24 +94,51 @@ const groups = computed(() =>
                                 >{{ t('transparency.grants.resolutionLink') }}</a
                             >
                         </div>
-                        <dl class="shrink-0 text-sm sm:text-right">
-                            <div>
-                                <dt class="inline text-base-secondary">
-                                    {{ t('transparency.grants.awarded') }}:
-                                </dt>
-                                <dd class="ml-1 inline font-semibold text-base-primary">
-                                    {{ grant.awarded }}
-                                </dd>
-                            </div>
-                            <div v-if="grant.received !== null">
-                                <dt class="inline text-base-secondary">
-                                    {{ t('transparency.grants.received') }}:
-                                </dt>
-                                <dd class="ml-1 inline font-semibold text-base-primary">
-                                    {{ grant.received }}
-                                </dd>
-                            </div>
-                        </dl>
+                        <div class="shrink-0 text-sm sm:text-right">
+                            <dl>
+                                <div>
+                                    <dt class="inline text-base-secondary">
+                                        {{ t('transparency.grants.awarded') }}:
+                                    </dt>
+                                    <dd class="ml-1 inline font-semibold text-base-primary">
+                                        {{ grant.awarded }}
+                                    </dd>
+                                </div>
+                                <div v-if="grant.received !== null">
+                                    <dt class="inline text-base-secondary">
+                                        {{ t('transparency.grants.received') }}:
+                                    </dt>
+                                    <dd class="ml-1 inline font-semibold text-base-primary">
+                                        {{ grant.received }}
+                                    </dd>
+                                </div>
+                                <div
+                                    v-if="grant.returned !== null"
+                                    data-testid="transparency-grant-returned"
+                                >
+                                    <dt class="inline text-base-secondary">
+                                        {{ t('transparency.grants.returned') }}:
+                                    </dt>
+                                    <dd class="ml-1 inline font-semibold text-base-primary">
+                                        {{ grant.returned }}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <p
+                                v-if="grant.asOf !== null"
+                                class="text-base-muted"
+                                data-testid="transparency-grant-as-of"
+                            >
+                                {{
+                                    t(
+                                        grant.receivedApart
+                                            ? 'transparency.grants.amountsAsOfButReceived'
+                                            : 'transparency.grants.amountsAsOf',
+                                        { date: grant.asOf }
+                                    )
+                                }}
+                            </p>
+                        </div>
                     </li>
                 </ul>
             </div>

@@ -16,6 +16,9 @@ const years: PortalGrantYear[] = [
                 purpose: 'Local de <b>ensayo</b>',
                 awardedCents: 123456,
                 receivedCents: 100000,
+                returnedCents: 2550,
+                amountsAsOf: '2027-04-10',
+                receivedApart: false,
                 resolutionUrl: '/transparencia/documentos/abc',
             },
         ],
@@ -31,6 +34,9 @@ const years: PortalGrantYear[] = [
                 purpose: 'Juventud',
                 awardedCents: 5000,
                 receivedCents: null,
+                returnedCents: null,
+                amountsAsOf: null,
+                receivedApart: false,
                 resolutionUrl: null,
             },
         ],
@@ -66,6 +72,32 @@ describe('GrantsBlock', () => {
             false
         );
         expect(second?.text()).not.toContain('Cobrado');
+    });
+
+    it('tells what was given back and the day of the amounts only when there is one', () => {
+        const wrapper = mount(GrantsBlock, { props: { years } });
+        const rows = wrapper.findAll('[data-testid="transparency-grant"]');
+
+        expect(rows[0]?.get('[data-testid="transparency-grant-returned"]').text()).toMatch(
+            /^Devuelto:\s*25,50\s€$/
+        );
+        expect(rows[0]?.get('[data-testid="transparency-grant-as-of"]').text()).toBe(
+            'Importes a 10 de abril de 2027'
+        );
+        expect(rows[1]?.text()).not.toContain('Devuelto');
+        expect(rows[1]?.text()).not.toContain('Importes a');
+    });
+
+    it('leaves what was received out of the day when somebody wrote it', () => {
+        const apart = years.map((year) => ({
+            ...year,
+            grants: year.grants.map((grant) => ({ ...grant, receivedApart: true })),
+        }));
+        const wrapper = mount(GrantsBlock, { props: { years: apart } });
+
+        expect(wrapper.get('[data-testid="transparency-grant-as-of"]').text()).toBe(
+            'Importes a 10 de abril de 2027, salvo lo cobrado'
+        );
     });
 
     it('links the resolution only when the server sent an address', () => {

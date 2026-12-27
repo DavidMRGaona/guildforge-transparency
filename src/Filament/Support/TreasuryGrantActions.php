@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\Width;
 use Modules\Transparency\Application\DTOs\GrantTextsDTO;
 use Modules\Transparency\Application\DTOs\ReceivedByHandDTO;
+use Modules\Transparency\Application\DTOs\ReceivedSeenDTO;
 use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\PortalAudience;
@@ -100,15 +101,17 @@ final class TreasuryGrantActions
                 self::choice()
                     ->afterStateUpdated(static function (Set $set, ?string $state, GrantModel $record): void {
                         self::fillReceived($set, self::offered($state), $record);
-                        $set('written_seen', $record->received_cents);
+                        $set('received_here', $record->received_cents);
+                        $set('received_treasury', self::offered($state)?->receivedCents);
                     }),
                 self::amounts(),
                 ...self::receivedFields(),
-                Hidden::make('written_seen'),
+                Hidden::make('received_here'),
+                Hidden::make('received_treasury'),
             ])
             ->action(static function (GrantModel $record, array $data, Action $action): void {
                 self::run($action, static function (FollowedGrantsInterface $grants) use ($record, $data): void {
-                    $grants->link($record->id, (string) $data['grant'], $data['written_seen'] ?? null, self::receivedByHand($data));
+                    $grants->link($record->id, (string) $data['grant'], new ReceivedSeenDTO($data['received_here'] ?? null, $data['received_treasury'] ?? null), self::receivedByHand($data));
                 });
                 Notification::make()->success()->title(self::text('link.done'))->send();
             });
@@ -176,7 +179,7 @@ final class TreasuryGrantActions
         return match (true) {
             ! $record->followsTreasury() => null,
             $record->source_withdrawn_at !== null => self::text('standing.withdrawn'),
-            $record->amountsAsOf() !== null => self::text('standing.as_of', ['day' => $record->amountsAsOf()]),
+            $record->amountsAsOf() !== null => self::text($record->received_by_hand ? 'standing.as_of_but_received' : 'standing.as_of', ['day' => implode('/', array_reverse(explode('-', $record->amountsAsOf())))]),
             $record->received_by_hand => self::text('standing.received_by_hand'),
             default => self::text('standing.follows'),
         };

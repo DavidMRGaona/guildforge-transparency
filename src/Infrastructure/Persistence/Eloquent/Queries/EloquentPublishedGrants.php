@@ -31,6 +31,9 @@ final readonly class EloquentPublishedGrants implements PublishedGrantsInterface
             awardedCents: $grant->awarded_cents,
             receivedCents: $grant->received_cents,
             resolutionUrl: null,
+            returnedCents: self::returned($grant),
+            amountsAsOf: $grant->amountsAsOf(),
+            receivedApart: self::receivedApart($grant),
         ));
     }
 
@@ -66,6 +69,16 @@ final readonly class EloquentPublishedGrants implements PublishedGrantsInterface
         return $years;
     }
 
+    private static function receivedApart(GrantModel $grant): bool
+    {
+        return $grant->received_by_hand && $grant->received_cents !== null && $grant->amountsAsOf() !== null;
+    }
+
+    private static function returned(GrantModel $grant): ?int
+    {
+        return $grant->returned_cents > 0 ? $grant->returned_cents : null;
+    }
+
     private function toPortal(GrantModel $grant): PortalGrantDTO
     {
         // A draft resolution is never linked: the download route would answer 404 anyway
@@ -79,6 +92,9 @@ final readonly class EloquentPublishedGrants implements PublishedGrantsInterface
             awardedCents: $grant->awarded_cents,
             receivedCents: $grant->received_cents,
             resolutionUrl: $published ? route('transparency.documents.download', ['document' => $resolution->id], absolute: false) : null,
+            returnedCents: self::returned($grant),
+            amountsAsOf: $grant->amountsAsOf(),
+            receivedApart: self::receivedApart($grant),
             updatedOn: $this->updateDay->of($grant->visible_changed_at, $published ? $resolution->visible_changed_at : null),
         );
     }
