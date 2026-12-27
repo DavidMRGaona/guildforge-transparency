@@ -68,7 +68,7 @@ Si la asamblea tiene segunda convocatoria, el evento empieza en la primera y la 
 
 ## Si tienes un cargo en la junta
 
-El portal muestra tu nombre y tu cargo mientras lo ocupas, a los socios o a cualquiera si la junta ha hecho pública esa parte. Si se borra tu cuenta de la web, tu nombre no desaparece enseguida: se conserva mientras sigas en el cargo y, cuando lo dejes, durante un plazo que elige la asociación. Después se borra solo: quedan el cargo y sus fechas, sin tu nombre.
+El portal muestra tu nombre y tu cargo mientras lo ocupas, a los socios o a cualquiera si la junta ha hecho pública esa parte. Si se borra tu cuenta de la web, tu nombre no desaparece enseguida: se conserva mientras sigas en el cargo y, cuando lo dejes, durante un plazo que elige la asociación. Después se borra solo: quedan el cargo y sus fechas, sin tu nombre. Si la asociación ha desactivado ese plazo, tu nombre se conserva sin fecha de fin.
 
 Si la web te ofrece descargar una copia de tus datos, en ella salen los cargos enlazados a tu cuenta, con el nombre publicado y sus fechas.
 

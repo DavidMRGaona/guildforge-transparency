@@ -6,6 +6,8 @@ namespace Modules\Transparency\Infrastructure\PersonalData;
 
 use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\Privacy\Enums\RetentionPeriodKey;
+use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
 use App\Domain\Privacy\ValueObjects\RetentionPeriod;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -18,6 +20,9 @@ use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberM
  * How long the written name of a position outlives the account it was linked to: while the position
  * is held, and the site's period for former members after its last day. Then the name goes, and the
  * position and its dates stay.
+ *
+ * Two answers that are never the same (transparency#80): a period the association switched off keeps
+ * every name without an end; one that cannot be read throws, so nothing is erased nor assumed.
  *
  * Every write here skips the model's events: none is a change members come to read about, so none
  * moves the board's «Actualizado el …».
@@ -33,6 +38,16 @@ final readonly class BoardNames
     ) {}
 
     /**
+     * The period in force, read on every call; null while it is switched off.
+     *
+     * @throws RetentionPolicyUnavailableException
+     */
+    public function period(): ?RetentionPeriod
+    {
+        return $this->retention->period(RetentionPeriodKey::FormerMembers);
+    }
+
+    /**
      * Drops the account's links and marks the names left as waiting to be erased. It does not need
      * the period, so it never fails because of it.
      */
@@ -44,11 +59,18 @@ final readonly class BoardNames
 
     /**
      * Erases every name whose period is over. A position with no end date never expires, and one
-     * linked again to an account follows that account.
+     * linked again to an account follows that account. With the period switched off none is erased, and
+     * the marks stay for when it is on again.
+     *
+     * @throws RetentionPolicyUnavailableException
      */
     public function eraseExpired(): void
     {
-        $period = $this->retention->formerMembers();
+        $period = $this->period();
+
+        if (! $period instanceof RetentionPeriod) {
+            return;
+        }
 
         DB::transaction(function () use ($period): void {
             $this->eraseExpiredOf(
@@ -87,11 +109,15 @@ final readonly class BoardNames
     }
 
     /**
-     * With the period in force now
+     * With the period in force now; null while it is switched off
+     *
+     * @throws RetentionPolicyUnavailableException
      */
-    public function currentlyKeptUntil(DateTimeInterface $endsOn): DateTimeImmutable
+    public function currentlyKeptUntil(DateTimeInterface $endsOn): ?DateTimeImmutable
     {
-        return $this->keptUntil($endsOn, $this->retention->formerMembers());
+        $period = $this->period();
+
+        return $period instanceof RetentionPeriod ? $this->keptUntil($endsOn, $period) : null;
     }
 
     /**

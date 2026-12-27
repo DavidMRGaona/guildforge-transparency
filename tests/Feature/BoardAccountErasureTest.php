@@ -7,6 +7,7 @@ namespace Modules\Transparency\Tests\Feature;
 use App\Application\PersonalData\Services\PersonalDataReaderInterface;
 use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Services\UserServiceInterface;
+use App\Domain\Privacy\Enums\RetentionPeriodKey;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
@@ -43,6 +44,22 @@ final class BoardAccountErasureTest extends ModuleTestCase
         $this->assertTrue($entry->name_erasure_pending);
         $this->assertSame('Presidencia', $entry->position);
         $this->assertSame($other->id, BoardMemberModel::query()->findOrFail($untouched->id)->user_id);
+    }
+
+    /**
+     * With the period of former members switched off nobody is kept from leaving (transparency#80)
+     */
+    public function test_with_the_period_switched_off_the_account_is_anonymized_and_only_the_name_stays(): void
+    {
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::FormerMembers));
+        $account = UserModel::factory()->create();
+        $entry = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id, 'starts_on' => '2010-01-01', 'ends_on' => '2012-01-01']);
+
+        $result = app(UserServiceInterface::class)->anonymize($account->id);
+
+        $this->assertNotNull($account->refresh()->anonymized_at);
+        $this->assertCount(1, $result->retainedIndefinitely);
+        $this->assertSame(['Ana Escrita', null], [$entry->refresh()->display_name, $entry->user_id]);
     }
 
     public function test_deleting_the_account_for_good_removes_the_link_and_keeps_the_written_name(): void

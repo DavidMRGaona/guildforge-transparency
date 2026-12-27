@@ -49,6 +49,7 @@ Anonimizar una cuenta es borrar sus datos personales de forma definitiva. Si es 
 - **Cuando lo deja**, se conserva el tiempo que marque **Conservación de exsocios**, contado desde la fecha de **Fin**. Lo elige la administración en **Sistema** → **Configuración** → **Privacidad**.
 - **Al cumplirse**, se borra solo. En su lugar, el panel dice **Nombre borrado**. El cargo y sus fechas se quedan.
 - **Si el plazo ya había pasado** al anonimizar la cuenta, se borra en ese mismo momento.
+- **Si la administración ha desactivado ese plazo**, el nombre no se borra: se conserva sin fecha de fin y la lista lo dice debajo del nombre. Si lo vuelve a activar, se borran los que ya lo hayan cumplido. A la persona se le dijo que podía pedir a la asociación que lo borre: si lo pide, valorad en la junta si corresponde. Para quitarlo, edita el cargo, escribe otro texto en lugar del nombre, por ejemplo "Nombre retirado", y deja sin marcar **El nombre es de otra persona**.
 
 Mientras espera, la lista pone **Pendiente de borrarse** debajo del nombre, y su ficha dice qué día se borrará o, si ya toca, que será en la próxima pasada diaria.
 

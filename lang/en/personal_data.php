@@ -72,10 +72,13 @@ return [
         ],
         'pending' => [
             'column' => 'Waiting to be erased',
+            'column_off' => 'Kept without an end date',
             'on' => 'This name will be erased on :date.',
             'next_sweep' => 'This name will be erased in the next daily run.',
             'no_end' => 'This name is waiting to be erased: the period counts from the end date, which is missing.',
             'unknown' => 'This name will be erased once the period in "Former members kept" is over.',
+            'off' => 'This name is kept without an end date while the period "Former members kept" is switched off on the Privacy page. If it is switched on again, the name will be erased once the period is over, counted from the end date of the position. If it is already over, in the next daily run.',
+            'off_no_end' => 'This name is kept without an end date while the period "Former members kept" is switched off on the Privacy page. If it is switched on again, the period will count from the end date, which is missing.',
             'decides' => 'This date decides when the name is erased. You can correct it until then. Once erased, the name cannot be recovered.',
         ],
         'erase_now' => [
@@ -90,5 +93,7 @@ return [
         // Read right after “Until <date>, if it were erased today.”
         'kept' => 'The association keeps the history of its board: the name stays for :count year after leaving the position.|The association keeps the history of its board: the name stays for :count years after leaving the position.',
         'kept_while_held' => 'This is the earliest possible date, the one that would apply if the position ended today. The association keeps the history of its board: the name stays while the position is held and for :count year after leaving it.|This is the earliest possible date, the one that would apply if the position ended today. The association keeps the history of its board: the name stays while the position is held and for :count years after leaving it.',
+        // With the period switched off there is no date before it
+        'kept_no_end' => 'The association keeps the history of its board and has decided to keep, without an end date, the name of everybody who holds or has held a position. If you want yours deleted, ask the association.',
     ],
 ];
