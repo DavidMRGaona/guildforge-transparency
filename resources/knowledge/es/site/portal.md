@@ -54,6 +54,7 @@ Salen de veinte en veinte, los más recientes primero. En las cuentas, los presu
 La lupa de la cabecera encuentra también lo que hay en el portal, cada cosa en su pestaña:
 
 - **Asambleas**: la próxima sale la primera. Las celebradas llevan esa etiqueta y se buscan también por su año, por ejemplo "asamblea 2025".
+- **Documentos**: por su título, su descripción, su tipo o su año, por ejemplo "acta 2025". Al pulsarlo llegas a la página de los documentos, y desde ahí lo abres. No se busca dentro de los archivos.
 - **Normas de la asociación**: los artículos de los estatutos y de las normas de régimen interno.
 
 Solo encuentras lo que puedes leer en el portal, así que tienes que haber iniciado sesión.

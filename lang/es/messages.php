@@ -127,6 +127,13 @@ return [
             'singular' => 'documento de transparencia',
             'plural' => 'documentos de transparencia',
         ],
+        // In the site's search
+        'search' => [
+            'label' => 'Documentos',
+            'item' => 'Documento',
+            'of_year' => ':type de :year.',
+            'of_fiscal_year' => ':type del ejercicio :year.',
+        ],
         'types' => [
             'minutes' => 'Acta de asamblea',
             'notices' => 'Convocatoria',

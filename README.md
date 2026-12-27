@@ -170,6 +170,15 @@ Las asambleas que enseña el portal salen en `/buscar`, en la pestaña **Asamble
 - Pesan menos las celebradas que lo que no ha pasado, como todo en el buscador de la plataforma.
 - El índice se actualiza con cada cambio de una asamblea y se rehace al cambiar quién lee uno de los dos bloques.
 
+## Documentos en el buscador de la web
+
+Los documentos publicados salen en `/buscar`, en la pestaña **Documentos**, por su título, su descripción, su tipo y su año. Los borradores, nunca.
+
+- **Lo que hay dentro del archivo no se lee ni se guarda**: las actas suelen llevar nombres, firmas y números de identidad.
+- Los encuentran los socios, y nadie con el bloque **Documentos** oculto. Se decide en cada búsqueda, así que un documento que vuelve a borrador o se borra deja de salir al momento.
+- Cada resultado abre la página de los documentos ya filtrada por su título, su tipo y su año, no el archivo.
+- El índice se actualiza con cada cambio de un documento o del nombre de su tipo y se rehace al cambiar quién lee el bloque.
+
 ## Asambleas
 
 En *Asociación → Transparencia → Asambleas* se apuntan las asambleas generales: tipo (ordinaria o extraordinaria), fecha y hora, segunda convocatoria (opcional), lugar o enlace para asistir en línea (al menos uno de los dos, y el enlace solo `https://`), orden del día (hasta 30 puntos de texto sin formato), la convocatoria (un documento de tipo convocatoria del archivo, opcional) y el estado: convocada, celebrada o desconvocada.
