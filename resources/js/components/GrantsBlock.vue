@@ -129,7 +129,14 @@ const groups = computed(() =>
                                 class="text-base-muted"
                                 data-testid="transparency-grant-as-of"
                             >
-                                {{ t('transparency.grants.amountsAsOf', { date: grant.asOf }) }}
+                                {{
+                                    t(
+                                        grant.receivedApart
+                                            ? 'transparency.grants.amountsAsOfButReceived'
+                                            : 'transparency.grants.amountsAsOf',
+                                        { date: grant.asOf }
+                                    )
+                                }}
                             </p>
                         </div>
                     </li>

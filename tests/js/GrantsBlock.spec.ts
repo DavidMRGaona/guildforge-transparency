@@ -18,6 +18,7 @@ const years: PortalGrantYear[] = [
                 receivedCents: 100000,
                 returnedCents: 2550,
                 amountsAsOf: '2027-04-10',
+                receivedApart: false,
                 resolutionUrl: '/transparencia/documentos/abc',
             },
         ],
@@ -35,6 +36,7 @@ const years: PortalGrantYear[] = [
                 receivedCents: null,
                 returnedCents: null,
                 amountsAsOf: null,
+                receivedApart: false,
                 resolutionUrl: null,
             },
         ],
@@ -84,6 +86,18 @@ describe('GrantsBlock', () => {
         );
         expect(rows[1]?.text()).not.toContain('Devuelto');
         expect(rows[1]?.text()).not.toContain('Importes a');
+    });
+
+    it('leaves what was received out of the day when somebody wrote it', () => {
+        const apart = years.map((year) => ({
+            ...year,
+            grants: year.grants.map((grant) => ({ ...grant, receivedApart: true })),
+        }));
+        const wrapper = mount(GrantsBlock, { props: { years: apart } });
+
+        expect(wrapper.get('[data-testid="transparency-grant-as-of"]').text()).toBe(
+            'Importes a 10 de abril de 2027, salvo lo cobrado'
+        );
     });
 
     it('links the resolution only when the server sent an address', () => {

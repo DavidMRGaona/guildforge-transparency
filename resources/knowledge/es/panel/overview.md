@@ -42,7 +42,7 @@ Casi todos los bloques dicen cuándo se actualizaron por última vez. Cuenta lo 
 
 Un solo permiso, **Gestionar el portal de transparencia**, abre todo: los documentos, borradores incluidos, y sus tipos, las normas, la junta, las asambleas, las subvenciones, las solicitudes y las propuestas de los socios y los ajustes. No viene dado a ningún rol. La administración ya lo tiene.
 
-Si la web tiene la tesorería, quien lleva el portal ve también, para poder elegirlas, el organismo, la convocatoria, la finalidad y los importes de las subvenciones concedidas, aunque no tenga permiso para la tesorería.
+Si la web tiene la tesorería, quien lleva el portal ve también, para poder elegirlas, el organismo, la convocatoria, la finalidad, la fecha de concesión y los importes concedido, cobrado y devuelto de las subvenciones concedidas, aunque no tenga permiso para la tesorería.
 
 Dalo solo a los cargos de la junta que vayan a llevar el portal. Lo hace la administración o quien pueda editar roles:
 

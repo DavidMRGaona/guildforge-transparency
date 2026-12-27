@@ -103,6 +103,8 @@ export interface PortalGrant {
     returnedCents: number | null;
     /** `YYYY-MM-DD`: the day the amounts are of, when they could not be brought up to date since */
     amountsAsOf: string | null;
+    /** Whether what was received is not of that day, since somebody wrote it by hand */
+    receivedApart: boolean;
     resolutionUrl: string | null;
 }
 

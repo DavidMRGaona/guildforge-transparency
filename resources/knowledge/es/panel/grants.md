@@ -43,22 +43,22 @@ Si la web tiene la tesorería, no hace falta escribirlas dos veces. Puedes traer
 5. Si el bloque es **Público**, marca la casilla.
 6. Pulsa **Añadir al portal**.
 
-**Si ya la tenías escrita a mano**, abre su menú **⋯** y pulsa **Enlazar con la tesorería**. Conserva sus textos, su año y su resolución, y toma los importes.
+**Si ya la tenías escrita a mano**, abre su menú **⋯** y pulsa **Enlazar con la tesorería**. Conserva sus textos, su año y su resolución, y toma los importes. Si lo cobrado que tenías escrito es más de lo que dice la tesorería, se queda el tuyo y **Escribir lo cobrado a mano** sale marcada.
 
 ### Qué cambia solo y qué no
 
-- **Los importes** se ponen al día cada hora. Si tienes prisa, pulsa **Actualizar importes**.
+- **Los importes** se ponen al día cada hora. Si tienes prisa, pulsa **Actualizar importes**. Lo cobrado no, si está marcada **Escribir lo cobrado a mano**.
 - **Los textos y el año** no cambian aunque se corrijan en la tesorería. Edítalos aquí.
 
 ### Lo cobrado, a mano
 
-La tesorería no sabe lo que se cobró antes de empezar a usarla, y el portal diría que no se ha cobrado. Si es el caso, marca **Escribir lo cobrado a mano**, al traerla o al editarla, y pon todo lo cobrado hasta hoy. Si dejas el importe vacío, el portal no dice nada de lo cobrado.
+La tesorería no sabe lo que se cobró antes de empezar a usarla, y el portal diría que no se ha cobrado. Si es el caso, marca **Escribir lo cobrado a mano**, al traerla, al enlazarla o al editarla, y pon todo lo cobrado hasta hoy. Si dejas el importe vacío, el portal no dice nada de lo cobrado.
 
 Desde entonces lo cobrado no cambia solo: corrígelo tú si llega más dinero. Lo concedido y lo devuelto siguen a la tesorería. Si quitas la marca y guardas, lo cobrado vuelve a ser lo que diga la tesorería, aunque sea 0 €.
 
 ### Si la tesorería deja de responder
 
-El portal sigue enseñando lo que tenía. Pasado un día sin poder leerla, dice de qué fecha son: "Importes a 10 de abril de 2027". Si no va a volver, abre el menú **⋯** de cada una y pulsa **Llevar a mano**. Desde entonces los importes se escriben aquí.
+El portal sigue enseñando lo que tenía. Pasado un día sin poder leerla, dice de qué fecha son: "Importes a 10 de abril de 2027". Si lo cobrado está escrito a mano, añade "salvo lo cobrado". Si no va a volver, abre el menú **⋯** de cada una y pulsa **Llevar a mano**. Desde entonces los importes se escriben aquí.
 
 ## Borrar una subvención
 
@@ -72,6 +72,6 @@ Abre el menú **⋯** de su fila, pulsa **Borrar**, marca **Entiendo que se borr
 - **"No sale en el portal: la tesorería ya no la da por concedida"**: allí ha vuelto a **Solicitada**, está **Denegada** o se ha borrado. Si se corrige, vuelve a salir. Si no se concedió, bórrala también aquí. Si debe seguir, pulsa **Llevar a mano**.
 - **No sale una de la tesorería en la lista**: no está concedida, o ya está en el portal.
 - **No puedes escribir los importes**: los pone la tesorería. Pulsa **Llevar a mano** en su menú, o marca **Escribir lo cobrado a mano** si solo quieres cambiar ese.
-- **El bloque no sale en el portal**: no hay ninguna subvención registrada, o está oculto en los ajustes.
+- **El bloque no sale en el portal**: no hay ninguna subvención registrada, la tesorería ya no da por concedida ninguna de las que hay, o está oculto en los ajustes.
 
 [[action:filament.admin.resources.subvenciones.index|Ver las subvenciones]]

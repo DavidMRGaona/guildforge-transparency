@@ -291,7 +291,7 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
   - Una escrita a mano se puede enlazar: conserva sus textos, su año y su resolución, y toma los importes. La misma de la tesorería no puede estar dos veces.
   - Solo los importes siguen a la tesorería: cada hora y con el botón **Actualizar importes**. Un cambio de textos allí no llega aquí.
   - **Lo cobrado se puede escribir a mano**, porque la tesorería no sabe lo que llegó antes de empezar a usarla. El panel avisa si dice que no se ha cobrado nada, o menos de lo que ya estaba escrito, que entonces se conserva. Vacío, el portal no dice nada de lo cobrado. Lo concedido y lo devuelto siguen a la tesorería.
-  - Si la tesorería no responde, está desactivada o se ha desinstalado, no cambia nada: el portal enseña lo que tiene guardado y nunca le pregunta. Pasadas 24 horas sin leerla, dice de qué día son los importes. El panel lo avisa, y **Llevar a mano** funciona siempre.
+  - Si la tesorería no responde, está desactivada o se ha desinstalado, no cambia nada: el portal enseña lo que tiene guardado y nunca le pregunta. Pasadas 24 horas sin leerla, dice de qué día son los importes, salvo lo cobrado si se escribió a mano. El panel lo avisa, y **Llevar a mano** funciona siempre.
   - Si la tesorería dice que ya no está concedida, o se ha borrado, deja de verse en el portal y queda señalada en el panel.
 - Este bloque ordena la información para los socios. Por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, tampoco si se hace público.
 

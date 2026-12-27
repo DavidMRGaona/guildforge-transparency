@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Modules\Transparency\Application\DTOs\GrantTextsDTO;
 use Modules\Transparency\Application\DTOs\ReceivedByHandDTO;
+use Modules\Transparency\Application\DTOs\ReceivedSeenDTO;
 use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Application\Services\PublishedGrantsInterface;
 use Modules\Transparency\Domain\Enums\GrantFollowRefusal;
@@ -73,7 +74,7 @@ final class FollowedGrantsTest extends ModuleTestCase
     {
         $manual = $this->grant('Ayto.', 2025, 100_000, ['purpose' => 'Mi texto']);
 
-        $this->grants()->link($manual->id, 'g-1', $manual->received_cents);
+        $this->grants()->link($manual->id, 'g-1', $this->seen($manual->received_cents));
 
         $manual->refresh();
         $this->assertSame(['Ayto.', 'Mi texto', 2025], [$manual->grantor, $manual->purpose, $manual->year]);
@@ -87,7 +88,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->grants()->add('g-1', $this->texts());
 
         $this->assertRefused(GrantFollowRefusal::AlreadyFollowed, fn () => $this->grants()->add('g-1', $this->texts()));
-        $this->assertRefused(GrantFollowRefusal::AlreadyFollowed, fn () => $this->grants()->link($manual->id, 'g-1', $manual->received_cents));
+        $this->assertRefused(GrantFollowRefusal::AlreadyFollowed, fn () => $this->grants()->link($manual->id, 'g-1', $this->seen($manual->received_cents)));
         $this->assertSame(100_000, $manual->refresh()->awarded_cents);
         $this->assertSame(2, GrantModel::query()->count());
     }
@@ -99,8 +100,8 @@ final class FollowedGrantsTest extends ModuleTestCase
 
         $this->assertRefused(GrantFollowRefusal::NotOffered, fn () => $this->grants()->add('g-9', $this->texts()));
         // It already follows another one
-        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link($followed->id, 'g-2', $followed->received_cents));
-        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link('0193c1f0-0000-7000-8000-00000000abcd', 'g-2', null));
+        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link($followed->id, 'g-2', $this->seen($followed->received_cents)));
+        $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link('0193c1f0-0000-7000-8000-00000000abcd', 'g-2', $this->seen(null)));
 
         $this->treasury->failure = new RuntimeException('down');
         $this->forgetWhatWasRead();
@@ -129,7 +130,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->treasury->grants = [$this->received('g-1', received: 0), $this->received('g-2', received: 0)];
         $manual = $this->grant('Ayto.', 2025, 100_000, ['received_cents' => 90_000]);
         $this->grants()->add('g-1', $this->texts(), new ReceivedByHandDTO(null));
-        $this->grants()->link($manual->id, 'g-2', 90_000, new ReceivedByHandDTO(90_000));
+        $this->grants()->link($manual->id, 'g-2', $this->seen(90_000, 0), new ReceivedByHandDTO(90_000));
         $added = GrantModel::query()->where('source_grant_id', 'g-1')->sole();
         $this->assertSame([300_000, null, 5_000], [$added->awarded_cents, $added->received_cents, $added->returned_cents]);
 
@@ -140,7 +141,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->assertSame([300_000, 90_000, 7_000], [$manual->refresh()->awarded_cents, $manual->received_cents, $manual->returned_cents]);
 
         $this->grants()->unlink($manual->id, withdrawnSeen: false);
-        $this->grants()->link($manual->id, 'g-2', 90_000);
+        $this->grants()->link($manual->id, 'g-2', $this->seen(90_000, 10_000));
         $this->assertSame(10_000, $manual->refresh()->received_cents, 'Following it again starts anew');
     }
 
@@ -150,10 +151,28 @@ final class FollowedGrantsTest extends ModuleTestCase
         $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 100_000]);
 
         foreach ([null, new ReceivedByHandDTO(50_000)] as $received) {
-            $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link($manual->id, 'g-1', null, $received));
+            $this->assertRefused(GrantFollowRefusal::RecordChanged, fn () => $this->grants()->link($manual->id, 'g-1', $this->seen(null), $received));
         }
 
         $this->assertSame([100_000, null], [$manual->refresh()->received_cents, $manual->source_module]);
+    }
+
+    /** The dialog said that nothing was lost, and now something would be */
+    public function test_what_was_received_is_not_lost_to_a_treasury_that_says_less_than_was_seen(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 0), $this->received('g-2', received: 95_000)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+
+        $this->assertRefused(GrantFollowRefusal::ReceivesLess, fn () => $this->grants()->link($manual->id, 'g-1', $this->seen(90_000, 100_000)));
+        $this->assertSame([90_000, null], [$manual->refresh()->received_cents, $manual->source_module]);
+
+        // Less than was seen, and still nothing lost
+        $this->grants()->link($manual->id, 'g-2', $this->seen(90_000, 100_000));
+        $this->assertSame(95_000, $manual->refresh()->received_cents);
+        // Lost knowing it
+        $this->grants()->unlink($manual->id, withdrawnSeen: false);
+        $this->grants()->link($manual->id, 'g-1', $this->seen(95_000, 0));
+        $this->assertSame(0, $manual->refresh()->received_cents);
     }
 
     /** Taking it back would show it again, and nobody was told */
@@ -177,7 +196,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $day = static fn (): ?string => $manual->refresh()->visible_changed_at?->format('Y-m-d');
 
         $this->travelTo('2027-05-02 08:00:00');
-        $this->grants()->link($manual->id, 'g-1', 50_000);
+        $this->grants()->link($manual->id, 'g-1', $this->seen(50_000, 50_000));
         $this->assertSame('2027-04-10', $day(), 'Nothing given back reads as before');
 
         $this->treasury->grants = [];
@@ -336,6 +355,11 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->forgetWhatWasRead();
 
         return array_map(static fn (ReceivedGrantDTO $grant): string => $grant->id, $this->grants()->offers()->grants);
+    }
+
+    private function seen(?int $here, int $treasury = 200_000): ReceivedSeenDTO
+    {
+        return new ReceivedSeenDTO($here, $treasury);
     }
 
     private function texts(): GrantTextsDTO

@@ -88,7 +88,8 @@ final class GrantModel extends Model
 
     /**
      * The day its amounts are of, `Y-m-d` in the display zone, when they follow a treasury that has not
-     * answered for a while; none while they are up to date or written here
+     * answered for a while; none while they are up to date or written here. Never the day of what was
+     * received when that is written by hand.
      */
     public function amountsAsOf(): ?string
     {

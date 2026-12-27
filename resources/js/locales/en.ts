@@ -96,6 +96,7 @@ export default {
             received: 'Received',
             returned: 'Returned',
             amountsAsOf: 'Amounts as of {date}',
+            amountsAsOfButReceived: 'Amounts as of {date}, except the one received',
             totalAwarded: 'Total awarded: {amount}',
             totalReceived: 'Total received: {amount}',
             resolution: 'See the resolution of "{purpose}"',

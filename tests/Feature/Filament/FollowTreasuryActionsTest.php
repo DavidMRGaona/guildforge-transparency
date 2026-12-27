@@ -12,6 +12,7 @@ use Livewire\Livewire;
 use Modules\Transparency\Application\Authorization\TransparencyPermissions;
 use Modules\Transparency\Application\DTOs\GrantTextsDTO;
 use Modules\Transparency\Application\DTOs\PortalSettingsDTO;
+use Modules\Transparency\Application\DTOs\ReceivedSeenDTO;
 use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\PortalBlock;
@@ -240,6 +241,9 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->travelTo('2027-04-12 10:00:00');
         $this->list()->assertSee('Importes a 10/04/2027');
 
+        $grant->update(['received_by_hand' => true]);
+        $this->list()->assertSee('Importes a 10/04/2027, salvo lo cobrado');
+
         $grant->forceFill(['source_withdrawn_at' => now()])->save();
         $this->list()->assertSee('No sale en el portal: la tesorería ya no la da por concedida');
     }
@@ -327,6 +331,19 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->assertSame([100_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
     }
 
+    public function test_linking_does_not_lose_what_was_received_when_the_treasury_says_less_meanwhile(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 100_000)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $list = $this->list()->mountAction(TestAction::make('linkToTreasury')->table($manual))->fillForm(['grant' => 'g-1']);
+        $this->treasury->grants = [$this->received('g-1', received: 0)];
+        $this->app->forgetScopedInstances();
+
+        $list->callMountedAction()->assertNotified('La tesorería dice ahora que se ha cobrado menos. Cierra esta ventana y vuelve a abrirla.');
+
+        $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+    }
+
     public function test_one_withdrawn_while_its_dialog_was_open_is_not_shown_again_unawares(): void
     {
         $grant = $this->followed();
@@ -346,7 +363,7 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->treasury->grants = [$this->received('g-1', received: 0)];
         $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
         $beforeLinking = Livewire::test(EditGrant::class, ['record' => $manual->getKey()]);
-        app(FollowedGrantsInterface::class)->link($manual->id, 'g-1', 90_000);
+        app(FollowedGrantsInterface::class)->link($manual->id, 'g-1', new ReceivedSeenDTO(90_000, 0));
         $beforeWriting = Livewire::test(EditGrant::class, ['record' => $manual->getKey()]);
         GrantModel::query()->sole()->update(['received_by_hand' => true, 'received_cents' => 90_000]);
 

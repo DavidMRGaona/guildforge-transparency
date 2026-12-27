@@ -21,6 +21,9 @@ enum GrantFollowRefusal: string
     /** The one of the portal is not as whoever decided saw it: deleted, following another, withdrawn or written */
     case RecordChanged = 'record_changed';
 
+    /** The treasury says now that less was received than when somebody chose it, and than is written here */
+    case ReceivesLess = 'receives_less';
+
     /** What the panel says, translated */
     public function message(): string
     {

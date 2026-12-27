@@ -214,6 +214,7 @@ describe('Transparency/Index blocks', () => {
                         receivedCents: null,
                         returnedCents: null,
                         amountsAsOf: null,
+                        receivedApart: false,
                         resolutionUrl: null,
                     },
                 ],

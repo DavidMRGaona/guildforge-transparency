@@ -13,6 +13,7 @@ use Modules\Transparency\Tests\Support\ActsWithTransparencyAccounts;
 use Modules\Transparency\Tests\Support\CreatesGrants;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Time\UsesUtcStorage;
 
 /**
  * The «Subvenciones y ayudas públicas» block of `/transparencia`: by year, newest first, with the
@@ -24,6 +25,7 @@ final class GrantsPortalTest extends ModuleTestCase
     use ActsWithTransparencyAccounts;
     use CreatesGrants;
     use CreatesTransparencyDocuments;
+    use UsesUtcStorage;
 
     protected ?string $moduleName = 'transparency';
 
@@ -141,7 +143,7 @@ final class GrantsPortalTest extends ModuleTestCase
 
         $this->actingAs($this->member())->get('/transparencia')
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->where('grants.0.grants.0', fn ($grant): bool => array_keys($grant->toArray()) === ['id', 'grantor', 'purpose', 'awardedCents', 'receivedCents', 'returnedCents', 'amountsAsOf', 'resolutionUrl']
+                ->where('grants.0.grants.0', fn ($grant): bool => array_keys($grant->toArray()) === ['id', 'grantor', 'purpose', 'awardedCents', 'receivedCents', 'returnedCents', 'amountsAsOf', 'receivedApart', 'resolutionUrl']
                     && ! str_contains(json_encode($grant) ?: '', 'cloudinary')
                     && ! str_contains(json_encode($grant) ?: '', $document->file_path)));
     }
@@ -158,22 +160,41 @@ final class GrantsPortalTest extends ModuleTestCase
                 ->where('grants.0.grants.1.returnedCents', null)
                 ->where('grants.0.grants.2.returnedCents', 250)
                 ->where('grants.0.receivedCents', 1000));
+        $this->assertSame([null, null, 250], array_map(static fn (PortalGrantDTO $grant): ?int => $grant->returnedCents, $this->grants()->publicYears()[0]->grants), 'Visitors too');
     }
 
     /** Members and visitors alike: the treasury may be off, or gone */
-    public function test_amounts_of_a_treasury_that_does_not_answer_say_the_day_they_are_of(): void
+    public function test_amounts_of_a_treasury_that_does_not_answer_for_a_day_say_the_day_they_are_of(): void
     {
-        $this->travelTo('2027-04-10 12:00:00');
+        $this->useUtcStorage();
+        // The next day already in the display zone
+        $this->travelTo('2027-04-10 23:30:00');
         $this->grant('A mano', 2025, 3000);
         $this->grant('De la tesorería', 2025, 2000)->forceFill(['source_module' => 'treasury', 'source_grant_id' => 'g-1', 'source_read_at' => now()])->save();
-        $days = static fn (array $years): array => array_map(static fn (PortalGrantDTO $grant): ?string => $grant->amountsAsOf, $years[0]->grants);
-        $grants = app(PublishedGrantsInterface::class);
 
-        $this->assertSame([null, null], $days($grants->years()));
+        foreach (['2027-04-10 23:30:00' => null, '2027-04-11 23:30:00' => null, '2027-04-11 23:30:01' => '2027-04-11'] as $now => $day) {
+            $this->travelTo($now);
 
-        $this->travelTo('2027-04-12 10:00:00');
-        $this->assertSame([null, '2027-04-10'], $days($grants->years()));
-        $this->assertSame([null, '2027-04-10'], $days($grants->publicYears()));
+            foreach ([$this->grants()->years(), $this->grants()->publicYears()] as $years) {
+                $this->assertSame([null, $day], array_map(static fn (PortalGrantDTO $grant): ?string => $grant->amountsAsOf, $years[0]->grants), $now);
+            }
+        }
+    }
+
+    /** What somebody wrote yesterday is not of the last day the treasury was read */
+    public function test_the_day_is_not_that_of_what_was_received_when_somebody_wrote_it(): void
+    {
+        $this->travelTo('2027-04-10 12:00:00');
+        $follows = ['source_module' => 'treasury', 'source_read_at' => now()];
+        $this->grant('Todo de la tesorería', 2025, 3000, ['received_cents' => 1000])->forceFill(['source_grant_id' => 'g-1', ...$follows])->save();
+        $this->grant('Cobrado a mano', 2025, 2000, ['received_cents' => 1000, 'received_by_hand' => true])->forceFill(['source_grant_id' => 'g-2', ...$follows])->save();
+        $this->grant('Cobrado sin decir', 2025, 1000, ['received_by_hand' => true])->forceFill(['source_grant_id' => 'g-3', ...$follows])->save();
+        $apart = static fn (array $years): array => array_map(static fn (PortalGrantDTO $grant): bool => $grant->receivedApart, $years[0]->grants);
+
+        $this->assertSame([false, false, false], $apart($this->grants()->years()), 'Without a day there is nothing to tell apart');
+        $this->travelTo('2027-09-01 12:00:00');
+        $this->assertSame([false, true, false], $apart($this->grants()->years()));
+        $this->assertSame([false, true, false], $apart($this->grants()->publicYears()));
     }
 
     public function test_only_members_see_the_grants(): void
@@ -181,5 +202,10 @@ final class GrantsPortalTest extends ModuleTestCase
         $this->grant('Ayuntamiento', 2025, 3000);
 
         $this->actingAs(UserModel::factory()->create())->get('/transparencia')->assertForbidden();
+    }
+
+    private function grants(): PublishedGrantsInterface
+    {
+        return app(PublishedGrantsInterface::class);
     }
 }

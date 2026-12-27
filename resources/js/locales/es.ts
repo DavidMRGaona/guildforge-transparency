@@ -96,6 +96,7 @@ export default {
             received: 'Cobrado',
             returned: 'Devuelto',
             amountsAsOf: 'Importes a {date}',
+            amountsAsOfButReceived: 'Importes a {date}, salvo lo cobrado',
             totalAwarded: 'Total concedido: {amount}',
             totalReceived: 'Total cobrado: {amount}',
             resolution: 'Ver la resolución de "{purpose}"',
