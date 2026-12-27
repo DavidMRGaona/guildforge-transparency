@@ -6,6 +6,7 @@ namespace Modules\Transparency\Tests\Feature\Legal;
 
 use App\Application\Legal\Services\PrivacyPolicyAssemblerInterface;
 use App\Application\Privacy\Services\RetentionPolicyInterface;
+use App\Application\Services\UserServiceInterface;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Domain\Privacy\Enums\RetentionPeriodKey;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -16,6 +17,7 @@ use Modules\Transparency\Infrastructure\PersonalData\AgendaProposalsPersonalData
 use Modules\Transparency\Infrastructure\PersonalData\BoardNames;
 use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataSource;
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
+use Modules\Transparency\Tests\Support\CreatesGrants;
 use Modules\Transparency\Tests\Support\SuggestsAgendaItems;
 use Tests\Support\Legal\PrivacyPolicyPiecesTestCase;
 use Tests\Support\Privacy\FakeRetentionPolicy;
@@ -26,6 +28,7 @@ use Tests\Support\Privacy\FakeRetentionPolicy;
 final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
 {
     use CreatesBoardMembers;
+    use CreatesGrants;
     use SuggestsAgendaItems;
 
     protected ?string $moduleName = 'transparency';
@@ -51,14 +54,32 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $said = $this->policyPieces()->uses[0]->data;
         $this->assertStringContainsString('Las solicitudes y las propuestas nunca son públicas.', $said);
         $this->assertStringContainsString('Los documentos, como las actas, pueden nombrar a personas y solo los ven los socios, salvo los estatutos y las normas de régimen interno, que la asociación puede hacer públicos.', $said);
+        $this->assertStringContainsString('El organismo y la finalidad de las subvenciones que recibe la asociación pueden nombrar a personas. Los ven los socios o cualquiera, según decida la asociación.', $said);
 
         foreach ([PortalBlock::Requests, PortalBlock::Documents, PortalBlock::Assembly, PortalBlock::HeldAssemblies] as $block) {
             $this->assertFalse($block->admits(PortalAudience::Public), $block->value);
         }
-        foreach ([PortalBlock::Board, ...array_map(PortalBlock::ofRules(...), RuleKind::cases())] as $block) {
+        foreach ([PortalBlock::Board, PortalBlock::Grants, ...array_map(PortalBlock::ofRules(...), RuleKind::cases())] as $block) {
             $this->assertTrue($block->admits(PortalAudience::Public), $block->value);
         }
         $this->assertTrue(PortalBlock::Board->admits(PortalAudience::Hidden));
+    }
+
+    /**
+     * Nobody's account takes a word from them: whoever keeps the portal does
+     */
+    public function test_an_erased_account_does_not_change_what_a_grant_says(): void
+    {
+        $pieces = $this->policyPieces()->uses[0];
+        $this->assertStringContainsString('en dar cuenta de las subvenciones que recibe', $pieces->legalBasis);
+        $this->assertStringContainsString('Los documentos y las subvenciones, mientras la asociación los tenga en el portal. Borrar una cuenta no cambia lo que dicen.', $pieces->retention);
+
+        $account = UserModel::factory()->create(['display_name' => 'Ana Escrita']);
+        $grant = $this->grant('Fundación Ana Escrita', 2026, 1000, ['purpose' => 'Beca de Ana Escrita']);
+
+        $this->app->make(UserServiceInterface::class)->anonymize((string) $account->id);
+
+        $this->assertSame(['Fundación Ana Escrita', 'Beca de Ana Escrita'], [$grant->refresh()->grantor, $grant->purpose]);
     }
 
     /**
