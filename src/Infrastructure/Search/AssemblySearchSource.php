@@ -21,13 +21,12 @@ use Modules\Transparency\Domain\Enums\PortalBlock;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 
 /**
- * The assemblies the portal shows: the called ones still to come and the held ones, each for whoever
- * reads its block. Cancelled ones, and those past that nobody marked as held, are not even stored.
- * Each opens the portal at its card.
+ * The assemblies the portal shows: the called ones of the next day with one and the held ones, each
+ * for whoever reads its block. No other is stored, or the counts of the search would tell that there
+ * is one more. Each opens the portal at its card.
  *
- * Every hit is checked again when read, for whoever is searching and as the portal is now: of the
- * called ones only those of the next day with one are shown there, which also changes by itself as
- * days go by. The link to attend online never leaves the page: a document only says that there is
+ * Every hit is checked again when read, for whoever is searching and as the portal is now, which also
+ * changes by itself as days go by. The link to attend online never leaves the page: a document only says that there is
  * one when there is no place.
  */
 final readonly class AssemblySearchSource implements ChecksSearchHits, IndexedSearchSourceInterface
@@ -107,11 +106,11 @@ final readonly class AssemblySearchSource implements ChecksSearchHits, IndexedSe
      */
     private function searchable(): Builder
     {
-        $from = $this->assemblies->stillToComeFrom();
+        $next = $this->assemblies->nextDayIds();
 
         return AssemblyModel::query()->where(static fn (Builder $shown): Builder => $shown
             ->where('status', AssemblyStatus::Held->value)
-            ->orWhere(static fn (Builder $called): Builder => $called->where('status', AssemblyStatus::Called->value)->stillToCome($from)));
+            ->orWhereIn('id', $next));
     }
 
     private function toDocument(AssemblyModel $assembly): ?SearchDocumentDTO

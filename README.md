@@ -168,7 +168,7 @@ Las asambleas que enseña el portal salen en `/buscar`, en la pestaña **Asamble
 - Se guardan el tipo con su fecha, el lugar y el orden del día. El enlace para asistir en línea no se guarda nunca: si no hay lugar, el resultado dice **En línea**.
 - Cada resultado abre el portal en su asamblea. Si es de un año anterior, el portal despliega ese año.
 - Pesan menos las celebradas que lo que no ha pasado, como todo en el buscador de la plataforma.
-- El índice se actualiza con cada cambio de una asamblea y se rehace al cambiar quién lee uno de los dos bloques.
+- El índice de las asambleas se rehace con cada cambio de una de ellas y al cambiar quién lee uno de los dos bloques. Cuando pasa la próxima, la siguiente se recoge en la sincronización de cada noche.
 
 ## Documentos en el buscador de la web
 

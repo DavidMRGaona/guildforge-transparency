@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Search;
 
-use Modules\Transparency\Domain\Enums\AssemblyStatus;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\AssemblyModel;
 
 /**
- * Keeps the search documents of the assemblies in line with their rows. Only what a document shows
- * counts; what the source does not show (a cancelled one) it drops itself when refreshed.
+ * Keeps the search documents of the assemblies in line with the portal. A change of one decides which
+ * others are the next ones, so all of them are stored again each time: they are a few a year.
  */
 final class RefreshAssemblySearchDocuments
 {
@@ -18,37 +17,21 @@ final class RefreshAssemblySearchDocuments
 
     public static function register(): void
     {
-        AssemblyModel::created(self::refresh(...));
+        AssemblyModel::created(static fn () => self::all());
+        AssemblyModel::deleted(static fn () => self::all());
 
         AssemblyModel::updated(static function (AssemblyModel $assembly): void {
             if ($assembly->wasChanged(self::SHOWN)) {
-                self::refresh($assembly);
+                self::all();
             }
         });
-
-        AssemblyModel::deleted(static function (AssemblyModel $assembly): void {
-            self::documents()->forget($assembly->id);
-        });
     }
 
-    /** Every one again: the settings changed who finds them */
+    /** Every one again: one of them changed, or who finds them did */
     public static function all(): void
     {
-        self::documents()->all(static fn (): array => array_map(strval(...), AssemblyModel::query()
-            ->whereIn('status', [AssemblyStatus::Called->value, AssemblyStatus::Held->value])
-            ->orderBy('id')
-            ->pluck('id')
-            ->all()));
-    }
+        $documents = new StoredSearchDocuments(AssemblySearchSource::TYPE, 'the assemblies');
 
-    private static function refresh(AssemblyModel $assembly): void
-    {
-        $id = $assembly->id;
-        self::documents()->refresh(static fn (): array => [$id]);
-    }
-
-    private static function documents(): StoredSearchDocuments
-    {
-        return new StoredSearchDocuments(AssemblySearchSource::TYPE, 'the assemblies');
+        $documents->all(static fn (): array => array_map(strval(...), AssemblyModel::query()->orderBy('id')->pluck('id')->all()));
     }
 }
