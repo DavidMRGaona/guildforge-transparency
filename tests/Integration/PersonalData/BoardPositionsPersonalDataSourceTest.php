@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\BoardMemberModel;
 use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataSource;
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PersonalData\PersonalDataPerson;
 use Tests\Support\PersonalData\PersonalDataSourceTestCase;
 use Tests\Support\Privacy\FakeRetentionPolicy;
@@ -81,9 +82,9 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
         $erasure = $this->eraseAccount($account);
 
         $this->assertSame(PersonalDataErasureOutcome::RetainedByLaw, $erasure->outcome);
-        $this->assertSame('2032-06-15', $erasure->retainedUntil?->format('Y-m-d'));
+        $this->assertSame(['2032-06-15', true], [$erasure->retainedUntil?->format('Y-m-d'), $erasure->atLeast]);
         $this->assertSame(
-            'Es la fecha más temprana posible, la que tocaría si dejara hoy el cargo. La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y 6 años después de dejarlo.',
+            'La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y 6 años después de dejarlo.',
             $erasure->retentionReason,
         );
         $this->assertKept($entry, 'Ana Escrita');
@@ -111,7 +112,7 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
 
         $erasure = $this->eraseAccount($account);
 
-        $this->assertSame('2027-01-31', $erasure->retainedUntil?->format('Y-m-d'));
+        $this->assertSame(['2027-01-31', false], [$erasure->retainedUntil?->format('Y-m-d'), $erasure->atLeast]);
         $this->assertSame(
             'La asociación conserva el historial de su junta: el nombre se mantiene 1 año después de dejar el cargo.',
             $erasure->retentionReason,
@@ -147,10 +148,8 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
         $this->assertKept($recent, 'Ana Escrita');
     }
 
-    /**
-     * «As if it ended today» is only true when the position still held gives the date
-     */
-    public function test_the_reason_is_the_one_of_the_position_that_gives_the_date(): void
+    /** The one with an end gives the day, and the name of the one without it may stay longer */
+    public function test_a_position_without_an_end_makes_any_day_the_earliest_one(): void
     {
         $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
         $account = UserModel::factory()->create();
@@ -159,9 +158,49 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
 
         $erasure = $this->eraseAccount($account);
 
-        $this->assertSame('2034-01-31', $erasure->retainedUntil?->format('Y-m-d'));
-        $this->assertStringNotContainsString('si dejara hoy el cargo', (string) $erasure->retentionReason);
+        $this->assertSame(['2034-01-31', true], [$erasure->retainedUntil?->format('Y-m-d'), $erasure->atLeast]);
+        $this->assertStringContainsString('mientras siga en el cargo', (string) $erasure->retentionReason);
+    }
+
+    /** Its name is gone already, so it keeps nothing */
+    public function test_a_position_without_an_end_nor_a_name_does_not_change_the_day(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
+        $account = UserModel::factory()->create();
+        $nameless = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
+        $nameless->newQuery()->whereKey($nameless->id)->update(['display_name' => null]);
+        $this->boardMember('Vocalía', 'Ana Escrita', ['user_id' => $account->id, 'ends_on' => '2028-01-31']);
+
+        $erasure = $this->eraseAccount($account);
+
+        $this->assertSame(['2034-01-31', false], [$erasure->retainedUntil?->format('Y-m-d'), $erasure->atLeast]);
         $this->assertStringContainsString('6 años después de dejar el cargo', (string) $erasure->retentionReason);
+    }
+
+    /** One that ends today and one still held give the same day, and the second may stay longer */
+    #[DataProvider('ordersOfTheSameDay')]
+    public function test_with_the_same_day_the_position_still_held_decides(string $first, string $second): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'Europe/Madrid'));
+        $account = UserModel::factory()->create();
+        $ends = ['held' => null, 'over' => '2026-06-15'];
+        // Read by id, so both orders are tried
+        foreach ([$first, $second] as $place => $which) {
+            $entry = $this->boardMember('Vocalía', 'Ana Escrita', ['user_id' => $account->id, 'ends_on' => $ends[$which]]);
+            $entry->newQuery()->whereKey($entry->id)->update(['id' => "00000000-0000-7000-8000-00000000000{$place}"]);
+        }
+
+        $erasure = $this->eraseAccount($account);
+
+        $this->assertSame(['2032-06-15', true], [$erasure->retainedUntil?->format('Y-m-d'), $erasure->atLeast]);
+        $this->assertStringContainsString('mientras siga en el cargo', (string) $erasure->retentionReason);
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function ordersOfTheSameDay(): iterable
+    {
+        yield 'the one held first' => ['held', 'over'];
+        yield 'the one held last' => ['over', 'held'];
     }
 
     public function test_only_expired_positions_leave_nothing_retained(): void

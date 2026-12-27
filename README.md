@@ -6,7 +6,7 @@ Ayuda a cumplir el derecho de los socios a ser informados de la composición de 
 
 ## Requisitos
 
-- GuildForge core `^3.130.0`
+- GuildForge core `^3.132.0`
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -296,7 +296,7 @@ El módulo ofrece tres fuentes al contrato de datos personales del core. El core
   - Mientras espera, el panel lo marca como **Pendiente de borrarse** y dice qué día se borrará, o que será en la próxima pasada diaria si ya toca. La fecha de fin se puede corregir hasta entonces. El borrado no tiene vuelta atrás. Si la fecha de fin que se escribe lo borraría en la próxima pasada diaria, hay que aceptarlo con una casilla antes de guardar.
   - Corregir una errata no cambia nada. Si el cargo pasa a llevar el nombre de otra persona, la casilla **El nombre es de otra persona** hace que el nuevo no caduque.
   - Como el enlace se quita al borrar la cuenta, el cargo solo recuerda que su nombre está pendiente de borrarse, nunca de quién era. Por eso, borrar dos veces la misma cuenta no encuentra nada la segunda vez.
-  - A quien va a borrar su cuenta se le dice hasta qué día queda su nombre. Si ese día lo da un cargo que sigue vigente, es la fecha más temprana posible, como si lo dejara hoy.
+  - A quien va a borrar su cuenta se le dice hasta qué día queda su nombre. Un cargo sin fecha de fin se cuenta como si lo dejara hoy. Si tiene alguno así, se le dice "al menos hasta" (`retainedAtLeastUntil()`), aunque el día lo dé otro cargo que acaba más tarde.
   - Un nombre que nunca estuvo enlazado a una cuenta borrada no caduca solo: se cambia o se borra desde el panel.
   - Límite conocido: si se borra una cuenta para siempre mientras el módulo está apagado, la base de datos quita el enlace sin que el módulo se entere, y el nombre se queda sin caducidad. Anonimizarla, que es lo que hace el panel, sí se recupera al volver a encenderlo.
   - Borrar un nombre no mueve la fecha "Actualizado el …" de la junta.

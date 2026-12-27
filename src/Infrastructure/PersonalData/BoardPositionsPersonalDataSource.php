@@ -97,7 +97,7 @@ final readonly class BoardPositionsPersonalDataSource implements PersonalDataSou
 
         $today = $this->timezone->today();
         $latest = null;
-        $asIfItEndedToday = false;
+        $isHeld = false;
 
         foreach ($entries as $entry) {
             $until = $this->names->keptUntil($entry->ends_on, $period);
@@ -106,24 +106,18 @@ final readonly class BoardPositionsPersonalDataSource implements PersonalDataSou
                 continue;
             }
 
-            // The reason is the one of the position that gives the day; of two with the same day,
-            // the one still held, whose name may stay longer
-            if (! $latest instanceof DateTimeImmutable || $until > $latest) {
-                $latest = $until;
-                $asIfItEndedToday = $entry->ends_on === null;
-            } elseif ($until == $latest && $entry->ends_on === null) {
-                $asIfItEndedToday = true;
-            }
+            $latest = max($latest, $until);
+            $isHeld = $isHeld || $entry->ends_on === null;
         }
 
         if (! $latest instanceof DateTimeImmutable) {
             return PersonalDataErasureDTO::anonymized();
         }
 
-        return PersonalDataErasureDTO::retainedByLaw(
-            $latest,
-            trans_choice('transparency::personal_data.board.'.($asIfItEndedToday ? 'kept_while_held' : 'kept'), $period->amount),
-        );
+        // Whatever position gives the day, the name of one with no end may stay longer (transparency#102)
+        return $isHeld
+            ? PersonalDataErasureDTO::retainedAtLeastUntil($latest, trans_choice('transparency::personal_data.board.kept_while_held', $period->amount))
+            : PersonalDataErasureDTO::retainedByLaw($latest, trans_choice('transparency::personal_data.board.kept', $period->amount));
     }
 
     /**
