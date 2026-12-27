@@ -31,6 +31,9 @@ final readonly class DocumentSearchSource implements ChecksSearchHits, IndexedSe
 {
     public const string TYPE = 'transparency.documents';
 
+    /** DocumentItem.vue gives it to each one: two of the same title, type and year have the same address but for it */
+    private const string ANCHOR = '#transparency-document-';
+
     private const int CHUNK = 200;
 
     public function __construct(
@@ -118,7 +121,7 @@ final readonly class DocumentSearchSource implements ChecksSearchHits, IndexedSe
             id: $document->id,
             title: $document->title,
             body: trim($what.' '.$document->description),
-            url: route('transparency.documents.index', DocumentSearchDTO::fromInput($document->title, $type->key, (string) $year)->toQuery(), false),
+            url: route('transparency.documents.index', DocumentSearchDTO::fromInput($document->title, $type->key, (string) $year)->toQuery(), false).self::ANCHOR.$document->id,
             keywords: $type->groupName,
             meta: $type->name,
             publishedAt: $this->timezone->toStorage($this->timezone->fromDisplayWallTime($day.' 00:00')),

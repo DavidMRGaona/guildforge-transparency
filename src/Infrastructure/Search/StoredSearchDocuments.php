@@ -48,9 +48,9 @@ final readonly class StoredSearchDocuments
     }
 
     /**
-     * Every document again, before the answer goes out: the settings changed who finds them. Not
-     * queued like the rest, or until the worker got to it the counts of the search would tell a
-     * visitor how many match in something no longer public. When it cannot be done whole, each
+     * Every document again, before the answer goes out: who finds them changed, or which ones there
+     * are. Not queued like the rest, or until the worker got to it the counts of the search would tell
+     * a visitor how many match in something no longer public. When it cannot be done whole, each
      * document is asked for again through the queue.
      *
      * @param  Closure(): iterable<string>  $ids  every one there may be

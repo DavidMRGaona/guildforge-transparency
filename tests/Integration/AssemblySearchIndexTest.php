@@ -162,6 +162,9 @@ final class AssemblySearchIndexTest extends ModuleTestCase
         $later = $this->assembly(['held_at' => '2027-03-09 10:30:00']);
         $hits = [$later->id, $next->id, $after->id];
 
+        // Nor is the later one stored: the counts of the search would tell that there is one more
+        $this->assertEqualsCanonicalizing([$next->id, $after->id], $this->storedIds());
+        $this->assertNull($this->source()->document($later->id));
         $this->assertSame([$next->id, $after->id], $this->source()->visibleSearchHits($hits, $this->member()));
 
         $this->travelTo(new DateTimeImmutable('2027-01-10 12:00:00'));
@@ -236,6 +239,19 @@ final class AssemblySearchIndexTest extends ModuleTestCase
         $this->assertSame([], $this->storedIds());
     }
 
+    public function test_with_the_next_one_called_off_the_one_after_takes_its_place(): void
+    {
+        $next = $this->assembly(['held_at' => '2027-01-09 10:30:00']);
+        $later = $this->assembly(['held_at' => '2027-03-09 10:30:00']);
+        $this->assertSame([$next->id], $this->storedIds());
+
+        $next->update(['status' => AssemblyStatus::Cancelled->value]);
+        $this->assertSame([$later->id], $this->storedIds());
+
+        $sooner = $this->assembly(['held_at' => '2027-02-09 10:30:00']);
+        $this->assertSame([$sooner->id], $this->storedIds());
+    }
+
     public function test_a_change_documents_do_not_show_asks_for_nothing(): void
     {
         $assembly = $this->assembly(['held_at' => '2027-01-09 10:30:00']);
@@ -248,8 +264,25 @@ final class AssemblySearchIndexTest extends ModuleTestCase
         $assembly->update(['place' => 'Otra sala']);
         $assembly->delete();
         $this->assertSame([
-            ['refresh', AssemblySearchSource::TYPE, $assembly->id],
-            ['forget', AssemblySearchSource::TYPE, $assembly->id],
+            ['sync', AssemblySearchSource::TYPE, ''],
+            ['sync', AssemblySearchSource::TYPE, ''],
+        ], $indexer->calls);
+    }
+
+    public function test_when_they_cannot_be_stored_again_at_once_each_one_is_asked_for_through_the_queue(): void
+    {
+        $gone = $this->assembly(['held_at' => '2027-01-09 10:30:00']);
+        $later = $this->assembly(['held_at' => '2027-03-09 10:30:00']);
+        $indexer = new RecordingSearchIndexer;
+        $indexer->syncError = 'Source down';
+        $this->app->instance(SearchIndexerInterface::class, $indexer);
+
+        $gone->update(['status' => AssemblyStatus::Cancelled->value]);
+
+        $this->assertSame(['sync', AssemblySearchSource::TYPE, ''], array_shift($indexer->calls));
+        $this->assertEqualsCanonicalizing([
+            ['refresh', AssemblySearchSource::TYPE, $gone->id],
+            ['refresh', AssemblySearchSource::TYPE, $later->id],
         ], $indexer->calls);
     }
 
