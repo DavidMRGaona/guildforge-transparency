@@ -57,7 +57,9 @@ La tesorería solo cuenta lo que alguien ha apuntado en ella. Si la subvención 
 **Lo mejor es completarlo en la tesorería.** Quien la lleva puede hacerlo en la ficha de la subvención, en **Antes de empezar a usar la tesorería**:
 
 - **Cobrado antes**: lo que llegó antes del primer ejercicio.
-- **Pendientes de la apertura**: si al abrir la tesorería se dejó el cobro como pendiente, hay que elegirlo aquí. Lo que llegue por él contará solo.
+- **Pendientes de la apertura**: si al abrir la tesorería se dejó el cobro como pendiente, hay que elegirlo en ese campo. Lo que llegue por él contará solo.
+
+Si el dinero llegó después, se apunta en el libro y se dice en la entrada de qué subvención es. Un ingreso que no lo dice no cuenta.
 
 El portal lo pone al día solo, como los demás importes.
 
@@ -80,7 +82,7 @@ Abre el menú **⋯** de su fila, pulsa **Borrar**, marca **Entiendo que se borr
 - **El importe cobrado no puede ser mayor que el concedido**: revisa los dos importes.
 - **"No sale en el portal: la tesorería ya no la da por concedida"**: allí ha vuelto a **Solicitada**, está **Denegada** o se ha borrado. Si se corrige, vuelve a salir. Si no se concedió, bórrala también aquí. Si debe seguir, pulsa **Llevar a mano**.
 - **No sale una de la tesorería en la lista**: no está concedida, o ya está en el portal.
-- **No puedes escribir los importes**: los pone la tesorería. Pulsa **Llevar a mano** en su menú, o marca **Escribir lo cobrado a mano** si solo quieres cambiar ese.
+- **No puedes escribir los importes**: los pone la tesorería. Pulsa **Llevar a mano** en su menú, o marca **Escribir lo cobrado a mano** si solo quieres cambiar ese. Si en la tesorería falta dinero cobrado, lo mejor es completarlo allí.
 - **El bloque no sale en el portal**: no hay ninguna subvención registrada, la tesorería ya no da por concedida ninguna de las que hay, o está oculto en los ajustes.
 
 [[action:filament.admin.resources.subvenciones.index|Ver las subvenciones]]

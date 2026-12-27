@@ -440,7 +440,7 @@ return [
             ],
             'received' => [
                 'heading' => 'Revisa lo cobrado',
-                'none' => 'Según la tesorería no se ha cobrado nada. Si se cobró algo, lo mejor es apuntarlo allí, y el portal lo tomará solo. Lo que llegó antes de empezar a usarla se escribe en la ficha de la subvención, en "Cobrado antes". Si no se puede, marca "Escribir lo cobrado a mano".',
+                'none' => 'Según la tesorería no se ha cobrado nada. Si se cobró algo, lo mejor es apuntarlo allí como cobro de esta subvención, y el portal lo tomará solo. Lo que llegó antes de empezar a usarla se escribe en la ficha de la subvención, en "Cobrado antes". Si no se puede, marca "Escribir lo cobrado a mano".',
                 'given_back' => 'Al guardar, lo cobrado vuelve a ser lo que diga la tesorería, aunque sea 0 €. Ahora aquí pone: :written.',
                 'less' => 'Aquí pone :written y la tesorería dice :received. Puede que allí falte lo que llegó antes de empezar a usarla. Lo mejor es escribirlo primero en su ficha de la tesorería, en "Cobrado antes", y enlazarla después. Si la enlazas ya, se queda lo que pone aquí, salvo que quites la marca de "Escribir lo cobrado a mano".',
             ],
