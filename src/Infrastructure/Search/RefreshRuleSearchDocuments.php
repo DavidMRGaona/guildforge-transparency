@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Infrastructure\Search;
 
-use App\Application\Search\Services\SearchIndexerInterface;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Modules\Transparency\Domain\Enums\RuleVersionStatus;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleArticleModel;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\RuleVersionModel;
-use Throwable;
 
 /**
  * Keeps the search documents of the rules in line with their versions. Every status change and
@@ -24,8 +20,7 @@ use Throwable;
  * anchors it had are read when the row is saved and the ones it has once the transaction commits:
  * both are refreshed, and the source drops whatever is no longer an article of a searchable
  * version. Deleting a version goes through forgetVersion(), which the service calls before
- * deleting anything. What runs after the commit never fails the request: a failure is logged by
- * the exception's class and the next refresh or `search:sync` catches up.
+ * deleting anything. How they are asked for, and what happens when it fails, is StoredSearchDocuments.
  */
 final class RefreshRuleSearchDocuments
 {
@@ -42,15 +37,7 @@ final class RefreshRuleSearchDocuments
             $id = $version->id;
             $before = self::anchorsOf($id);
 
-            DB::afterCommit(static function () use ($id, $before): void {
-                self::safely(static function () use ($id, $before): void {
-                    $indexer = resolve(SearchIndexerInterface::class);
-
-                    foreach (array_unique([...$before, ...self::anchorsOf($id)]) as $anchor) {
-                        $indexer->refresh(RuleArticleSearchSource::TYPE, RuleArticleSearchKey::of($id, $anchor));
-                    }
-                });
-            });
+            self::documents()->refresh(static fn (): array => self::keysOf($id, [...$before, ...self::anchorsOf($id)]));
         });
     }
 
@@ -60,57 +47,33 @@ final class RefreshRuleSearchDocuments
      */
     public static function forgetVersion(RuleVersionModel $version): void
     {
-        if (! $version->status->isSearchable()) {
-            return;
+        if ($version->status->isSearchable()) {
+            self::documents()->forget(...self::keysOf($version->id, self::anchorsOf($version->id)));
         }
+    }
 
-        $id = $version->id;
-        $anchors = self::anchorsOf($id);
-
-        DB::afterCommit(static function () use ($id, $anchors): void {
-            self::safely(static function () use ($id, $anchors): void {
-                $indexer = resolve(SearchIndexerInterface::class);
-
-                foreach (array_unique($anchors) as $anchor) {
-                    $indexer->forget(RuleArticleSearchSource::TYPE, RuleArticleSearchKey::of($id, $anchor));
-                }
-            });
+    /** Every document again: the settings changed who finds them */
+    public static function all(): void
+    {
+        self::documents()->all(static function (): iterable {
+            foreach (RuleVersionModel::query()->whereIn('status', RuleVersionStatus::searchableValues())->orderBy('id')->pluck('id') as $id) {
+                yield from self::keysOf((string) $id, self::anchorsOf((string) $id));
+            }
         });
+    }
+
+    private static function documents(): StoredSearchDocuments
+    {
+        return new StoredSearchDocuments(RuleArticleSearchSource::TYPE, 'the rules');
     }
 
     /**
-     * Every document again, once the transaction commits and before the answer goes out: the
-     * settings changed who finds them. Not queued like the rest, or until the worker got to it the
-     * counts of the search would tell a visitor how many articles match in rules no longer public.
-     * When it cannot be done whole, each document is asked for again through the queue.
+     * @param  list<string>  $anchors
+     * @return list<string>
      */
-    public static function all(): void
+    private static function keysOf(string $versionId, array $anchors): array
     {
-        DB::afterCommit(static function (): void {
-            if (self::storedAgain()) {
-                return;
-            }
-
-            Log::warning('The search documents of the rules could not be brought in line with who reads them; each one is asked for again');
-            self::safely(static function (): void {
-                $indexer = resolve(SearchIndexerInterface::class);
-
-                foreach (RuleVersionModel::query()->whereIn('status', RuleVersionStatus::searchableValues())->orderBy('id')->pluck('id') as $id) {
-                    foreach (array_unique(self::anchorsOf((string) $id)) as $anchor) {
-                        $indexer->refresh(RuleArticleSearchSource::TYPE, RuleArticleSearchKey::of((string) $id, $anchor));
-                    }
-                }
-            });
-        });
-    }
-
-    private static function storedAgain(): bool
-    {
-        try {
-            return resolve(SearchIndexerInterface::class)->sync(RuleArticleSearchSource::TYPE)->error === null;
-        } catch (Throwable) {
-            return false;
-        }
+        return array_map(static fn (string $anchor): string => RuleArticleSearchKey::of($versionId, $anchor), array_values(array_unique($anchors)));
     }
 
     private static function isOrWasSearchable(RuleVersionModel $version): bool
@@ -127,14 +90,5 @@ final class RefreshRuleSearchDocuments
     private static function anchorsOf(string $versionId): array
     {
         return array_values(array_map(strval(...), RuleArticleModel::query()->where('version_id', $versionId)->pluck('anchor')->all()));
-    }
-
-    private static function safely(callable $work): void
-    {
-        try {
-            $work();
-        } catch (Throwable $exception) {
-            Log::warning('The search documents of the rules could not be refreshed', ['exception' => $exception::class]);
-        }
     }
 }

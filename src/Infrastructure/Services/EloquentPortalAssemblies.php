@@ -10,6 +10,7 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Calendar\Enums\CalendarSourceColor;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -47,24 +48,12 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
 
     public function nextDay(): array
     {
-        $from = $this->stillToComeFrom();
-        $assemblies = $this->called()->stillToCome($from)->orderBy('held_at')->orderBy('id')->get();
+        return array_values($this->ofNextDay()->load('noticeDocument')->map($this->toPortal(...))->all());
+    }
 
-        // Of one whose first call was on a day gone by, the second is the one to come
-        $next = $assemblies->map(static fn (AssemblyModel $assembly): Carbon => $assembly->held_at->gte($from)
-            ? $assembly->held_at
-            : ($assembly->second_call_at ?? $assembly->held_at))->min();
-
-        if (! $next instanceof Carbon) {
-            return [];
-        }
-
-        // Every one called by the end of that display day: those of the day, and any still waiting for
-        // its second call
-        [, $end] = $this->timezone->displayDayRange($this->timezone->toDisplay($next));
-        $shown = $assemblies->filter(static fn (AssemblyModel $assembly): bool => $assembly->held_at->lt($end))->load('noticeDocument');
-
-        return array_values($shown->map($this->toPortal(...))->all());
+    public function nextDayIds(): array
+    {
+        return array_values($this->ofNextDay()->map(static fn (AssemblyModel $assembly): string => $assembly->id)->all());
     }
 
     public function held(): ?HeldAssembliesDTO
@@ -99,6 +88,30 @@ final readonly class EloquentPortalAssemblies implements PortalAssembliesInterfa
         $assembly = $this->called()->whereKey(strtolower($id))->first();
 
         return $assembly instanceof AssemblyModel ? $this->entry($assembly) : null;
+    }
+
+    /**
+     * @return Collection<int, AssemblyModel>
+     */
+    private function ofNextDay(): Collection
+    {
+        $from = $this->stillToComeFrom();
+        $assemblies = $this->called()->stillToCome($from)->orderBy('held_at')->orderBy('id')->get();
+
+        // Of one whose first call was on a day gone by, the second is the one to come
+        $next = $assemblies->map(static fn (AssemblyModel $assembly): Carbon => $assembly->held_at->gte($from)
+            ? $assembly->held_at
+            : ($assembly->second_call_at ?? $assembly->held_at))->min();
+
+        if (! $next instanceof Carbon) {
+            return new Collection;
+        }
+
+        // Every one called by the end of that display day: those of the day, and any still waiting for
+        // its second call
+        [, $end] = $this->timezone->displayDayRange($this->timezone->toDisplay($next));
+
+        return $assemblies->filter(static fn (AssemblyModel $assembly): bool => $assembly->held_at->lt($end));
     }
 
     /**

@@ -29,7 +29,7 @@ En **Quién ve cada parte del portal**, elige una opción para cada una:
 | **Subvenciones y ayudas públicas** | Sí | Sí, sin el enlace a la resolución |
 | **Próxima asamblea**, **Asambleas celebradas**, **Documentos** y **Preguntar a la junta** | Sí | No |
 
-Cambiar quién ve una parte no avisa a los socios.
+Cambiar quién ve una parte no avisa a los socios. El buscador de la web sigue estos ajustes: cada persona encuentra solo lo que puede leer en el portal, y lo que está oculto no lo encuentra nadie.
 
 ### Hacer público algo
 

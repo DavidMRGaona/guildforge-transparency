@@ -35,6 +35,13 @@ interface PortalAssembliesInterface
     public function nextDay(): array;
 
     /**
+     * The ids of those same assemblies, for whoever only needs to know which ones are shown.
+     *
+     * @return list<string>
+     */
+    public function nextDayIds(): array;
+
+    /**
      * The assemblies marked as held, newest first, with their published notice and minutes; null
      * when there is none.
      */

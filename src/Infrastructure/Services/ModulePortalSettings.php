@@ -21,6 +21,7 @@ use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileExcepti
 use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
+use Modules\Transparency\Infrastructure\Search\RefreshAssemblySearchDocuments;
 use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
 use Throwable;
 
@@ -125,13 +126,25 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
             // The core's store replaces the whole row, so the rest goes back as it is
             $this->modules->updateSettings(new ModuleName(self::MODULE), [...$row, ...$changes, ...$this->changedAt($changes)]);
 
-            // Who finds the articles of the rules in the search follows who reads them
-            if (array_intersect_key($changes, [PortalBlock::Statutes->settingKey() => true, PortalBlock::InternalRules->settingKey() => true]) !== []) {
+            // Who finds something of a block in the search follows who reads it
+            if ($this->changesWhoReads($changes, PortalBlock::Statutes, PortalBlock::InternalRules)) {
                 RefreshRuleSearchDocuments::all();
+            }
+
+            if ($this->changesWhoReads($changes, PortalBlock::Assembly, PortalBlock::HeldAssemblies)) {
+                RefreshAssemblySearchDocuments::all();
             }
 
             return true;
         });
+    }
+
+    /**
+     * @param  array<string, bool|string|null>  $changes
+     */
+    private function changesWhoReads(array $changes, PortalBlock ...$blocks): bool
+    {
+        return array_any($blocks, static fn (PortalBlock $block): bool => array_key_exists($block->settingKey(), $changes));
     }
 
     /**

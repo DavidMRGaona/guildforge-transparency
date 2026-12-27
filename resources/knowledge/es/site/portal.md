@@ -49,6 +49,15 @@ Salen de veinte en veinte, los más recientes primero. En las cuentas, los presu
 > [!TIP]
 > La dirección de la página guarda lo que has buscado. Puedes copiarla y enviársela a otro socio, o guardarla en tus favoritos.
 
+## Encontrarlo desde el buscador de la web
+
+La lupa de la cabecera encuentra también lo que hay en el portal, cada cosa en su pestaña:
+
+- **Asambleas**: la próxima sale la primera. Las celebradas llevan esa etiqueta y se buscan también por su año, por ejemplo "asamblea 2025".
+- **Normas de la asociación**: los artículos de los estatutos y de las normas de régimen interno.
+
+Solo encuentras lo que puedes leer en el portal, así que tienes que haber iniciado sesión.
+
 ## Ver una asamblea anterior y su acta
 
 En **Asambleas celebradas** está abierta la última. Para ver otra, pulsa su año en **Asambleas anteriores**.

@@ -69,6 +69,8 @@ use Modules\Transparency\Infrastructure\PersonalData\AgendaProposalsPersonalData
 use Modules\Transparency\Infrastructure\PersonalData\BoardNames;
 use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataSource;
 use Modules\Transparency\Infrastructure\PersonalData\DocumentRequestsPersonalDataSource;
+use Modules\Transparency\Infrastructure\Search\AssemblySearchSource;
+use Modules\Transparency\Infrastructure\Search\RefreshAssemblySearchDocuments;
 use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
 use Modules\Transparency\Infrastructure\Search\RuleArticleSearchSource;
 use Modules\Transparency\Infrastructure\Search\SiteRuleSearch;
@@ -254,6 +256,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
         $this->keepMediaUsagesUpToDate();
         $this->tellMembersOfAssemblies();
         RefreshRuleSearchDocuments::register();
+        RefreshAssemblySearchDocuments::register();
 
         // Enabling a module runs no hook of its own (onEnable() is never called), so what was
         // anonymized while it was off is caught up daily; names of the board also expire then
@@ -345,7 +348,7 @@ final class TransparencyServiceProvider extends ModuleServiceProvider
      */
     public function registerSearchSources(): array
     {
-        return [RuleArticleSearchSource::class];
+        return [AssemblySearchSource::class, RuleArticleSearchSource::class];
     }
 
     /**
