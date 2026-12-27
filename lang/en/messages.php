@@ -15,6 +15,23 @@ return [
     'portal' => [
         'description' => 'What the association makes available to its members.',
         'public_description' => 'The information about the association anybody can read.',
+        // Its blocks in the site's search; the keywords are other words people look for them with
+        'search' => [
+            'label' => 'Transparency portal',
+            'item' => 'Transparency',
+            'texts' => [
+                'board' => 'Who holds each position of the board: :positions.',
+                'member_count' => 'How many members the association has.',
+                'fees' => 'The fees members pay now and who each one is for.',
+            ],
+            'keywords' => [
+                'association' => 'CIF, tax number, address, headquarters, registration, aims',
+                'board' => 'positions, president, secretary, treasurer, committee',
+                'member_count' => 'number of members, members in figures',
+                'fees' => 'membership fee, how much, price, become a member',
+                'grants' => 'subsidy, public funding, aid received',
+            ],
+        ],
     ],
 
     'members_only' => [

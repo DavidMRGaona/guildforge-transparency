@@ -179,6 +179,15 @@ Los documentos publicados salen en `/buscar`, en la pestaña **Documentos**, por
 - Cada resultado abre la página de los documentos ya filtrada por su título, su tipo y su año, no el archivo.
 - El índice se actualiza con cada cambio de un documento o del nombre de su tipo y se rehace al cambiar quién lee el bloque.
 
+## Bloques del portal en el buscador de la web
+
+**Datos de la asociación**, **Junta directiva**, **Número de socios**, **Cuotas** y **Subvenciones y ayudas públicas** salen en `/buscar`, en la pestaña **Portal de transparencia**, con un resultado cada uno que abre el portal en su bloque.
+
+- Cada uno sigue su ajuste, que se comprueba en cada búsqueda con quien busca: en **Público** lo encuentra cualquiera, en **Solo socios** los socios y en **Oculto**, nadie. Uno que no tiene nada que enseñar tampoco sale.
+- De la junta se guardan los cargos, nunca los nombres. Tampoco se guardan el número de socios, las cuotas ni los importes de las subvenciones.
+- Lo que cada socio pide o propone a la junta no llega nunca al buscador.
+- El índice se actualiza con cada cambio de esos datos. Un cargo que empieza o acaba un día concreto se recoge en la sincronización de cada noche.
+
 ## Asambleas
 
 En *Asociación → Transparencia → Asambleas* se apuntan las asambleas generales: tipo (ordinaria o extraordinaria), fecha y hora, segunda convocatoria (opcional), lugar o enlace para asistir en línea (al menos uno de los dos, y el enlace solo `https://`), orden del día (hasta 30 puntos de texto sin formato), la convocatoria (un documento de tipo convocatoria del archivo, opcional) y el estado: convocada, celebrada o desconvocada.
