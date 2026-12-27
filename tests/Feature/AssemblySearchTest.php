@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Transparency\Tests\Feature;
 
+use App\Domain\Search\Enums\SearchAudience;
 use App\Infrastructure\Search\Index\NullSearchIndexWriter;
 use App\Infrastructure\Search\Index\SearchIndexWriterInterface;
+use App\Infrastructure\Search\Persistence\Eloquent\Models\SearchDocumentModel;
 use DateTimeImmutable;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -88,6 +90,15 @@ final class AssemblySearchTest extends ModuleTestCase
         $this->assembly(['held_at' => '2027-01-09 10:30:00']);
         $this->assembly(['held_at' => '2026-01-10 10:30:00', 'status' => AssemblyStatus::Held->value]);
         $this->lookAs($who);
+
+        $this->assertNothingFound();
+    }
+
+    /** A stored document that says anybody finds it, as an index that lags behind would */
+    public function test_what_is_stored_never_decides_who_finds_it(): void
+    {
+        $this->assembly(['held_at' => '2027-01-09 10:30:00']);
+        SearchDocumentModel::query()->where('type', AssemblySearchSource::TYPE)->update(['audience' => SearchAudience::Public->value]);
 
         $this->assertNothingFound();
     }
