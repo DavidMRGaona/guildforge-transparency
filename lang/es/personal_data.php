@@ -90,9 +90,9 @@ return [
             'helper' => 'Márcalo solo si cambias el titular del cargo: el nombre nuevo no se borrará. Para corregir una errata, déjalo sin marcar.',
             'same_name' => 'Escribe el nombre de la otra persona o desmarca esta casilla.',
         ],
-        // Read right after «Hasta el <fecha>, si se borrara hoy.»
+        // The core shows them with the date, and says "at least until" with the one of a position still held
         'kept' => 'La asociación conserva el historial de su junta: el nombre se mantiene :count año después de dejar el cargo.|La asociación conserva el historial de su junta: el nombre se mantiene :count años después de dejar el cargo.',
-        'kept_while_held' => 'Es la fecha más temprana posible, la que tocaría si dejara hoy el cargo. La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y :count año después de dejarlo.|Es la fecha más temprana posible, la que tocaría si dejara hoy el cargo. La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y :count años después de dejarlo.',
+        'kept_while_held' => 'La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y :count año después de dejarlo.|La asociación conserva el historial de su junta: el nombre se mantiene mientras siga en el cargo y :count años después de dejarlo.',
         // With the period switched off there is no date before it
         'kept_no_end' => 'La asociación conserva el historial de su junta y ha decidido guardar sin fecha de fin el nombre de quienes tienen o han tenido un cargo. Si quieres que se borre el tuyo, pídeselo a la asociación.',
     ],

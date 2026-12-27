@@ -120,10 +120,9 @@ final readonly class BoardPositionsPersonalDataSource implements PersonalDataSou
             return PersonalDataErasureDTO::anonymized();
         }
 
-        return PersonalDataErasureDTO::retainedByLaw(
-            $latest,
-            trans_choice('transparency::personal_data.board.'.($asIfItEndedToday ? 'kept_while_held' : 'kept'), $period->amount),
-        );
+        return $asIfItEndedToday
+            ? PersonalDataErasureDTO::retainedAtLeastUntil($latest, trans_choice('transparency::personal_data.board.kept_while_held', $period->amount))
+            : PersonalDataErasureDTO::retainedByLaw($latest, trans_choice('transparency::personal_data.board.kept', $period->amount));
     }
 
     /**

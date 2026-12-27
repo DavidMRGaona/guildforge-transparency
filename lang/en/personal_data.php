@@ -90,9 +90,9 @@ return [
             'helper' => 'Tick it only if you change who holds the position: the new name will not be erased. To fix a typo, leave it unticked.',
             'same_name' => 'Write the other person\'s name or untick this box.',
         ],
-        // Read right after “Until <date>, if it were erased today.”
+        // The core shows them with the date, and says "at least until" with the one of a position still held
         'kept' => 'The association keeps the history of its board: the name stays for :count year after leaving the position.|The association keeps the history of its board: the name stays for :count years after leaving the position.',
-        'kept_while_held' => 'This is the earliest possible date, the one that would apply if the position ended today. The association keeps the history of its board: the name stays while the position is held and for :count year after leaving it.|This is the earliest possible date, the one that would apply if the position ended today. The association keeps the history of its board: the name stays while the position is held and for :count years after leaving it.',
+        'kept_while_held' => 'The association keeps the history of its board: the name stays while the position is held and for :count year after leaving it.|The association keeps the history of its board: the name stays while the position is held and for :count years after leaving it.',
         // With the period switched off there is no date before it
         'kept_no_end' => 'The association keeps the history of its board and has decided to keep, without an end date, the name of everybody who holds or has held a position. If you want yours deleted, ask the association.',
     ],
