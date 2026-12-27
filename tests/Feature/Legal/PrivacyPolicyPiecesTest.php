@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Transparency\Tests\Feature\Legal;
 
 use App\Application\Legal\Services\PrivacyPolicyAssemblerInterface;
+use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use App\Domain\Privacy\Enums\RetentionPeriodKey;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Modules\Transparency\Domain\Enums\PortalAudience;
 use Modules\Transparency\Domain\Enums\PortalBlock;
@@ -16,6 +18,7 @@ use Modules\Transparency\Infrastructure\PersonalData\BoardPositionsPersonalDataS
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
 use Modules\Transparency\Tests\Support\SuggestsAgendaItems;
 use Tests\Support\Legal\PrivacyPolicyPiecesTestCase;
+use Tests\Support\Privacy\FakeRetentionPolicy;
 
 /**
  * What the privacy policy says of the transparency portal (transparency#81), against what the module does.
@@ -99,5 +102,24 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertSame([null, 'Vocalía', '2002-01-09'], [$over->display_name, $over->position, $over->ends_on?->format('Y-m-d')]);
         $this->assertSame(['Ana Escrita', null], [$held->refresh()->display_name, $held->user_id]);
         $this->assertSame('Berto Escrito', $unlinked->refresh()->display_name);
+    }
+
+    /**
+     * «salvo que la asociación haya desactivado ese plazo», in both places that say it
+     */
+    public function test_the_name_stays_while_the_period_is_switched_off_as_the_policy_says(): void
+    {
+        $pieces = $this->policyPieces();
+        $this->assertStringContainsString('salvo que la asociación haya desactivado ese plazo.', $pieces->uses[0]->retention);
+        $this->assertStringContainsString('salvo que la asociación haya desactivado ese plazo.', $pieces->retention[0]->text);
+
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::FormerMembers));
+        $account = UserModel::factory()->create();
+        $over = $this->boardMember('Vocalía', 'Ana Escrita', ['user_id' => $account->id, 'starts_on' => '2001-01-10', 'ends_on' => '2002-01-09']);
+
+        $this->app->make(BoardPositionsPersonalDataSource::class)->eraseFor(PersonalDataSubject::forAccount((string) $account->id));
+        $this->app->make(BoardNames::class)->eraseExpired();
+
+        $this->assertSame(['Ana Escrita', null], [$over->refresh()->display_name, $over->user_id]);
     }
 }

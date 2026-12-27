@@ -194,6 +194,39 @@ final class BoardPositionsPersonalDataSourceTest extends PersonalDataSourceTestC
         $this->assertSame('Ana Escrita', $entry->display_name);
     }
 
+    /**
+     * Switched off on purpose is not a failure: the names stay with no day to tell, whatever their dates
+     */
+    public function test_a_period_switched_off_keeps_every_name_without_an_end(): void
+    {
+        $this->bindPolicy(FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::FormerMembers));
+        $account = UserModel::factory()->create();
+        $held = $this->boardMember('Presidencia', 'Ana Escrita', ['user_id' => $account->id]);
+        $longOver = $this->boardMember('Vocalía', 'Ana Escrita', ['user_id' => $account->id, 'starts_on' => '2010-01-01', 'ends_on' => '2012-01-01']);
+
+        $erasure = $this->eraseAccount($account);
+
+        $this->assertTrue($erasure->isRetainedIndefinitely());
+        $this->assertSame(
+            'La asociación conserva el historial de su junta y ha decidido guardar sin fecha de fin el nombre de quienes tienen o han tenido un cargo. Si quieres que se borre el tuyo, pídeselo a la asociación.',
+            $erasure->retentionReason,
+        );
+        $this->assertKept($held, 'Ana Escrita');
+        $this->assertKept($longOver, 'Ana Escrita');
+        $this->assertSame(PersonalDataErasureOutcome::Erased, $this->eraseAccount($account)->outcome);
+    }
+
+    public function test_a_period_switched_off_keeps_nothing_when_no_name_is_left(): void
+    {
+        $this->bindPolicy(FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::FormerMembers));
+        $account = UserModel::factory()->create();
+        $entry = $this->boardMember('Vocalía', 'Ana Escrita', ['user_id' => $account->id, 'ends_on' => '2012-01-01', 'starts_on' => '2010-01-01']);
+        BoardMemberModel::query()->whereKey($entry->id)->update(['display_name' => null]);
+
+        $this->assertSame(PersonalDataErasureOutcome::Anonymized, $this->eraseAccount($account)->outcome);
+        $this->assertNameErased($entry);
+    }
+
     public function test_an_account_without_positions_never_depends_on_the_period(): void
     {
         $this->bindPolicy(FakeRetentionPolicy::failing());

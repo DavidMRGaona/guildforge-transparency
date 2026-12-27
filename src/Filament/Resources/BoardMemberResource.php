@@ -166,7 +166,7 @@ final class BoardMemberResource extends BaseResource
 
                     DatePicker::make('ends_on')
                         ->label(self::text('fields.ends_on'))
-                        ->helperText(static fn (?Model $record, Get $get): string => PendingNameErasure::staysAfterSaving($record, $get)
+                        ->helperText(static fn (?Model $record, Get $get): string => PendingNameErasure::staysAfterSaving($record, $get) && ! PendingNameErasure::isPeriodOff()
                             ? self::text('helpers.ends_on').' '.__('transparency::personal_data.board.pending.decides')
                             : self::text('helpers.ends_on'))
                         ->native(false)
@@ -211,7 +211,7 @@ final class BoardMemberResource extends BaseResource
                 TextColumn::make('display_name')
                     ->label(self::text('columns.display_name'))
                     ->placeholder(__('transparency::personal_data.board.erased_name'))
-                    ->description(PendingNameErasure::columnNote(...))
+                    ->description(PendingNameErasure::columnNotes())
                     ->searchable()
                     ->wrap(),
 
