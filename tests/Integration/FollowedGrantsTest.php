@@ -19,6 +19,7 @@ use Modules\Transparency\Domain\Exceptions\GrantFollowRefusedException;
 use Modules\Transparency\Infrastructure\Console\RefreshGrantsCommand;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Tests\Support\CreatesGrants;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\Association\Grants\FakeReceivedGrantsProvider;
 use Tests\Support\Association\Grants\FakesReceivedGrants;
@@ -173,6 +174,46 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->grants()->unlink($manual->id, withdrawnSeen: false);
         $this->grants()->link($manual->id, 'g-1', $this->seen(95_000, 0));
         $this->assertSame(0, $manual->refresh()->received_cents);
+    }
+
+    /** Only a figure lower than the one seen, or than the one written when none was seen, needs asking again */
+    #[DataProvider('figuresOfTheTreasury')]
+    public function test_it_is_linked_unless_the_treasury_says_less_than_was_seen(?int $written, ?int $seen, int $now, bool $linked): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: $now)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => $written]);
+        $link = fn () => $this->grants()->link($manual->id, 'g-1', new ReceivedSeenDTO($written, $seen));
+
+        $linked ? $link() : $this->assertRefused(GrantFollowRefusal::ReceivesLess, $link);
+
+        $this->assertSame([$linked ? $now : $written, $linked], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+    }
+
+    /**
+     * @return array<string, array{?int, ?int, int, bool}> written here, seen of the treasury, what it says now, whether it is linked
+     */
+    public static function figuresOfTheTreasury(): array
+    {
+        return [
+            'more than was seen' => [90_000, 50_000, 60_000, true],
+            'the same as was seen' => [90_000, 50_000, 50_000, true],
+            'one cent less than was seen' => [90_000, 50_000, 49_999, false],
+            'none was seen and it says less' => [90_000, null, 89_999, false],
+            'none was seen and it says the same' => [90_000, null, 90_000, true],
+            'less than was seen, down to what is written' => [90_000, 100_000, 90_000, true],
+            'less than was seen, with nothing written to lose' => [null, 100_000, 0, true],
+        ];
+    }
+
+    /** What is written by hand is kept whatever the treasury says */
+    public function test_what_is_written_by_hand_is_linked_though_the_treasury_says_less_than_was_seen(): void
+    {
+        $this->treasury->grants = [$this->received('g-1', received: 0)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+
+        $this->grants()->link($manual->id, 'g-1', $this->seen(90_000, 50_000), new ReceivedByHandDTO(90_000));
+
+        $this->assertSame([90_000, true], [$manual->refresh()->received_cents, $manual->received_by_hand]);
     }
 
     /** Taking it back would show it again, and nobody was told */

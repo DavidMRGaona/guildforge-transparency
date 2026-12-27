@@ -431,7 +431,7 @@ return [
                 'not_offered' => 'La tesorería ya no da esa subvención por concedida.',
                 'already_followed' => 'Esa subvención de la tesorería ya está en el portal.',
                 'record_changed' => 'Alguien ha cambiado o borrado esta subvención. Recarga la página.',
-                'receives_less' => 'La tesorería dice ahora que se ha cobrado menos. Cierra esta ventana y vuelve a abrirla.',
+                'receives_less' => 'La tesorería dice ahora que se ha cobrado menos de lo que pone aquí. Cierra esta ventana y vuelve a abrirla.',
             ],
         ],
         'validation' => [

@@ -16,6 +16,7 @@ use Modules\Transparency\Application\DTOs\ReceivedSeenDTO;
 use Modules\Transparency\Application\Services\FollowedGrantsInterface;
 use Modules\Transparency\Application\Services\PortalSettingsInterface;
 use Modules\Transparency\Domain\Enums\PortalBlock;
+use Modules\Transparency\Domain\ValueObjects\Euros;
 use Modules\Transparency\Filament\Resources\GrantResource;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\CreateGrant;
 use Modules\Transparency\Filament\Resources\GrantResource\Pages\EditGrant;
@@ -23,6 +24,7 @@ use Modules\Transparency\Filament\Resources\GrantResource\Pages\ListGrants;
 use Modules\Transparency\Infrastructure\Persistence\Eloquent\Models\GrantModel;
 use Modules\Transparency\Tests\Support\ActsWithTransparencyPermissions;
 use Modules\Transparency\Tests\Support\CreatesGrants;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\Association\Grants\FakeReceivedGrantsProvider;
 use Tests\Support\Association\Grants\FakesReceivedGrants;
@@ -339,9 +341,46 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->treasury->grants = [$this->received('g-1', received: 0)];
         $this->app->forgetScopedInstances();
 
-        $list->callMountedAction()->assertNotified('La tesorería dice ahora que se ha cobrado menos. Cierra esta ventana y vuelve a abrirla.');
+        $list->callMountedAction()->assertNotified('La tesorería dice ahora que se ha cobrado menos de lo que pone aquí. Cierra esta ventana y vuelve a abrirla.');
 
         $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+    }
+
+    /** The dialog is drawn again when the box is unticked, with what the treasury says by then */
+    #[DataProvider('figuresWhileTheDialogIsOpen')]
+    public function test_what_was_seen_is_what_the_dialog_last_showed(int $onChoosing, int $onUnticking, int $onSaving, bool $linked): void
+    {
+        $says = function (int $cents): void {
+            $this->treasury->grants = [$this->received('g-1', received: $cents)];
+            $this->app->forgetScopedInstances();
+        };
+        $says($onChoosing);
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $list = $this->list()
+            ->mountAction(TestAction::make('linkToTreasury')->table($manual))
+            ->fillForm(['grant' => 'g-1'])
+            ->assertSchemaStateSet(['received_by_hand' => true]);
+
+        $says($onUnticking);
+        $list->fillForm(['received_by_hand' => false])->assertMountedActionModalSee('Cobrado: '.Euros::ofCents($onUnticking)->toDisplayText('es'));
+        $says($onSaving);
+        $list->callMountedAction()->assertNotified($linked
+            ? 'La subvención ya sigue a la tesorería'
+            : 'La tesorería dice ahora que se ha cobrado menos de lo que pone aquí. Cierra esta ventana y vuelve a abrirla.');
+
+        $this->assertSame([$linked ? $onSaving : 90_000, $linked], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+    }
+
+    /**
+     * @return array<string, array{int, int, int, bool}> what the treasury says on choosing, on unticking and on saving, and whether it is linked
+     */
+    public static function figuresWhileTheDialogIsOpen(): array
+    {
+        return [
+            'it goes up before saving' => [50_000, 50_000, 60_000, true],
+            'it goes down and is seen' => [50_000, 40_000, 40_000, true],
+            'it goes up, is seen, and goes down' => [50_000, 60_000, 55_000, false],
+        ];
     }
 
     public function test_one_withdrawn_while_its_dialog_was_open_is_not_shown_again_unawares(): void
