@@ -51,19 +51,24 @@ final class RefreshPortalBlockSearchDocuments
         });
     }
 
+    /**
+     * Every one is stored again at once, since they are a handful and anybody may be reading them: a
+     * grant taken away or an address changed never waits for the queue. When that fails, the one that
+     * changed is asked for through it.
+     */
     public static function refresh(PortalBlock $block): void
     {
-        self::documents()->refresh(static fn (): array => [$block->value]);
+        self::store($block);
     }
 
-    /** Every one again: the settings changed who finds them */
+    /** The settings changed who finds them */
     public static function all(): void
     {
-        self::documents()->all(static fn (): array => array_column(PortalBlockSearchSource::BLOCKS, 'value'));
+        self::store(...PortalBlockSearchSource::BLOCKS);
     }
 
-    private static function documents(): StoredSearchDocuments
+    private static function store(PortalBlock ...$changed): void
     {
-        return new StoredSearchDocuments(PortalBlockSearchSource::TYPE, 'the blocks');
+        (new StoredSearchDocuments(PortalBlockSearchSource::TYPE, 'the blocks'))->all(static fn (): array => array_column($changed, 'value'));
     }
 }

@@ -95,7 +95,8 @@ final readonly class PortalBlockSearchSource implements ChecksSearchHits, Indexe
     private function toDocument(PortalBlock $block): ?SearchDocumentDTO
     {
         $audience = $this->audience->of($block);
-        $text = $audience instanceof SearchAudience ? $this->texts->of($block) : null;
+        // Nor is one stored with nothing to show: the counts of the search would tell of it
+        $text = $audience instanceof SearchAudience && $this->texts->hasSomethingToShow($block) ? $this->texts->of($block) : null;
 
         if (! $audience instanceof SearchAudience || $text === null) {
             return null;
@@ -111,12 +112,13 @@ final readonly class PortalBlockSearchSource implements ChecksSearchHits, Indexe
         );
     }
 
-    /** Ids of the headings of the page (PortalSection.vue); both figures share theirs */
+    /** Ids of the page: the headings of the blocks and, within the one they share, each of the figures */
     private function anchor(PortalBlock $block): string
     {
-        return 'transparency-'.match ($block) {
-            PortalBlock::MemberCount, PortalBlock::Fees => 'figures',
-            default => $block->value,
-        }.'-title';
+        return match ($block) {
+            PortalBlock::MemberCount => 'transparency-member-count',
+            PortalBlock::Fees => 'transparency-fees',
+            default => 'transparency-'.$block->value.'-title',
+        };
     }
 }

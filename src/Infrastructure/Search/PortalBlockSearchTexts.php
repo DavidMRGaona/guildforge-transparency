@@ -33,7 +33,7 @@ final readonly class PortalBlockSearchTexts
         private TimezoneServiceInterface $timezone,
     ) {}
 
-    /** Null when the block has nothing to show; for the figures only the page can tell */
+    /** Null when the block has nothing to say; for the figures only hasSomethingToShow() can tell */
     public function of(PortalBlock $block): ?string
     {
         return match ($block) {

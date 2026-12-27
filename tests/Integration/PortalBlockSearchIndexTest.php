@@ -7,6 +7,7 @@ namespace Modules\Transparency\Tests\Integration;
 use App\Application\Association\Fees\DTOs\CurrentFeeDTO;
 use App\Application\Authorization\Services\AssociationMemberCountInterface;
 use App\Application\Search\DTOs\SearchDocumentDTO;
+use App\Application\Search\Services\SearchIndexerInterface;
 use App\Application\Search\Services\SearchSourceRegistryInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Domain\Association\Fees\FeePeriod;
@@ -24,6 +25,7 @@ use Modules\Transparency\Infrastructure\Search\PortalBlockSearchSource;
 use Modules\Transparency\Tests\Support\CreatesBoardMembers;
 use Modules\Transparency\Tests\Support\CreatesGrants;
 use Modules\Transparency\Tests\Support\LooksAsReaders;
+use Modules\Transparency\Tests\Support\RecordingSearchIndexer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Association\Fees\FakesFeeSchedule;
 use Tests\Support\Authorization\FakeAssociationMemberCount;
@@ -73,7 +75,7 @@ final class PortalBlockSearchIndexTest extends ModuleTestCase
         $this->assertNull($this->source()->pastLabel());
     }
 
-    public function test_each_block_opens_the_portal_at_its_heading(): void
+    public function test_each_block_opens_the_portal_at_its_place(): void
     {
         $documents = [];
 
@@ -84,18 +86,19 @@ final class PortalBlockSearchIndexTest extends ModuleTestCase
         $this->assertSame([
             'association' => ['Datos de la asociación', '/transparencia#transparency-association-title'],
             'board' => ['Junta directiva', '/transparencia#transparency-board-title'],
-            'member_count' => ['Número de socios', '/transparencia#transparency-figures-title'],
-            'fees' => ['Cuotas', '/transparencia#transparency-figures-title'],
+            'member_count' => ['Número de socios', '/transparencia#transparency-member-count'],
+            'fees' => ['Cuotas', '/transparencia#transparency-fees'],
             'grants' => ['Subvenciones y ayudas públicas', '/transparencia#transparency-grants-title'],
         ], $documents);
-        // The page has those headings
+        // An address each, by which the search tells its results apart, and the page has them all
+        $this->assertCount(5, array_unique(array_column($documents, 1)));
         $components = implode('', array_map(
             static fn (string $file): string => (string) file_get_contents($file),
             glob(dirname(__DIR__, 2).'/resources/js/components/*.vue') ?: [],
         ));
 
         foreach ($documents as [, $url]) {
-            $this->assertStringContainsString('heading-id="'.substr((string) strstr($url, '#'), 1).'"', $components);
+            $this->assertStringContainsString('id="'.substr((string) strstr($url, '#'), 1).'"', $components);
         }
     }
 
@@ -112,7 +115,7 @@ final class PortalBlockSearchIndexTest extends ModuleTestCase
     {
         app(PortalSettingsInterface::class)->save($this->settings(public: PortalBlockSearchSource::BLOCKS));
 
-        $stored = (string) json_encode(SearchDocumentModel::query()->where('type', PortalBlockSearchSource::TYPE)->get()->map->getAttributes()->all(), JSON_UNESCAPED_UNICODE);
+        $stored = (string) json_encode(SearchDocumentModel::query()->where('type', PortalBlockSearchSource::TYPE)->get(['title', 'body', 'keywords', 'meta', 'url'])->all(), JSON_UNESCAPED_UNICODE);
 
         $this->assertCount(5, $this->storedIds());
 
@@ -167,8 +170,8 @@ final class PortalBlockSearchIndexTest extends ModuleTestCase
         $this->app->instance(AssociationMemberCountInterface::class, FakeAssociationMemberCount::notConfigured());
 
         $this->assertSame(['association'], $this->source()->visibleSearchHits(self::ALL, $member));
-        $this->assertNull($this->source()->document('board'));
-        $this->assertNull($this->source()->document('grants'));
+        // Nor stored: the counts of the search would tell of them
+        $this->assertSame(['association'], array_map(static fn (SearchDocumentDTO $document): string => $document->id, [...$this->source()->documents()]));
     }
 
     public function test_anything_else_is_not_its_own(): void
@@ -197,6 +200,23 @@ final class PortalBlockSearchIndexTest extends ModuleTestCase
         app(SettingsServiceInterface::class)->set('legal_entity_address', 'Plaza Nueva, 9');
         $this->app->terminate();
         $this->assertStringContainsString('Plaza Nueva, 9', $this->storedText('association'));
+    }
+
+    public function test_a_change_does_not_wait_for_the_queue_unless_it_has_to(): void
+    {
+        $indexer = new RecordingSearchIndexer;
+        $this->app->instance(SearchIndexerInterface::class, $indexer);
+
+        $this->grant('Diputación de Ejemplo', 2026, 1000);
+        $this->assertSame([['sync', PortalBlockSearchSource::TYPE, '']], $indexer->calls);
+
+        $indexer->calls = [];
+        $indexer->syncError = 'Source down';
+        $this->boardMember('Secretaría', 'Noa Ejemplo');
+        $this->assertSame([
+            ['sync', PortalBlockSearchSource::TYPE, ''],
+            ['refresh', PortalBlockSearchSource::TYPE, 'board'],
+        ], $indexer->calls);
     }
 
     private function withFacts(): void

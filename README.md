@@ -186,7 +186,7 @@ Los documentos publicados salen en `/buscar`, en la pestaña **Documentos**, por
 - Cada uno sigue su ajuste, que se comprueba en cada búsqueda con quien busca: en **Público** lo encuentra cualquiera, en **Solo socios** los socios y en **Oculto**, nadie. Uno que no tiene nada que enseñar tampoco sale.
 - De la junta se guardan los cargos, nunca los nombres. Tampoco se guardan el número de socios, las cuotas ni los importes de las subvenciones.
 - Lo que cada socio pide o propone a la junta no llega nunca al buscador.
-- El índice se actualiza con cada cambio de esos datos. Un cargo que empieza o acaba un día concreto se recoge en la sincronización de cada noche.
+- El índice de los bloques se rehace al momento con cada cambio de esos datos. Un cargo que empieza o acaba un día concreto, y las cuotas o el número de socios que aparecen por primera vez, se recogen en la sincronización de cada noche.
 
 ## Asambleas
 
