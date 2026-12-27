@@ -15,6 +15,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\StateCasts\OptionStateCast;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -111,8 +112,9 @@ final class TreasuryGrantActions
                         self::fillReceived($set, $grant, $record, $state);
                         $set('received_here', $record->received_cents);
                         $seen = self::ofGrant('received_treasury', $state);
-                        // Chosen before in this dialog, it may say less than what was seen then
-                        $set($seen, is_int($get($seen)) ? max($get($seen), (int) $grant?->receivedCents) : $grant?->receivedCents);
+                        // Chosen before in this dialog, it may say less than what was seen then. Not offered now, neither
+                        // its figure nor its box are on the page, so nothing of it counts as seen
+                        $set($seen, $grant instanceof ReceivedGrantDTO && is_int($get($seen)) ? max($get($seen), $grant->receivedCents) : $grant?->receivedCents);
                     }),
                 self::amounts(),
                 Group::make(static fn (Get $get): array => [
@@ -218,6 +220,8 @@ final class TreasuryGrantActions
                 default => null,
             })
             ->options(self::options(...))
+            // Each module has the ids it likes: one of digits alone is still text
+            ->stateCast(new OptionStateCast(shouldCastToInteger: false))
             ->native(false)
             ->searchable()
             ->live()

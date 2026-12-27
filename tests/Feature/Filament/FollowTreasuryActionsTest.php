@@ -444,6 +444,16 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
     }
 
+    public function test_ids_of_digits_alone_are_told_apart_too(): void
+    {
+        $this->treasury->grants = [$this->received('5', received: 50_000), $this->received('6', received: 0)];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $list = $this->list()->mountAction(TestAction::make('linkToTreasury')->table($manual))->fillForm(['grant' => '5']);
+        $list->set($this->box($list), false)->fillForm(['grant' => '6'])->callMountedAction()->assertNotified('La subvención ya sigue a la tesorería');
+
+        $this->assertSame(['6', 90_000, true], [$manual->refresh()->source_grant_id, $manual->received_cents, $manual->received_by_hand]);
+    }
+
     /** Until the one chosen is on the page there is nothing to decide about it */
     public function test_the_box_and_the_button_wait_for_the_one_chosen(): void
     {
@@ -454,6 +464,45 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
             $this->assertSame(1, preg_match('/'.$control.'[^>]*>/s', $html, $found));
             $this->assertStringContainsString('wire:loading.attr="disabled"', $found[0]);
             $this->assertMatchesRegularExpression('/wire:target="'.$target.'"/', $found[0]);
+        }
+    }
+
+    /**
+     * Chosen again while the treasury does not say it, there is no box nor figure on the page: what was seen
+     * before says nothing of a box nobody unticked. Sent once more after a refusal, it is the same.
+     */
+    #[DataProvider('whileItIsNotOffered')]
+    public function test_choosing_one_again_while_it_is_not_offered_loses_nothing(?string $away, bool $isWithdrawn, bool $isSentTwice): void
+    {
+        [$one, $other] = [$this->received('g-1', received: 50_000), $this->received('g-2', received: 0)];
+        $this->treasury->grants = [$one, $other];
+        $manual = $this->grant('Ayto.', 2025, 300_000, ['received_cents' => 90_000]);
+        $list = $this->list()->mountAction(TestAction::make('linkToTreasury')->table($manual))->fillForm(['grant' => 'g-1'])->fillForm(['grant' => $away]);
+
+        $this->treasury->failure = $isWithdrawn ? null : new RuntimeException('down');
+        $this->treasuryNowSays($other);
+        $list->fillForm(['grant' => 'g-1']);
+        if ($isSentTwice) {
+            $list->callMountedAction()->assertHasFormErrors(['grant']);
+        }
+        $this->treasury->failure = null;
+        $this->treasuryNowSays($one, $other);
+
+        $list->callMountedAction()->assertNotified(self::RECEIVES_LESS);
+        $this->assertSame([90_000, false], [$manual->refresh()->received_cents, $manual->followsTreasury()]);
+    }
+
+    /**
+     * @return iterable<string, array{string|null, bool, bool}> what is chosen in between, whether the treasury withdrew it rather than not
+     *                                                          answering, and whether it is sent before it is offered again
+     */
+    public static function whileItIsNotOffered(): iterable
+    {
+        foreach (['another one' => 'g-2', 'none' => null] as $between => $away) {
+            foreach (['does not answer' => false, 'withdrew it' => true] as $why => $isWithdrawn) {
+                yield "$between chosen in between, and the treasury $why" => [$away, $isWithdrawn, false];
+                yield "$between chosen in between, and the treasury $why, sent twice" => [$away, $isWithdrawn, true];
+            }
         }
     }
 
