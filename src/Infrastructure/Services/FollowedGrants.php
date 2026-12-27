@@ -88,8 +88,9 @@ final class FollowedGrants implements FollowedGrantsInterface
                 throw new GrantFollowRefusedException(GrantFollowRefusal::RecordChanged);
             }
 
-            // Nor to a treasury that says less than when they chose
-            if (! $received instanceof ReceivedByHandDTO && $offered->receivedCents < (int) $record->received_cents && $offered->receivedCents !== $seen->treasury) {
+            // Nor to a treasury that says less than they saw, or that they never saw
+            $lost = ! $received instanceof ReceivedByHandDTO && $offered->receivedCents < (int) $record->received_cents;
+            if ($lost && ($seen->treasury === null || $offered->receivedCents < $seen->treasury)) {
                 throw new GrantFollowRefusedException(GrantFollowRefusal::ReceivesLess);
             }
 

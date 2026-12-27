@@ -105,7 +105,17 @@ final class TreasuryGrantActions
                         $set('received_treasury', self::offered($state)?->receivedCents);
                     }),
                 self::amounts(),
-                ...self::receivedFields(),
+                ...self::receivedFields(
+                    // The dialog is drawn again with what the treasury says by now. Only a higher figure counts as
+                    // seen: a click on the button may have come before a lower one was drawn
+                    static function (Set $set, Get $get): void {
+                        $seen = $get('received_treasury');
+
+                        if (is_int($seen)) {
+                            $set('received_treasury', max($seen, (int) self::offered($get('grant'))?->receivedCents));
+                        }
+                    },
+                ),
                 Hidden::make('received_here'),
                 Hidden::make('received_treasury'),
             ])
@@ -221,9 +231,10 @@ final class TreasuryGrantActions
      * What was received, when the treasury may not know it: it counts nothing that came in before it was
      * used, and the portal would say that a grant was not received
      *
+     * @param  Closure|null  $onByHand  what else to do when the box is ticked or unticked
      * @return list<Component>
      */
-    private static function receivedFields(): array
+    private static function receivedFields(?Closure $onByHand = null): array
     {
         return [
             Callout::make(self::text('received.heading'))
@@ -231,6 +242,7 @@ final class TreasuryGrantActions
                 ->warning()
                 ->visible(static fn (Get $get, ?GrantModel $record): bool => self::receivedDoubt(self::offered($get('grant')), $record) !== null),
             GrantResource::receivedByHandField()
+                ->afterStateUpdated($onByHand)
                 ->visible(static fn (Get $get): bool => self::offered($get('grant')) instanceof ReceivedGrantDTO),
             GrantResource::receivedField()
                 ->helperText((string) __('transparency::messages.grants.helpers.received_by_hand'))

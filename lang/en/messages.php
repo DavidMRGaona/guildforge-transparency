@@ -431,7 +431,7 @@ return [
                 'not_offered' => 'The treasury says that grant is not awarded any more.',
                 'already_followed' => 'That grant of the treasury is already in the portal.',
                 'record_changed' => 'Somebody has changed or deleted this grant. Reload the page.',
-                'receives_less' => 'The treasury says now that less was received. Close this window and open it again.',
+                'receives_less' => 'The treasury says now that less was received than is written here. Close this window and open it again.',
             ],
         ],
         'validation' => [
