@@ -130,7 +130,7 @@ final readonly class AssemblySearchSource implements ChecksSearchHits, IndexedSe
                 // With its year: most share the title, and a result shows its day without it
                 'date' => CarbonImmutable::instance($this->timezone->toDisplay($assembly->held_at))->settings(['locale' => app()->getLocale()])->isoFormat('LL'),
             ]),
-            body: implode(self::SEPARATOR, AssemblyRules::agenda($assembly->agenda)),
+            body: $this->body($assembly, $held),
             url: route('transparency.index', absolute: false).self::ANCHOR.$assembly->id,
             keywords: (string) __('transparency::messages.assemblies.search.'.($held ? 'keywords_held' : 'keywords_called')),
             meta: AssemblyRules::place($assembly->place)
@@ -140,6 +140,15 @@ final readonly class AssemblySearchSource implements ChecksSearchHits, IndexedSe
             finished: $held,
             audience: $audience,
         );
+    }
+
+    /** Written to be read: the search shows the part of it with the words looked for */
+    private function body(AssemblyModel $assembly, bool $held): string
+    {
+        $items = array_map(static fn (string $item): string => rtrim($item, '. '), AssemblyRules::agenda($assembly->agenda));
+        $what = (string) __('transparency::messages.assemblies.search.'.($held ? 'held' : 'called'));
+
+        return $items === [] ? $what : $what.' '.__('transparency::messages.assemblies.search.agenda', ['items' => implode(self::SEPARATOR, $items)]);
     }
 
     /** The portal shows a called one until the day of its last call ends: it is not over before */

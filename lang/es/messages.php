@@ -532,6 +532,10 @@ return [
         'search' => [
             'label' => 'Asambleas',
             'item' => 'Asamblea',
+            // What a result reads under its title
+            'called' => 'Convocatoria de la próxima asamblea.',
+            'held' => 'Asamblea celebrada.',
+            'agenda' => 'Orden del día: :items.',
             'keywords_called' => 'Próxima asamblea, convocatoria, orden del día, junta general de socios',
             'keywords_held' => 'Asamblea celebrada, orden del día, junta general de socios',
         ],

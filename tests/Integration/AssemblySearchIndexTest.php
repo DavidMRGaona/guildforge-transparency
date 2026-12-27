@@ -72,7 +72,7 @@ final class AssemblySearchIndexTest extends ModuleTestCase
         $this->assertInstanceOf(SearchDocumentDTO::class, $document);
         $this->assertSame($assembly->id, $document->id);
         $this->assertSame('Asamblea general ordinaria del 9 de enero de 2027', $document->title);
-        $this->assertSame('Lectura y aprobación del acta anterior · Cuentas del ejercicio', $document->body);
+        $this->assertSame('Convocatoria de la próxima asamblea. Orden del día: Lectura y aprobación del acta anterior · Cuentas del ejercicio.', $document->body);
         $this->assertSame('/transparencia#transparency-assembly-'.$assembly->id, $document->url);
         $this->assertSame('Local social', $document->meta);
         $this->assertSame(SearchAudience::Members, $document->audience);
@@ -106,8 +106,18 @@ final class AssemblySearchIndexTest extends ModuleTestCase
         $this->assertInstanceOf(SearchDocumentDTO::class, $document);
         $this->assertSame('Asamblea general extraordinaria del 20 de junio de 2026', $document->title);
         $this->assertTrue($document->finished);
+        $this->assertStringStartsWith('Asamblea celebrada. Orden del día: Lectura', $document->body);
         $this->assertStringNotContainsString('Próxima asamblea', (string) $document->keywords);
         $this->assertStringContainsString('Asamblea celebrada', (string) $document->keywords);
+    }
+
+    public function test_its_text_reads_well_without_an_agenda_and_with_full_stops_in_it(): void
+    {
+        $without = $this->assembly(['held_at' => '2027-01-09 10:30:00', 'agenda' => []]);
+        $dotted = $this->assembly(['held_at' => '2027-01-09 12:30:00', 'agenda' => ['Cuentas.', 'Ruegos y preguntas.']]);
+
+        $this->assertSame('Convocatoria de la próxima asamblea.', $this->source()->document($without->id)?->body);
+        $this->assertSame('Convocatoria de la próxima asamblea. Orden del día: Cuentas · Ruegos y preguntas.', $this->source()->document($dotted->id)?->body);
     }
 
     public function test_only_what_the_portal_may_show_is_indexed(): void
@@ -214,7 +224,7 @@ final class AssemblySearchIndexTest extends ModuleTestCase
         $assembly->update(['held_at' => '2027-01-16 10:30:00', 'agenda' => ['Otro punto']]);
         $stored = SearchDocumentModel::query()->where('source_id', $assembly->id)->sole();
         $this->assertSame('Asamblea general ordinaria del 16 de enero de 2027', $stored->title);
-        $this->assertSame('Otro punto', $stored->body);
+        $this->assertSame('Convocatoria de la próxima asamblea. Orden del día: Otro punto.', $stored->body);
 
         $assembly->update(['status' => AssemblyStatus::Cancelled->value]);
         $this->assertSame([], $this->storedIds());

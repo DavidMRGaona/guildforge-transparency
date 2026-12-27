@@ -532,6 +532,10 @@ return [
         'search' => [
             'label' => 'Assemblies',
             'item' => 'Assembly',
+            // What a result reads under its title
+            'called' => 'Call of the next assembly.',
+            'held' => 'Assembly held.',
+            'agenda' => 'Agenda: :items.',
             'keywords_called' => 'Next assembly, call, agenda, general meeting of members',
             'keywords_held' => 'Assembly held, agenda, general meeting of members',
         ],
