@@ -213,9 +213,9 @@ final class GrantResource extends BaseResource
     /**
      * What was received, which somebody may write though the rest is the treasury's
      */
-    public static function receivedField(): TextInput
+    public static function receivedField(string $name = 'received_cents'): TextInput
     {
-        return TextInput::make('received_cents')
+        return TextInput::make($name)
             ->label(self::text('fields.received'))
             ->suffix('€')
             ->inputMode('decimal')
@@ -224,9 +224,9 @@ final class GrantResource extends BaseResource
             ->dehydrateStateUsing(static fn (mixed $state): ?int => self::textToCents($state));
     }
 
-    public static function receivedByHandField(): Checkbox
+    public static function receivedByHandField(string $name = 'received_by_hand'): Checkbox
     {
-        return Checkbox::make('received_by_hand')
+        return Checkbox::make($name)
             ->label(self::text('fields.received_by_hand'))
             ->helperText(self::text('helpers.by_hand'))
             ->live();
