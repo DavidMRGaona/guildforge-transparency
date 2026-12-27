@@ -42,6 +42,8 @@ final readonly class EloquentPublishedGrants implements PublishedGrantsInterface
     private function byYear(Builder $query, Closure $toPortal): array
     {
         $grants = $query
+            // Not awarded any more, says the treasury it follows: kept in the panel, for the board to decide
+            ->whereNull('source_withdrawn_at')
             ->orderByDesc('year')
             ->orderByDesc('awarded_cents')
             ->orderBy('grantor')

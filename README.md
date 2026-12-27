@@ -6,7 +6,7 @@ Ayuda a cumplir el derecho de los socios a ser informados de la composición de 
 
 ## Requisitos
 
-- GuildForge core `^3.128.0`
+- GuildForge core `^3.130.0`
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -282,17 +282,25 @@ Lo que la política de privacidad del sitio dice del portal está en `src/Infras
 
 ## Subvenciones
 
-En *Asociación → Transparencia → Subvenciones* se registran las subvenciones y ayudas públicas que ha recibido la asociación: organismo que la concede, programa o finalidad, año, importe concedido, importe cobrado (opcional) y la resolución (opcional, un documento del archivo). Se gestiona con el mismo permiso que el resto del portal.
+En *Asociación → Transparencia → Subvenciones* se registran las subvenciones y ayudas públicas que ha recibido la asociación: organismo que la concede, programa o finalidad, año, importe concedido, importe cobrado (opcional), importe devuelto (opcional) y la resolución (opcional, un documento del archivo). Se gestiona con el mismo permiso que el resto del portal.
 
 - Los importes son siempre en euros y se escriben con coma o punto para los céntimos (`1234,56`), sin separador de miles. Se guardan como céntimos enteros, leídos cifra a cifra al guardar, sin pasar por decimales de coma flotante. El importe concedido tiene que ser mayor que cero. El cobrado puede ser cero, pero no mayor que el concedido.
 - En `/transparencia` los socios ven el bloque **Subvenciones y ayudas públicas** por año, del más reciente al más antiguo, con el total concedido de cada año y el total cobrado si alguna ficha lo tiene. Sin fichas, el bloque no aparece.
 - La resolución solo se enlaza mientras ese documento está publicado, y se descarga como los demás documentos.
+- **Desde la tesorería.** Si algún módulo ofrece las subvenciones concedidas por el contrato del core (DavidMRGaona/GuildForge#1026), como la tesorería, se pueden traer sin escribirlas otra vez:
+  - **Ninguna sale sola.** Quien lleva el portal las elige una a una y revisa el organismo, la finalidad y el año, porque los textos de las cuentas pueden nombrar a personas. Con el bloque en **Público** hay que marcar una casilla. Si ya hay una con el mismo importe, o del mismo organismo y año, se avisa.
+  - Una escrita a mano se puede enlazar: conserva sus textos, su año y su resolución, y toma los importes. La misma de la tesorería no puede estar dos veces.
+  - Solo los importes siguen a la tesorería: cada hora y con el botón **Actualizar importes**. Un cambio de textos allí no llega aquí.
+  - **Lo cobrado se puede escribir a mano**, porque la tesorería no sabe lo que llegó antes de empezar a usarla. El panel avisa si dice que no se ha cobrado nada, o menos de lo que ya estaba escrito, que entonces se conserva. Vacío, el portal no dice nada de lo cobrado. Lo concedido y lo devuelto siguen a la tesorería.
+  - Si la tesorería no responde, está desactivada o se ha desinstalado, no cambia nada: el portal enseña lo que tiene guardado y nunca le pregunta. El panel lo avisa, y **Llevar a mano** funciona siempre.
+  - Si la tesorería dice que ya no está concedida, o se ha borrado, deja de verse en el portal y queda señalada en el panel.
 - Este bloque ordena la información para los socios. Por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, tampoco si se hace público.
 
 ## Comandos y planificador
 
 | Comando | Qué hace |
 |---|---|
+| `transparency:refresh-grants` | Actualiza los importes de las subvenciones que siguen a la tesorería. Si no se puede leer, no cambia nada y lo dice, sin fallar: el core ya lo avisa una vez al día. El planificador lo lanza cada hora |
 | `transparency:resume-notices` | Recupera los avisos a los socios que se quedaron por el camino. El planificador lo lanza cada cinco minutos |
 | `transparency:sweep-anonymized` | Borra los nombres de cargos cuyo plazo se ha cumplido y completa las cuentas anonimizadas con el módulo apagado. El planificador lo lanza cada día a las 03:00 (zona de visualización) |
 | `knowledge:lint --module=transparency` | Valida las guías de ayuda del módulo |
