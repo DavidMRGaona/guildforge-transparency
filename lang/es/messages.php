@@ -15,6 +15,23 @@ return [
     'portal' => [
         'description' => 'Lo que la asociación pone a disposición de sus socios.',
         'public_description' => 'La información de la asociación que puede consultar cualquiera.',
+        // Its blocks in the site's search; the keywords are other words people look for them with
+        'search' => [
+            'label' => 'Portal de transparencia',
+            'item' => 'Transparencia',
+            'texts' => [
+                'board' => 'Quién ocupa cada cargo de la junta directiva: :positions.',
+                'member_count' => 'Cuántos socios tiene la asociación.',
+                'fees' => 'Las cuotas vigentes que pagan los socios y para quién es cada una.',
+            ],
+            'keywords' => [
+                'association' => 'CIF, NIF, dirección, sede, inscripción, objetivos',
+                'board' => 'cargos, presidencia, secretaría, tesorería, vocalía',
+                'member_count' => 'número de asociados, socios en cifras',
+                'fees' => 'cuota de socio, cuánto cuesta, precio, hacerse socio',
+                'grants' => 'subvención, ayuda recibida, financiación pública',
+            ],
+        ],
     ],
 
     'members_only' => [
