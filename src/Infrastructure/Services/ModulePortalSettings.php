@@ -21,8 +21,10 @@ use Modules\Transparency\Domain\Exceptions\PortalSettingsChangedMeanwhileExcepti
 use Modules\Transparency\Domain\Exceptions\PortalSettingsUnavailableException;
 use Modules\Transparency\Domain\ValueObjects\AssociationDetails;
 use Modules\Transparency\Domain\ValueObjects\Introduction;
+use Modules\Transparency\Infrastructure\Search\PortalBlockSearchSource;
 use Modules\Transparency\Infrastructure\Search\RefreshAssemblySearchDocuments;
 use Modules\Transparency\Infrastructure\Search\RefreshDocumentSearchDocuments;
+use Modules\Transparency\Infrastructure\Search\RefreshPortalBlockSearchDocuments;
 use Modules\Transparency\Infrastructure\Search\RefreshRuleSearchDocuments;
 use Throwable;
 
@@ -138,6 +140,12 @@ final readonly class ModulePortalSettings implements PortalSettingsInterface
 
             if ($this->changesWhoReads($changes, PortalBlock::Documents)) {
                 RefreshDocumentSearchDocuments::all();
+            }
+
+            if ($this->changesWhoReads($changes, ...PortalBlockSearchSource::BLOCKS)) {
+                RefreshPortalBlockSearchDocuments::all();
+            } elseif (array_intersect_key($changes, [AssociationDetails::SCOPE => true, AssociationDetails::PURPOSES => true]) !== []) {
+                RefreshPortalBlockSearchDocuments::refresh(PortalBlock::Association);
             }
 
             return true;

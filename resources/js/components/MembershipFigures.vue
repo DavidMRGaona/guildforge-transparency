@@ -57,7 +57,12 @@ const title = computed<string>(() => {
         data-testid="transparency-figures"
     >
         <div class="mt-4 grid gap-6" :class="{ 'md:grid-cols-[auto_1fr] md:gap-10': both }">
-            <div v-if="figures.members" class="min-w-0 md:max-w-64">
+            <!-- The site's search links to each figure (PortalBlockSearchSource on the server) -->
+            <div
+                v-if="figures.members"
+                id="transparency-member-count"
+                class="min-w-0 scroll-mt-24 md:max-w-64"
+            >
                 <p data-testid="transparency-figures-members">
                     <span class="text-4xl font-bold tabular-nums text-base-primary">{{
                         count
@@ -72,7 +77,7 @@ const title = computed<string>(() => {
                 </p>
             </div>
 
-            <div v-if="fees.length > 0" class="min-w-0">
+            <div v-if="fees.length > 0" id="transparency-fees" class="min-w-0 scroll-mt-24">
                 <h3 v-if="both" class="mb-2 text-base font-semibold text-base-primary">
                     {{ t('transparency.figures.fees') }}
                 </h3>

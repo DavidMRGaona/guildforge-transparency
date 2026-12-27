@@ -179,6 +179,15 @@ Los documentos publicados salen en `/buscar`, en la pestaña **Documentos**, por
 - Cada resultado abre la página de los documentos ya filtrada por su título, su tipo y su año, no el archivo.
 - El índice se actualiza con cada cambio de un documento o del nombre de su tipo y se rehace al cambiar quién lee el bloque.
 
+## Bloques del portal en el buscador de la web
+
+**Datos de la asociación**, **Junta directiva**, **Número de socios**, **Cuotas** y **Subvenciones y ayudas públicas** salen en `/buscar`, en la pestaña **Portal de transparencia**, con un resultado cada uno que abre el portal en su bloque.
+
+- Cada uno sigue su ajuste, que se comprueba en cada búsqueda con quien busca: en **Público** lo encuentra cualquiera, en **Solo socios** los socios y en **Oculto**, nadie. Uno que no tiene nada que enseñar tampoco sale.
+- De la junta se guardan los cargos, nunca los nombres. Tampoco se guardan el número de socios, las cuotas ni los importes de las subvenciones.
+- Lo que cada socio pide o propone a la junta no llega nunca al buscador.
+- El índice de los bloques se rehace al momento con cada cambio de esos datos. Un cargo que empieza o acaba un día concreto, y las cuotas o el número de socios que aparecen por primera vez, se recogen en la sincronización de cada noche.
+
 ## Asambleas
 
 En *Asociación → Transparencia → Asambleas* se apuntan las asambleas generales: tipo (ordinaria o extraordinaria), fecha y hora, segunda convocatoria (opcional), lugar o enlace para asistir en línea (al menos uno de los dos, y el enlace solo `https://`), orden del día (hasta 30 puntos de texto sin formato), la convocatoria (un documento de tipo convocatoria del archivo, opcional) y el estado: convocada, celebrada o desconvocada.
@@ -311,7 +320,7 @@ En *Asociación → Transparencia → Subvenciones* se registran las subvencione
   - **Ninguna sale sola.** Quien lleva el portal las elige una a una y revisa el organismo, la finalidad y el año, porque los textos de las cuentas pueden nombrar a personas. Con el bloque en **Público** hay que marcar una casilla. Si ya hay una con el mismo importe, o del mismo organismo y año, se avisa.
   - Una escrita a mano se puede enlazar: conserva sus textos, su año y su resolución, y toma los importes. La misma de la tesorería no puede estar dos veces.
   - Solo los importes siguen a la tesorería: cada hora y con el botón **Actualizar importes**. Un cambio de textos allí no llega aquí.
-  - **Lo cobrado se puede escribir a mano**, porque la tesorería no sabe lo que llegó antes de empezar a usarla. El panel avisa si dice que no se ha cobrado nada, o menos de lo que ya estaba escrito, que entonces se conserva. Vacío, el portal no dice nada de lo cobrado. Lo concedido y lo devuelto siguen a la tesorería.
+  - **Lo cobrado se puede escribir a mano**, para cuando falte algo en la tesorería y no se pueda completar allí. Desde su versión 1.2.0, la tesorería incluye lo que llegó antes de su primer ejercicio si alguien lo ha escrito en la ficha, en **Cobrado antes**, y lo que llega por un pendiente de la apertura si se ha elegido allí. El panel avisa si dice que no se ha cobrado nada, o menos de lo que ya estaba escrito, que entonces se conserva. Vacío, el portal no dice nada de lo cobrado. Lo concedido y lo devuelto siguen a la tesorería.
   - Si la tesorería no responde, está desactivada o se ha desinstalado, no cambia nada: el portal enseña lo que tiene guardado y nunca le pregunta. Pasadas 24 horas sin leerla, dice de qué día son los importes, salvo lo cobrado si se escribió a mano. El panel lo avisa, y **Llevar a mano** funciona siempre.
   - Si la tesorería dice que ya no está concedida, o se ha borrado, deja de verse en el portal y queda señalada en el panel.
 - Este bloque ordena la información para los socios. Por sí solo no cumple la obligación de publicidad de la Ley 38/2003, General de Subvenciones, tampoco si se hace público.

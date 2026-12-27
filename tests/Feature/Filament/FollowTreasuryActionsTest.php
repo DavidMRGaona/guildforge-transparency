@@ -169,7 +169,7 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $this->assertSame(['Otro texto', 300_000, 350_000], [$grant->purpose, $grant->awarded_cents, $grant->received_cents]);
     }
 
-    /** It is not known whether nothing came in, or it came in before the treasury was used */
+    /** It is not known whether nothing came in, or nobody said it in the treasury, which is where to say it first */
     public function test_nothing_received_is_told_and_may_be_written_by_hand(): void
     {
         $this->treasury->grants = [$this->received('g-1', 'Premios', received: 0), $this->received('g-2', 'Mesas')];
@@ -178,7 +178,7 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
         $list = $this->list()
             ->mountAction('addFromTreasury')
             ->fillForm(['grant' => 'g-1'])
-            ->assertMountedActionModalSee('Revisa lo cobrado')
+            ->assertMountedActionModalSee(['Revisa lo cobrado', 'en "Cobrado antes"'])
             ->assertSchemaStateSet(['received_by_hand' => false])
             ->assertFormFieldHidden('received_cents')
             ->fillForm(['received_by_hand' => true, 'received_cents' => '3000,01'])
@@ -204,6 +204,7 @@ final class FollowTreasuryActionsTest extends ModuleTestCase
             ->fillForm(['grant' => 'g-1'])
             ->assertSchemaStateSet([$this->of('received_by_hand', 'g-1') => true, $this->of('received_cents', 'g-1') => '900,00'])
             ->assertMountedActionModalSee(['Revisa lo cobrado', '900,00'])
+            ->assertMountedActionModalSee('en "Cobrado antes"')
             ->callMountedAction()
             ->assertHasNoFormErrors();
         $this->assertSame([true, 300_000, 90_000], [$kept->refresh()->received_by_hand, $kept->awarded_cents, $kept->received_cents]);

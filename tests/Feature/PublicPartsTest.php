@@ -8,6 +8,7 @@ use App\Application\Association\Fees\DTOs\CurrentFeeDTO;
 use App\Application\Association\Fees\Services\FeeScheduleInterface;
 use App\Application\Authorization\Services\AssociationMemberCountInterface;
 use App\Application\Profiles\Services\ProfileCardServiceInterface;
+use App\Application\Search\Services\SearchIndexerInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Domain\Association\Fees\FeePeriod;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -40,6 +41,7 @@ use Modules\Transparency\Tests\Support\CreatesRuleVersions;
 use Modules\Transparency\Tests\Support\CreatesTransparencyDocuments;
 use Modules\Transparency\Tests\Support\FakeProfileCards;
 use Modules\Transparency\Tests\Support\LooksAsReaders;
+use Modules\Transparency\Tests\Support\RecordingSearchIndexer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Association\Fees\FakesFeeSchedule;
@@ -304,6 +306,8 @@ final class PublicPartsTest extends ModuleTestCase
 
     public function test_the_two_figures_are_chosen_apart(): void
     {
+        // What the search stores once the answer is out may ask for both; here it is about the page
+        $this->app->instance(SearchIndexerInterface::class, new RecordingSearchIndexer);
         $this->fillThePortal();
         $this->publish(PortalBlock::Fees);
         $count = $this->createMock(AssociationMemberCountInterface::class);

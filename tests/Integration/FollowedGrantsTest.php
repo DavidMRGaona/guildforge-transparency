@@ -125,7 +125,7 @@ final class FollowedGrantsTest extends ModuleTestCase
         $this->assertSame('2027-05-02 08:00:00', $grant->visible_changed_at?->format('Y-m-d H:i:s'));
     }
 
-    /** The treasury does not know what came in before it was used */
+    /** Nobody may have told the treasury what came in before it was used */
     public function test_what_was_received_may_be_written_by_hand_and_the_rest_goes_on_following(): void
     {
         $this->treasury->grants = [$this->received('g-1', received: 0), $this->received('g-2', received: 0)];

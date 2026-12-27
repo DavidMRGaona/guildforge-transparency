@@ -15,6 +15,23 @@ return [
     'portal' => [
         'description' => 'Lo que la asociación pone a disposición de sus socios.',
         'public_description' => 'La información de la asociación que puede consultar cualquiera.',
+        // Its blocks in the site's search; the keywords are other words people look for them with
+        'search' => [
+            'label' => 'Portal de transparencia',
+            'item' => 'Transparencia',
+            'texts' => [
+                'board' => 'Quién ocupa cada cargo de la junta directiva: :positions.',
+                'member_count' => 'Cuántos socios tiene la asociación.',
+                'fees' => 'Las cuotas vigentes que pagan los socios y para quién es cada una.',
+            ],
+            'keywords' => [
+                'association' => 'CIF, NIF, dirección, sede, inscripción, objetivos',
+                'board' => 'cargos, presidencia, secretaría, tesorería, vocalía',
+                'member_count' => 'número de asociados, socios en cifras',
+                'fees' => 'cuota de socio, cuánto cuesta, precio, hacerse socio',
+                'grants' => 'subvención, ayuda recibida, financiación pública',
+            ],
+        ],
     ],
 
     'members_only' => [
@@ -364,7 +381,7 @@ return [
             'amount' => 'En euros, con coma o punto para los céntimos y sin separador de miles: 1234,56.',
             'received' => 'Opcional. Déjalo vacío si aún no se ha cobrado o no se sabe. No puede pasar del importe concedido.',
             'returned' => 'Opcional. Lo que se ha tenido que devolver, si algo ha sobrado o no se ha justificado.',
-            'received_of_the_treasury' => 'Lo pone la tesorería. Para escribirlo aquí, marca "Escribir lo cobrado a mano".',
+            'received_of_the_treasury' => 'Lo pone la tesorería. Si falta algo, lo mejor es completarlo allí. Si no se puede, marca "Escribir lo cobrado a mano".',
             'received_by_hand' => 'Todo lo cobrado hasta hoy, sin pasar del importe concedido. Si lo dejas vacío, el portal no dice nada de lo cobrado.',
             'by_hand' => 'La tesorería deja de cambiarlo y, si cobráis más, tendrás que corregirlo tú. Sigue poniendo lo concedido y lo devuelto.',
             'of_the_treasury' => 'Lo pone la tesorería. Para escribirlo aquí, elige "Llevar a mano" en la lista.',
@@ -423,9 +440,9 @@ return [
             ],
             'received' => [
                 'heading' => 'Revisa lo cobrado',
-                'none' => 'Según la tesorería no se ha cobrado nada. No sabe lo que llegó antes de empezar a usarla. Si se cobró algo, marca "Escribir lo cobrado a mano".',
+                'none' => 'Según la tesorería no se ha cobrado nada. Si se cobró algo, lo mejor es apuntarlo allí como cobro de esta subvención, y el portal lo tomará solo. Lo que llegó antes de empezar a usarla se escribe en la ficha de la subvención, en "Cobrado antes". Si no se puede, marca "Escribir lo cobrado a mano".',
                 'given_back' => 'Al guardar, lo cobrado vuelve a ser lo que diga la tesorería, aunque sea 0 €. Ahora aquí pone: :written.',
-                'less' => 'Aquí pone :written y la tesorería dice :received. Puede que no sepa lo que llegó antes de empezar a usarla. Se queda lo que ya pone, salvo que quites la marca de "Escribir lo cobrado a mano".',
+                'less' => 'Aquí pone :written y la tesorería dice :received. Puede que allí falte lo que llegó antes de empezar a usarla. Lo mejor es escribirlo primero en su ficha de la tesorería, en "Cobrado antes", y enlazarla después. Si la enlazas ya, se queda lo que pone aquí, salvo que quites la marca de "Escribir lo cobrado a mano".',
             ],
             'choice' => [
                 'label' => 'Subvención de la tesorería',
