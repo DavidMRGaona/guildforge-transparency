@@ -73,7 +73,7 @@ final class DocumentSearchIndexTest extends ModuleTestCase
         $this->assertSame('Acta de asamblea de 2026. Con las cuentas aprobadas.', $document->body);
         $this->assertSame('Acta de asamblea', $document->meta);
         $this->assertStringContainsString('Actas', (string) $document->keywords);
-        $this->assertSame('/transparencia/documentos?buscar=Asamblea%20de%20marzo&tipo=minutes&anio=2026', $document->url);
+        $this->assertSame('/transparencia/documentos?buscar=Asamblea%20de%20marzo&tipo=minutes&anio=2026#transparency-document-'.$minutes->id, $document->url);
         $this->assertSame(SearchAudience::Members, $document->audience);
         $this->assertNull($document->startsAt);
         $this->assertSame('2026-03-15', $this->dayOf($document->publishedAt));
@@ -88,7 +88,7 @@ final class DocumentSearchIndexTest extends ModuleTestCase
         $document = $this->source()->document($accounts->id);
 
         $this->assertSame('Cuentas anuales del ejercicio 2026.', $document?->body);
-        $this->assertSame('/transparencia/documentos?buscar=Cuentas&tipo=annual_accounts&anio=2026', $document->url);
+        $this->assertSame('/transparencia/documentos?buscar=Cuentas&tipo=annual_accounts&anio=2026#transparency-document-'.$accounts->id, $document->url);
     }
 
     public function test_its_address_finds_it_whatever_its_title(): void
@@ -102,6 +102,17 @@ final class DocumentSearchIndexTest extends ModuleTestCase
         $this->actingAs($this->member())->get($url)->assertOk()->assertInertia(static fn ($page) => $page
             ->where('documents.total', 1)
             ->where('documents.years.0.documents.0.id', $long->id));
+    }
+
+    /** The search tells its results apart by their address */
+    public function test_two_alike_have_an_address_each(): void
+    {
+        $urls = array_map(
+            fn (): ?string => $this->source()->document($this->document()->id)?->url,
+            range(1, 2),
+        );
+
+        $this->assertCount(2, array_unique(array_filter($urls)));
     }
 
     public function test_drafts_are_not_stored_nor_found(): void

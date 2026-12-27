@@ -69,6 +69,15 @@ describe('The documents of the portal when they are many', () => {
     const links = (wrapper: VueWrapper): ReturnType<VueWrapper['findAll']> =>
         wrapper.findAll('[data-testid="transparency-documents-type"]');
 
+    it('gives each document the id the search of the site links to', () => {
+        const items = block(1).findAll('[data-testid="transparency-document"]');
+
+        expect(items.map((item) => item.attributes('id'))).toEqual([
+            'transparency-document-d1',
+            'transparency-document-d2',
+        ]);
+    });
+
     it('shows the latest ones, each with its type, and the way to them all', () => {
         const wrapper = block(3);
 
